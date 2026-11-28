@@ -39,6 +39,18 @@ public final class ToxicgramRpc {
     private static final ExecutorService IO=Executors.newSingleThreadExecutor();
     private static final ExecutorService PROBES=Executors.newSingleThreadExecutor();
     private static final java.util.Set<Integer> checking=java.util.Collections.newSetFromMap(new java.util.concurrent.ConcurrentHashMap<Integer,Boolean>());
+    public interface MoneyCallback { void done(JSONObject data,String error); }
+    public static void moneyRequest(int account,String method,String path,JSONObject body,MoneyCallback callback){
+        IO.execute(()->{
+            JSONObject result=null;String error=null;
+            try{
+                result=http(method,"/v1/money"+path,body,token(account));
+            }catch(ApiError e){error=e.code==409?"Недостаточно средств или операция недоступна":e.code==412?"Курс изменился. Обновите баланс.":e.code==403?"Операция запрещена":"Ошибка запроса ("+e.code+")";}
+            catch(Exception e){error="Не удалось подключиться к серверу";}
+            final JSONObject data=result;final String failure=error;
+            org.telegram.messenger.AndroidUtilities.runOnUIThread(()->callback.done(data,failure));
+        });
+    }
     public interface PremiumCallback { void done(JSONObject data, String error); }
     public static void premiumRequest(int account, int months, boolean cancel, PremiumCallback callback){
         IO.execute(()->{
