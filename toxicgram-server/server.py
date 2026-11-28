@@ -74,6 +74,12 @@ def init():
         CREATE TABLE IF NOT EXISTS avatars (number TEXT PRIMARY KEY, media_id TEXT UNIQUE NOT NULL);
         CREATE TABLE IF NOT EXISTS premium_subscriptions (number TEXT PRIMARY KEY, months INTEGER NOT NULL, price INTEGER NOT NULL, started INTEGER NOT NULL, paid_months INTEGER NOT NULL, paid_until INTEGER NOT NULL, renew INTEGER NOT NULL);
         CREATE TABLE IF NOT EXISTS premium_orders (number TEXT NOT NULL, request_id TEXT NOT NULL, months INTEGER NOT NULL, PRIMARY KEY(number,request_id));
+        CREATE TABLE IF NOT EXISTS gram_wallets (number TEXT PRIMARY KEY, balance INTEGER NOT NULL DEFAULT 0 CHECK(balance>=0));
+        CREATE TABLE IF NOT EXISTS money_config (id INTEGER PRIMARY KEY CHECK(id=1), rate INTEGER NOT NULL CHECK(rate>0));
+        INSERT OR IGNORE INTO money_config VALUES (1,100);
+        CREATE TABLE IF NOT EXISTS money_ledger (id INTEGER PRIMARY KEY AUTOINCREMENT, number TEXT NOT NULL, kind TEXT NOT NULL, gram_delta INTEGER NOT NULL, stars_delta INTEGER NOT NULL, peer TEXT NOT NULL DEFAULT '', created INTEGER NOT NULL);
+        CREATE INDEX IF NOT EXISTS money_ledger_number ON money_ledger(number,id);
+        CREATE TABLE IF NOT EXISTS money_orders (number TEXT NOT NULL, request_id TEXT NOT NULL, signature TEXT NOT NULL, result TEXT NOT NULL, PRIMARY KEY(number,request_id));
         CREATE TABLE IF NOT EXISTS wallets (number TEXT PRIMARY KEY, balance INTEGER NOT NULL DEFAULT 1000);
         CREATE TABLE IF NOT EXISTS gifts (id INTEGER PRIMARY KEY AUTOINCREMENT, sender TEXT NOT NULL, recipient TEXT NOT NULL, kind TEXT NOT NULL, created INTEGER NOT NULL, serial TEXT UNIQUE NOT NULL);
         CREATE TABLE IF NOT EXISTS gift_details (gift_id INTEGER PRIMARY KEY, visible INTEGER NOT NULL DEFAULT 0, anonymous INTEGER NOT NULL DEFAULT 0, message TEXT NOT NULL DEFAULT '');
@@ -338,7 +344,7 @@ def session(request):
         raise HTTPException(401,"Unauthorized")
     if row["frozen_since"] is not None:
         path=request.url.path
-        readable=path in ("/v1/me","/v1/profile","/v1/sync","/v1/chats","/v1/rooms","/v1/rooms/sync","/v1/premium","/v1/account/status") or path.startswith(("/v1/users/","/v1/chats/","/v1/media/","/v1/rooms/"))
+        readable=path in ("/v1/me","/v1/profile","/v1/sync","/v1/chats","/v1/rooms","/v1/rooms/sync","/v1/premium","/v1/account/status","/v1/money","/v1/money/history") or path.startswith(("/v1/users/","/v1/chats/","/v1/media/","/v1/rooms/"))
         if not (request.method=="GET" and readable) and not (request.method=="POST" and path=="/v1/auth/logout"):
             raise HTTPException(403,"ACCOUNT_FROZEN")
     return key,row["number"]
@@ -1250,7 +1256,7 @@ ADMIN_USER_SELECT = """
 SELECT a.number, COALESCE(p.name,ph.phone,a.number) AS name,
        COALESCE(ph.phone,'') AS phone,COALESCE(pd.username,'') AS username,
        COALESCE(pd.bio,'') AS bio,COALESCE(av.media_id,'') AS avatar,
-       COALESCE(w.balance,1000) AS balance,
+       COALESCE(w.balance,1000) AS balance, COALESCE(gw.balance,0) AS gram_milli,
        CASE WHEN f.number IS NULL THEN 0 ELSE 1 END AS frozen,
        COALESCE(f.reason,'') AS freeze_reason,COALESCE(f.created,0) AS frozen_at,
        COALESCE(v.title,'') AS verification_title, COALESCE(v.description,'') AS verification_description, COALESCE(v.symbol,0) AS verification_symbol, COALESCE(v.color,0) AS verification_color,
@@ -1260,6 +1266,7 @@ LEFT JOIN phone_aliases ph ON ph.number=a.number
 LEFT JOIN profile_details pd ON pd.number=a.number
 LEFT JOIN avatars av ON av.number=a.number
 LEFT JOIN wallets w ON w.number=a.number
+LEFT JOIN gram_wallets gw ON gw.number=a.number
 LEFT JOIN account_freezes f ON f.number=a.number
 LEFT JOIN user_verifications v ON v.number=a.number
 """
@@ -2042,3 +2049,126 @@ def seed_account_notice_sender(c):
 def account_notice(c,n,message,now):
     sender=c.execute("SELECT number FROM account_notice_sender WHERE id=1").fetchone()["number"]
     c.execute("INSERT INTO messages(sender,recipient,body,created) VALUES (?,?,?,?)",(sender,n,message,now))
+
+
+# Toxicgram virtual Gram: integer thousandths, no blockchain or real payments.
+MONEY_MAX=1000000000000
+
+def money_state(c,n):
+    g=c.execute("SELECT balance FROM gram_wallets WHERE number=?",(n,)).fetchone()
+    w=c.execute("SELECT balance FROM wallets WHERE number=?",(n,)).fetchone()
+    rate=c.execute("SELECT rate FROM money_config WHERE id=1").fetchone()[0]
+    return {"gram_milli":g[0] if g else 0,"stars":w[0] if w else 1000,"stars_per_gram":rate,"virtual":True}
+
+def money_change(c,n,g,s,kind,peer=""):
+    c.execute("INSERT OR IGNORE INTO gram_wallets(number) VALUES (?)",(n,))
+    c.execute("INSERT OR IGNORE INTO wallets(number) VALUES (?)",(n,))
+    if not c.execute("UPDATE gram_wallets SET balance=balance+? WHERE number=? AND balance+? BETWEEN 0 AND ?",(g,n,g,MONEY_MAX)).rowcount: raise HTTPException(409,"Insufficient Gram or balance limit")
+    if not c.execute("UPDATE wallets SET balance=balance+? WHERE number=? AND balance+? BETWEEN 0 AND 1000000000",(s,n,s)).rowcount: raise HTTPException(409,"Insufficient Stars or balance limit")
+    c.execute("INSERT INTO money_ledger(number,kind,gram_delta,stars_delta,peer,created) VALUES (?,?,?,?,?,?)",(n,kind,g,s,peer,int(time.time())))
+
+def money_active(c,n):
+    if not c.execute("SELECT 1 FROM registrations WHERE number=?",(n,)).fetchone(): raise HTTPException(404,"Registered account required")
+    if c.execute("SELECT 1 FROM account_freezes WHERE number=?",(n,)).fetchone(): raise HTTPException(403,"ACCOUNT_FROZEN")
+
+class MoneyOrder(BaseModel):
+    request_id:str=Field(pattern=r"^[A-Za-z0-9_-]{16,80}$")
+
+class GramTransfer(MoneyOrder):
+    recipient:str=Field(min_length=1,max_length=40)
+    gram_milli:int=Field(gt=0,le=MONEY_MAX,strict=True)
+
+class MoneyExchange(MoneyOrder):
+    direction:str=Field(pattern=r"^(gram_to_stars|stars_to_gram)$")
+    grams:int=Field(gt=0,le=1000000,strict=True)
+    expected_rate:int=Field(gt=0,le=1000000,strict=True)
+
+def money_order(c,n,kind,body):
+    sig=hashlib.sha256(json.dumps([kind,body.model_dump()],sort_keys=True).encode()).hexdigest()
+    row=c.execute("SELECT signature,result FROM money_orders WHERE number=? AND request_id=?",(n,body.request_id)).fetchone()
+    if row and row["signature"]!=sig: raise HTTPException(409,"Order mismatch")
+    return sig,json.loads(row["result"]) if row else None
+
+def money_finish(c,n,body,sig):
+    result=money_state(c,n)
+    c.execute("INSERT INTO money_orders VALUES (?,?,?,?)",(n,body.request_id,sig,json.dumps(result)))
+    c.commit()
+    return result
+
+@app.get("/v1/money")
+def money_get(request:Request):
+    _,n=session(request)
+    with db() as c:return money_state(c,n)
+
+@app.get("/v1/money/history")
+def money_history(request:Request,before:int=0,limit:int=50):
+    _,n=session(request)
+    with db() as c:
+        rows=c.execute("SELECT id,kind,gram_delta,stars_delta,peer,created FROM money_ledger WHERE number=? AND (?=0 OR id<?) ORDER BY id DESC LIMIT ?",(n,before,before,max(1,min(limit,100)))).fetchall()
+        return {"transactions":[dict(x) for x in rows]}
+
+@app.post("/v1/money/transfer")
+def money_transfer(body:GramTransfer,request:Request):
+    _,n=session(request)
+    if not allow("money:"+n,30): raise HTTPException(429,"Too many requests")
+    peer=normalize_number(body.recipient)
+    if peer==n: raise HTTPException(400,"Cannot transfer to yourself")
+    with db() as c:
+        c.execute("BEGIN IMMEDIATE")
+        money_active(c,n)
+        sig,prior=money_order(c,n,"transfer",body)
+        if prior is not None:return prior
+        money_active(c,peer)
+        if c.execute("SELECT 1 FROM blocks WHERE (owner=? AND peer=?) OR (owner=? AND peer=?)",(n,peer,peer,n)).fetchone(): raise HTTPException(403,"Transfer unavailable")
+        money_change(c,n,-body.gram_milli,0,"transfer_out",peer)
+        money_change(c,peer,body.gram_milli,0,"transfer_in",n)
+        return money_finish(c,n,body,sig)
+
+@app.post("/v1/money/exchange")
+def money_exchange(body:MoneyExchange,request:Request):
+    _,n=session(request)
+    if not allow("money:"+n,30): raise HTTPException(429,"Too many requests")
+    with db() as c:
+        c.execute("BEGIN IMMEDIATE")
+        money_active(c,n)
+        sig,prior=money_order(c,n,"exchange",body)
+        if prior is not None:return prior
+        rate=money_state(c,n)["stars_per_gram"]
+        if rate!=body.expected_rate: raise HTTPException(412,"Exchange rate changed")
+        sign=1 if body.direction=="stars_to_gram" else -1
+        money_change(c,n,sign*body.grams*1000,-sign*body.grams*rate,body.direction)
+        return money_finish(c,n,body,sig)
+
+class AdminGram(AdminAction):
+    delta_milli:int=Field(ge=-MONEY_MAX,le=MONEY_MAX,strict=True)
+
+@app.post("/v1/admin/users/{number}/gram")
+def admin_gram(number:str,body:AdminGram,request:Request):
+    admin_auth(request)
+    if not body.delta_milli or not body.reason.strip(): raise HTTPException(400,"Specify amount and reason")
+    with db() as c:
+        c.execute("BEGIN IMMEDIATE")
+        if not c.execute("SELECT 1 FROM accounts WHERE number=?",(number,)).fetchone(): raise HTTPException(404,"Account not found")
+        sig,prior=admin_replay(c,number,"gram.adjust",body)
+        if prior is not None:return prior
+        before=money_state(c,number)["gram_milli"]
+        money_change(c,number,body.delta_milli,0,"admin_adjust")
+        return admin_finish(c,number,"gram.adjust",body,sig,{"ok":True,"before":before,"delta_milli":body.delta_milli,"gram_milli":before+body.delta_milli})
+
+class AdminMoneyRate(BaseModel):
+    stars_per_gram:int=Field(gt=0,le=1000000,strict=True)
+
+@app.get("/v1/admin/money")
+def admin_money_get(request:Request):
+    admin_auth(request)
+    with db() as c:return {"stars_per_gram":c.execute("SELECT rate FROM money_config WHERE id=1").fetchone()[0]}
+
+@app.put("/v1/admin/money")
+def admin_money_rate(body:AdminMoneyRate,request:Request):
+    admin_auth(request)
+    with db() as c:
+        c.execute("BEGIN IMMEDIATE")
+        c.execute("UPDATE money_config SET rate=? WHERE id=1",(body.stars_per_gram,))
+        c.execute("INSERT INTO admin_audit(action,kind,created) VALUES (?,?,?)",("money.rate",str(body.stars_per_gram),int(time.time())))
+        c.commit()
+    return {"stars_per_gram":body.stars_per_gram}
