@@ -519,5 +519,46 @@ class MessagingTest(unittest.TestCase):
                 self.assertEqual(msgs[-1]["attachment"]["width"],360)
 
 
+class MoneyTests(unittest.TestCase):
+    def test_virtual_money(self):
+        with tempfile.TemporaryDirectory() as temp:
+            server.DB=str(Path(temp)/"money.sqlite3")
+            server.PEPPER="test-only-key-not-for-deployment-0000000"
+            server.TOKEN=""
+            old=server.ADMIN_KEY
+            server.ADMIN_KEY="test-admin-key-not-for-deployment-000000000"
+            try:
+                with TestClient(server.app) as client:
+                    def register(tid):
+                        n,code=server.issue(tid)
+                        r=client.post("/v1/auth/verify",json={"number":n,"code":code})
+                        self.assertEqual(r.status_code,200)
+                        return n,{"Authorization":"Bearer "+r.json()["access_token"]}
+                    a,ha=register(501);b,hb=register(502)
+                    admin={"Authorization":"Bearer "+server.ADMIN_KEY}
+                    self.assertEqual(client.get("/v1/money",headers=ha).json()["gram_milli"],0)
+                    self.assertEqual(client.get("/v1/money").status_code,401)
+                    order={"request_id":"a"*32,"grams":5,"expected_rate":100,"direction":"stars_to_gram"}
+                    out=client.post("/v1/money/exchange",headers=ha,json=order)
+                    self.assertEqual(out.status_code,200);self.assertEqual(out.json()["gram_milli"],5000)
+                    self.assertEqual(out.json()["stars"],500)
+                    self.assertEqual(client.post("/v1/money/exchange",headers=ha,json=order).json(),out.json())
+                    transfer={"request_id":"b"*32,"recipient":b,"gram_milli":1250}
+                    self.assertEqual(client.post("/v1/money/transfer",headers=ha,json=transfer).status_code,200)
+                    self.assertEqual(client.post("/v1/money/transfer",headers=ha,json=transfer).status_code,200)
+                    self.assertEqual(client.get("/v1/money",headers=hb).json()["gram_milli"],1250)
+                    self.assertEqual(client.post("/v1/money/transfer",headers=ha,json={**transfer,"request_id":"c"*32,"gram_milli":999999}).status_code,409)
+                    self.assertEqual(client.get("/v1/money",headers=ha).json()["gram_milli"],3750)
+                    self.assertEqual(client.put("/v1/admin/money",headers=admin,json={"stars_per_gram":200}).status_code,200)
+                    self.assertEqual(client.post("/v1/money/exchange",headers=ha,json={**order,"request_id":"d"*32}).status_code,412)
+                    self.assertEqual(client.post("/v1/admin/users/"+b+"/gram",headers=admin,json={"request_id":"e"*32,"reason":"test","delta_milli":1000}).status_code,200)
+                    self.assertEqual(client.get("/v1/money",headers=hb).json()["gram_milli"],2250)
+                    self.assertEqual(len(client.get("/v1/money/history",headers=hb).json()["transactions"]),2)
+                    self.assertEqual(client.post("/v1/admin/users/"+a+"/freeze",headers=admin,json={"request_id":"f"*32,"reason":"test","frozen":True}).status_code,200)
+                    self.assertEqual(client.get("/v1/money",headers=ha).status_code,200)
+                    self.assertEqual(client.post("/v1/money/transfer",headers=ha,json={**transfer,"request_id":"g"*32}).status_code,403)
+            finally:
+                server.ADMIN_KEY=old
+
 if __name__=="__main__":
     unittest.main()
