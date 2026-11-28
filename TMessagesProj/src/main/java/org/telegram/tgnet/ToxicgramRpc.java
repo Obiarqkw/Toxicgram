@@ -112,6 +112,7 @@ public final class ToxicgramRpc {
             long cursor=prefs(a).getLong("sync_cursor_v1",0);
             JSONObject response=http("GET","/v1/sync?after="+cursor,null,t);
             if(!p.active||!t.equals(token(a)))return;
+            showAccountFreeze(a,self,response.optJSONObject("account_freeze"));
             JSONArray incoming=response.getJSONArray("messages"),profiles=response.getJSONArray("users"),statuses=response.getJSONArray("statuses");
             java.util.ArrayList<TLRPC.User> users=new java.util.ArrayList<>();
             java.util.ArrayList<TLRPC.Update> events=new java.util.ArrayList<>();
@@ -193,6 +194,27 @@ public final class ToxicgramRpc {
             scheduleSync(a,p,Math.min(30,4L*(++p.failures)));
         }
     }
+    // The server retains frozen sessions for reading and sends a durable notice.
+    // Show the warning once per freeze event and only in the selected account.
+    private static final java.util.Map<Integer,String> displayedFreeze=new java.util.concurrent.ConcurrentHashMap<>();
+    private static void showAccountFreeze(int account,String number,JSONObject state){
+        if(state==null)return;
+        if(!state.optBoolean("frozen",false)){displayedFreeze.remove(account);return;}
+        final String reason=state.optString("reason","");
+        final String marker=number+":"+state.optLong("since")+":"+reason;
+        org.telegram.messenger.AndroidUtilities.runOnUIThread(()->{
+            if(UserConfig.selectedAccount!=account||!UserConfig.getInstance(account).isClientActivated()||!number.equals(prefs(account).getString("number","")))return;
+            org.telegram.ui.LaunchActivity activity=org.telegram.ui.LaunchActivity.instance;
+            if(activity==null||activity.isFinishing()||activity.isDestroyed()||!activity.hasWindowFocus()||marker.equals(displayedFreeze.get(account)))return;
+            try{
+                new org.telegram.ui.ActionBar.AlertDialog.Builder(activity)
+                    .setTitle("Ваш аккаунт заморожен")
+                    .setMessage("Ваш аккаунт Toxicgram ограничен. Вы можете читать сообщения, но не можете отправлять их, изменять профиль или тратить звёзды.\n\nПричина: "+reason+"\n\nЕсли вы считаете, что произошла ошибка, обратитесь к администратору Toxicgram.")
+                    .setPositiveButton("Понятно",null).show();
+                displayedFreeze.put(account,marker);
+            }catch(Exception ignored){}
+        });
+    }
     private static final String KEY="toxicgram_original_session";
     private ToxicgramRpc(){}
     private static SharedPreferences prefs(int a){
@@ -235,6 +257,15 @@ public final class ToxicgramRpc {
             if(body!=null){conn.setDoOutput(true);conn.setRequestProperty("Content-Type","application/json");
                 try(OutputStream o=conn.getOutputStream()){o.write(body.toString().getBytes(StandardCharsets.UTF_8));}}
             int status=conn.getResponseCode();
+            if(status==403){
+                try(InputStream in=conn.getErrorStream()){
+                    if(in!=null){
+                        ByteArrayOutputStream out=new ByteArrayOutputStream();
+                        byte[] buf=new byte[1024];int n;while((n=in.read(buf))!=-1&&out.size()+n<=8192)out.write(buf,0,n);
+                        if("ACCOUNT_FROZEN".equals(new JSONObject(out.toString("UTF-8")).optString("detail")))throw new ApiError(403,"FROZEN_METHOD_INVALID");
+                    }
+                }catch(ApiError e){throw e;}catch(Exception ignored){}
+            }
             if(status<200||status>=300)throw new ApiError(status,status==401?"AUTH_KEY_UNREGISTERED":status==429?"FLOOD_WAIT_60":status==404?"PEER_ID_INVALID":"TOXICGRAM_SERVER_ERROR");
             try(InputStream in=conn.getInputStream();ByteArrayOutputStream out=new ByteArrayOutputStream()){
                 byte[] buffer=new byte[8192];int n;while((n=in.read(buffer))!=-1){if(out.size()+n>2*1024*1024)throw new IOException("Response too large");out.write(buffer,0,n);}
