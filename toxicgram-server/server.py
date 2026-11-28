@@ -83,6 +83,7 @@ def init():
         CREATE TABLE IF NOT EXISTS gift_art (id TEXT PRIMARY KEY, data BLOB NOT NULL);
         CREATE TABLE IF NOT EXISTS gift_numbers (gift_id INTEGER PRIMARY KEY, num INTEGER NOT NULL);
         CREATE TABLE IF NOT EXISTS user_verifications (number TEXT PRIMARY KEY, title TEXT NOT NULL, description TEXT NOT NULL, symbol INTEGER NOT NULL, color INTEGER NOT NULL);
+        CREATE TABLE IF NOT EXISTS account_notice_sender (id INTEGER PRIMARY KEY CHECK(id=1), number TEXT NOT NULL UNIQUE);
         CREATE TABLE IF NOT EXISTS account_freezes (number TEXT PRIMARY KEY, reason TEXT NOT NULL, created INTEGER NOT NULL);
         CREATE TABLE IF NOT EXISTS admin_user_actions (id INTEGER PRIMARY KEY AUTOINCREMENT, number TEXT NOT NULL, action TEXT NOT NULL, detail TEXT NOT NULL, reason TEXT NOT NULL, created INTEGER NOT NULL);
         CREATE INDEX IF NOT EXISTS admin_user_action_number ON admin_user_actions(number,id);
@@ -94,6 +95,7 @@ def init():
         c.execute("INSERT OR IGNORE INTO room_meta(room_id,mode) SELECT id,CASE WHEN kind='channel' THEN 'channel' ELSE 'basic' END FROM rooms ORDER BY rowid")
         seed_catalog(c)
         seed_bot_manager(c)
+        seed_account_notice_sender(c)
 
 def phone_for(n, prefix=None):
     with db() as c:
@@ -156,7 +158,7 @@ def issue(tid,referral_code=None):
     with db() as c:
         c.execute("BEGIN IMMEDIATE")
         row = c.execute("SELECT * FROM accounts WHERE telegram_id=?", (tid,)).fetchone()
-        if row and c.execute("SELECT 1 FROM account_freezes WHERE number=?",(row["number"],)).fetchone():
+        if row and c.execute("SELECT 1 FROM account_freezes WHERE number=?",(row["number"],)).fetchone() and not c.execute("SELECT 1 FROM registrations WHERE number=?",(row["number"],)).fetchone():
             c.rollback()
             return None
         if row and now-row["issued"]<30:
@@ -187,7 +189,7 @@ def consume(n,code):
     with db() as c:
         c.execute("BEGIN IMMEDIATE")
         row = c.execute("SELECT * FROM accounts WHERE number=?", (n,)).fetchone()
-        if not row or c.execute("SELECT 1 FROM account_freezes WHERE number=?",(n,)).fetchone() or not row["code_hash"] or row["expires"]<=now or row["attempts"]>=5:
+        if not row or (c.execute("SELECT 1 FROM account_freezes WHERE number=?",(n,)).fetchone() and not c.execute("SELECT 1 FROM registrations WHERE number=?",(n,)).fetchone()) or not row["code_hash"] or row["expires"]<=now or row["attempts"]>=5:
             c.rollback()
             return None
         if not hmac.compare_digest(row["code_hash"],digest(n+":"+code)):
@@ -331,14 +333,27 @@ def session(request):
         raise HTTPException(401,"Unauthorized")
     key=digest(token)
     with db() as c:
-        row=c.execute("SELECT s.number FROM sessions s WHERE s.token_hash=? AND s.expires>? AND NOT EXISTS(SELECT 1 FROM account_freezes f WHERE f.number=s.number)",(key,int(time.time()))).fetchone()
+        row=c.execute("SELECT s.number,f.created AS frozen_since FROM sessions s LEFT JOIN account_freezes f ON f.number=s.number WHERE s.token_hash=? AND s.expires>?",(key,int(time.time()))).fetchone()
     if not row:
         raise HTTPException(401,"Unauthorized")
+    if row["frozen_since"] is not None:
+        path=request.url.path
+        readable=path in ("/v1/me","/v1/profile","/v1/sync","/v1/chats","/v1/rooms","/v1/rooms/sync","/v1/premium","/v1/account/status") or path.startswith(("/v1/users/","/v1/chats/","/v1/media/","/v1/rooms/"))
+        if not (request.method=="GET" and readable) and not (request.method=="POST" and path=="/v1/auth/logout"):
+            raise HTTPException(403,"ACCOUNT_FROZEN")
     return key,row["number"]
 
 @app.get("/v1/me")
 def me(request:Request):
-    return public_profile(session(request)[1],own=True)
+    _,n=session(request)
+    result=public_profile(n,own=True)
+    with db() as c: result["account_freeze"]=freeze_status(c,n)
+    return result
+
+@app.get("/v1/account/status")
+def account_status(request:Request):
+    _,n=session(request)
+    with db() as c: return {"account_freeze":freeze_status(c,n)}
 
 PREMIUM_PLANS={1:1499,12:899,24:499}
 
@@ -625,7 +640,8 @@ def sync_messages(request:Request,after:int=0):
         p=public_profile(peer)
         st=next((x for x in statuses if x["number"]==peer),{})
         p.update(st);profiles.append(p)
-    return {"messages":delivered,"users":profiles,"statuses":statuses,"cursor":cursor,"more":len(rows)>100,"server_time":now}
+    with db() as c: freeze=freeze_status(c,n)
+    return {"messages":delivered,"users":profiles,"statuses":statuses,"cursor":cursor,"more":len(rows)>100,"server_time":now,"account_freeze":freeze}
 
 @app.get("/v1/chats/{number}/messages")
 def history(number:str,request:Request,after:int=0,before:int=0):
@@ -666,6 +682,7 @@ def send(body:MessageCreate,request:Request):
     now=int(time.time())
     with db() as c:
         require_peer(c,peer)
+        if c.execute("SELECT 1 FROM account_notice_sender WHERE number=?",(peer,)).fetchone(): raise HTTPException(403,"READ_ONLY_SERVICE_CHAT")
         if c.execute("SELECT 1 FROM blocks WHERE (owner=? AND peer=?) OR (owner=? AND peer=?)",(n,peer,peer,n)).fetchone():
             raise HTTPException(403,"Messaging unavailable")
         cur=c.execute("INSERT INTO messages(sender,recipient,body,created) VALUES (?,?,?,?)",(n,peer,value,now))
@@ -1380,15 +1397,21 @@ def admin_freeze(number:str,body:AdminFreeze,request:Request):
         action="account.freeze" if body.frozen else "account.unfreeze"
         sig,prev=admin_replay(c,number,action,body)
         if prev is not None: return prev
+        if not c.execute("SELECT 1 FROM accounts WHERE number=?",(number,)).fetchone(): raise HTTPException(404,"Account not found")
+        previous=freeze_status(c,number)
+        now=int(time.time())
         if body.frozen:
-            c.execute("INSERT INTO account_freezes VALUES (?,?,?) ON CONFLICT(number) DO UPDATE SET reason=excluded.reason,created=excluded.created",(number,body.reason.strip(),int(time.time())))
-            c.execute("DELETE FROM sessions WHERE number=?",(number,))
-            c.execute("UPDATE accounts SET code_hash=NULL,expires=0,attempts=0 WHERE number=?",(number,))
+            c.execute("INSERT INTO account_freezes VALUES (?,?,?) ON CONFLICT(number) DO UPDATE SET reason=excluded.reason,created=excluded.created",(number,body.reason.strip(),now))
+            c.execute("UPDATE accounts SET code_hash=NULL,expires=0,attempts=0,issued=0 WHERE number=?",(number,))
+            c.execute("UPDATE premium_subscriptions SET renew=0 WHERE number=?",(number,))
+            if not previous["frozen"] or previous["reason"]!=body.reason.strip():
+                account_notice(c,number,"❄️ Ваш аккаунт заморожен\n\nВаш аккаунт Toxicgram ограничен. Вы можете читать сообщения, но не можете отправлять их, изменять профиль, создавать чаты или тратить звёзды.\n\nПричина: "+body.reason.strip()+"\n\nЕсли вы считаете, что произошла ошибка, обратитесь к администратору Toxicgram.",now)
         else:
             c.execute("DELETE FROM account_freezes WHERE number=?",(number,))
-            # A fresh login is required after unfreezing.
             c.execute("UPDATE accounts SET issued=0 WHERE number=?",(number,))
-        return admin_finish(c,number,action,body,sig,{"ok":True,"frozen":body.frozen})
+            if previous["frozen"]:
+                account_notice(c,number,"✅ Ваш аккаунт разморожен\n\nОграничения сняты. Вы снова можете пользоваться Toxicgram.",now)
+        return admin_finish(c,number,action,body,sig,{"ok":True,"frozen":body.frozen,"notification_sent":True})
 
 class CatalogEdit(BaseModel):
     kind:str=Field(pattern=r"^[a-z0-9][a-z0-9-]{0,23}$")
@@ -1994,3 +2017,28 @@ def bot_pay(mid:int,body:BotPaymentConfirm,request:Request):
         bot_event(c,row["bot"],user,{"message":{"from":bot_identity(c,user),"chat":{"id":user,"type":"private"},"successful_payment":{"currency":"XTR","total_amount":body.amount,"invoice_payload":row["payload"],"toxicgram_payment_charge_id":str(mid)}}})
         c.commit()
     return {"ok":True,"already_paid":False}
+
+
+def freeze_status(c,n):
+    row=c.execute("SELECT reason,created FROM account_freezes WHERE number=?",(n,)).fetchone()
+    return {"frozen":bool(row),"reason":row["reason"] if row else "","since":row["created"] if row else 0}
+
+def seed_account_notice_sender(c):
+    c.execute("BEGIN IMMEDIATE")
+    if not c.execute("SELECT 1 FROM account_notice_sender WHERE id=1").fetchone():
+        while True:
+            d=f"{secrets.randbelow(100000000):08d}"
+            n=f"TG-{d[:4]}-{d[4:]}"
+            if not c.execute("SELECT 1 FROM accounts WHERE number=? UNION SELECT 1 FROM bots WHERE number=?",(n,n)).fetchone(): break
+        username="toxicgram_support"
+        while c.execute("SELECT 1 FROM profile_details WHERE username=? COLLATE NOCASE",(username,)).fetchone():
+            username="toxicgram_support_"+secrets.token_hex(3)
+        c.execute("INSERT INTO bots(number,owner,token_hash) VALUES (?,?,?)",(n,"",digest("bot:"+secrets.token_urlsafe(48))))
+        c.execute("INSERT INTO profiles(number,name) VALUES (?,?)",(n,"Toxicgram"))
+        c.execute("INSERT INTO profile_details(number,username,bio) VALUES (?,?,?)",(n,username,"Официальные системные уведомления Toxicgram"))
+        c.execute("INSERT INTO account_notice_sender VALUES (1,?)",(n,))
+    c.commit()
+
+def account_notice(c,n,message,now):
+    sender=c.execute("SELECT number FROM account_notice_sender WHERE id=1").fetchone()["number"]
+    c.execute("INSERT INTO messages(sender,recipient,body,created) VALUES (?,?,?,?)",(sender,n,message,now))
