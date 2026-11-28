@@ -1793,9 +1793,75 @@ async def bot_api(method:str,request:Request):
 
 
 # Built-in bot manager. No external Telegram account or bot token required.
+
+def botfather_avatar_png():
+    """Bundled original illustration, inspired by a classic tuxedo portrait."""
+    import struct, zlib
+    size=256
+    pixels=bytearray(size*size*3)
+    def paint(x,y,color):
+        i=(y*size+x)*3
+        pixels[i:i+3]=bytes(color)
+    def poly(points,color):
+        for y in range(max(0,min(p[1] for p in points)),min(size,max(p[1] for p in points)+1)):
+            cuts=[]
+            for (ax,ay),(bx,by) in zip(points,points[1:]+points[:1]):
+                if (ay<=y<by) or (by<=y<ay):
+                    cuts.append(ax+(y-ay)*(bx-ax)/(by-ay))
+            cuts.sort()
+            for l,r in zip(cuts[::2],cuts[1::2]):
+                for x in range(max(0,int(l)),min(size,int(r)+1)): paint(x,y,color)
+    def ellipse(cx,cy,rx,ry,color):
+        for y in range(max(0,cy-ry),min(size,cy+ry+1)):
+            w=int(rx*max(0,1-((y-cy)/ry)**2)**.5)
+            for x in range(max(0,cx-w),min(size,cx+w+1)): paint(x,y,color)
+    for y in range(size):
+        for x in range(size):
+            t=min(1,((x-100)**2+(y-72)**2)**.5/210)
+            paint(x,y,(int(96-48*t),int(170-62*t),int(205-61*t)))
+    ellipse(128,239,110,82,(24,32,44))
+    poly([(45,197),(93,160),(163,160),(211,197),(233,255),(23,255)],(29,37,48))
+    poly([(96,155),(128,176),(160,155),(149,255),(108,255)],(245,241,226))
+    poly([(95,166),(65,188),(85,202),(70,219),(111,255),(108,190)],(51,62,74))
+    poly([(161,166),(191,188),(171,202),(186,219),(145,255),(148,190)],(51,62,74))
+    ellipse(128,154,25,28,(195,132,97))
+    ellipse(83,110,12,19,(213,151,112))
+    ellipse(173,110,12,19,(213,151,112))
+    ellipse(128,103,47,63,(233,177,131))
+    ellipse(128,91,47,57,(245,193,146))
+    poly([(81,92),(79,62),(89,40),(113,29),(142,28),(167,41),(180,65),(173,105),(162,73),(148,59),(124,66),(106,59),(91,80)],(42,43,48))
+    poly([(87,61),(100,40),(127,35),(151,38),(160,45),(129,45),(111,52)],(91,94,100))
+    poly([(96,91),(110,85),(120,89),(120,93),(108,91)],(73,52,47))
+    poly([(136,89),(147,85),(160,91),(148,91),(136,93)],(73,52,47))
+    ellipse(109,101,4,5,(43,38,36))
+    ellipse(147,101,4,5,(43,38,36))
+    poly([(128,98),(120,119),(132,123),(138,118)],(213,148,108))
+    poly([(102,134),(113,123),(128,127),(143,123),(154,134),(140,139),(128,134),(116,139)],(63,49,45))
+    poly([(115,146),(128,149),(141,146),(129,153)],(146,87,73))
+    poly([(104,172),(128,185),(152,172),(152,192),(128,187),(104,192)],(19,24,34))
+    ellipse(128,184,5,5,(45,48,55))
+    poly([(174,215),(177,194),(181,196),(178,219)],(55,132,75))
+    ellipse(177,195,10,8,(170,24,49))
+    ellipse(173,191,6,6,(225,55,69))
+    ellipse(181,192,6,6,(206,37,63))
+    ellipse(177,194,4,4,(246,91,96))
+    def chunk(tag,data):
+        return struct.pack(">I",len(data))+tag+data+struct.pack(">I",zlib.crc32(tag+data)&0xffffffff)
+    raw=b"".join(b"\0"+pixels[y*size*3:(y+1)*size*3] for y in range(size))
+    return b"\x89PNG\r\n\x1a\n"+chunk(b"IHDR",struct.pack(">IIBBBBB",size,size,8,2,0,0,0))+chunk(b"IDAT",zlib.compress(raw,9))+chunk(b"IEND",b"")
+
+def ensure_botfather_avatar(c,n):
+    if c.execute("SELECT 1 FROM avatars a JOIN media m ON m.id=a.media_id WHERE a.number=?",(n,)).fetchone(): return
+    raw=botfather_avatar_png()
+    aid=secrets.token_hex(16)
+    c.execute("INSERT INTO media VALUES (?,?,?,?,?,?)",(aid,n,"botfather.png","image/png",raw,len(raw)))
+    c.execute("INSERT INTO avatars(number,media_id) VALUES (?,?) ON CONFLICT(number) DO UPDATE SET media_id=excluded.media_id",(n,aid))
+
 def seed_bot_manager(c):
     c.execute("BEGIN IMMEDIATE")
-    if c.execute("SELECT 1 FROM bot_manager WHERE id=1").fetchone():
+    existing=c.execute("SELECT number FROM bot_manager WHERE id=1").fetchone()
+    if existing:
+        ensure_botfather_avatar(c,existing["number"])
         c.commit()
         return
     while True:
@@ -1809,6 +1875,7 @@ def seed_bot_manager(c):
     c.execute("INSERT INTO profiles(number,name) VALUES (?,?)",(n,"BotFather"))
     c.execute("INSERT INTO profile_details(number,username,bio) VALUES (?,?,?)",(n,username,"Official Toxicgram bot manager"))
     c.execute("INSERT INTO bot_manager VALUES (1,?)",(n,))
+    ensure_botfather_avatar(c,n)
     c.commit()
 
 @app.get("/v1/botfather")
