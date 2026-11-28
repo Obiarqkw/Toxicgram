@@ -1794,67 +1794,13 @@ async def bot_api(method:str,request:Request):
 
 # Built-in bot manager. No external Telegram account or bot token required.
 
-def botfather_avatar_png():
-    """Bundled original illustration, inspired by a classic tuxedo portrait."""
-    import struct, zlib
-    size=256
-    pixels=bytearray(size*size*3)
-    def paint(x,y,color):
-        i=(y*size+x)*3
-        pixels[i:i+3]=bytes(color)
-    def poly(points,color):
-        for y in range(max(0,min(p[1] for p in points)),min(size,max(p[1] for p in points)+1)):
-            cuts=[]
-            for (ax,ay),(bx,by) in zip(points,points[1:]+points[:1]):
-                if (ay<=y<by) or (by<=y<ay):
-                    cuts.append(ax+(y-ay)*(bx-ax)/(by-ay))
-            cuts.sort()
-            for l,r in zip(cuts[::2],cuts[1::2]):
-                for x in range(max(0,int(l)),min(size,int(r)+1)): paint(x,y,color)
-    def ellipse(cx,cy,rx,ry,color):
-        for y in range(max(0,cy-ry),min(size,cy+ry+1)):
-            w=int(rx*max(0,1-((y-cy)/ry)**2)**.5)
-            for x in range(max(0,cx-w),min(size,cx+w+1)): paint(x,y,color)
-    for y in range(size):
-        for x in range(size):
-            t=min(1,((x-100)**2+(y-72)**2)**.5/210)
-            paint(x,y,(int(96-48*t),int(170-62*t),int(205-61*t)))
-    ellipse(128,239,110,82,(24,32,44))
-    poly([(45,197),(93,160),(163,160),(211,197),(233,255),(23,255)],(29,37,48))
-    poly([(96,155),(128,176),(160,155),(149,255),(108,255)],(245,241,226))
-    poly([(95,166),(65,188),(85,202),(70,219),(111,255),(108,190)],(51,62,74))
-    poly([(161,166),(191,188),(171,202),(186,219),(145,255),(148,190)],(51,62,74))
-    ellipse(128,154,25,28,(195,132,97))
-    ellipse(83,110,12,19,(213,151,112))
-    ellipse(173,110,12,19,(213,151,112))
-    ellipse(128,103,47,63,(233,177,131))
-    ellipse(128,91,47,57,(245,193,146))
-    poly([(81,92),(79,62),(89,40),(113,29),(142,28),(167,41),(180,65),(173,105),(162,73),(148,59),(124,66),(106,59),(91,80)],(42,43,48))
-    poly([(87,61),(100,40),(127,35),(151,38),(160,45),(129,45),(111,52)],(91,94,100))
-    poly([(96,91),(110,85),(120,89),(120,93),(108,91)],(73,52,47))
-    poly([(136,89),(147,85),(160,91),(148,91),(136,93)],(73,52,47))
-    ellipse(109,101,4,5,(43,38,36))
-    ellipse(147,101,4,5,(43,38,36))
-    poly([(128,98),(120,119),(132,123),(138,118)],(213,148,108))
-    poly([(102,134),(113,123),(128,127),(143,123),(154,134),(140,139),(128,134),(116,139)],(63,49,45))
-    poly([(115,146),(128,149),(141,146),(129,153)],(146,87,73))
-    poly([(104,172),(128,185),(152,172),(152,192),(128,187),(104,192)],(19,24,34))
-    ellipse(128,184,5,5,(45,48,55))
-    poly([(174,215),(177,194),(181,196),(178,219)],(55,132,75))
-    ellipse(177,195,10,8,(170,24,49))
-    ellipse(173,191,6,6,(225,55,69))
-    ellipse(181,192,6,6,(206,37,63))
-    ellipse(177,194,4,4,(246,91,96))
-    def chunk(tag,data):
-        return struct.pack(">I",len(data))+tag+data+struct.pack(">I",zlib.crc32(tag+data)&0xffffffff)
-    raw=b"".join(b"\0"+pixels[y*size*3:(y+1)*size*3] for y in range(size))
-    return b"\x89PNG\r\n\x1a\n"+chunk(b"IHDR",struct.pack(">IIBBBBB",size,size,8,2,0,0,0))+chunk(b"IDAT",zlib.compress(raw,9))+chunk(b"IEND",b"")
-
 def ensure_botfather_avatar(c,n):
-    if c.execute("SELECT 1 FROM avatars a JOIN media m ON m.id=a.media_id WHERE a.number=?",(n,)).fetchone(): return
-    raw=botfather_avatar_png()
+    # User-supplied BotFather portrait, resized for profile display.
+    raw=base64.b64decode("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",validate=True)
+    current=c.execute("SELECT m.id,m.content FROM avatars a JOIN media m ON m.id=a.media_id WHERE a.number=?",(n,)).fetchone()
+    if current and current["content"]==raw: return
     aid=secrets.token_hex(16)
-    c.execute("INSERT INTO media VALUES (?,?,?,?,?,?)",(aid,n,"botfather.png","image/png",raw,len(raw)))
+    c.execute("INSERT INTO media VALUES (?,?,?,?,?,?)",(aid,n,"botfather.jpg","image/jpeg",raw,len(raw)))
     c.execute("INSERT INTO avatars(number,media_id) VALUES (?,?) ON CONFLICT(number) DO UPDATE SET media_id=excluded.media_id",(n,aid))
 
 def seed_bot_manager(c):
