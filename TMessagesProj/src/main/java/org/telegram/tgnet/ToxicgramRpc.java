@@ -322,7 +322,9 @@ public final class ToxicgramRpc {
         u.phone=p.optString("phone","").replace("+","");u.username=p.optString("username","");
         self=p.getString("number").equals(prefs(a).getString("number","")) || self;
         u.premium=p.optBoolean("premium",false);
-        u.self=self;u.flags=2|4|16|(u.username.isEmpty()?0:8)|(self?1024:0);
+        u.bot=p.optBoolean("is_bot",false);
+        u.self=self;u.flags=2|4|(u.bot?0:16)|(u.username.isEmpty()?0:8)|(self?1024:0)|(u.bot?16384:0);
+        if(u.bot){u.phone="";u.bot_info_version=1;}
         u.access_hash=u.id;u.flags|=1;
         if(u.premium)u.flags|=268435456;
         JSONObject verification=p.optJSONObject("verification");
@@ -330,7 +332,7 @@ public final class ToxicgramRpc {
             u.bot_verification_icon=920000000000000000L+verification.optInt("color")*6L+verification.optInt("symbol");
             u.flags2|=16384;
         }
-        if(p.has("last_seen")){u.status=presence(p);u.flags|=64;}
+        if(!u.bot && p.has("last_seen")){u.status=presence(p);u.flags|=64;}
         String asset=p.optString("avatar","");
         if(asset.matches("[a-f0-9]{32}")){
             long id=localId(asset,AVATAR_BASE);
