@@ -57,12 +57,12 @@ public class LauncherIconController {
     }
 
     public enum LauncherIcon {
-        DEFAULT("DefaultIcon", R.drawable.toxicgram_launcher_image, 0, R.string.AppIconDefault),
-        VINTAGE("VintageIcon", R.drawable.toxicgram_icon_vintage, 0, R.string.AppIconVintage),
-        AQUA("AquaIcon", R.drawable.toxicgram_icon_aqua, 0, R.string.AppIconAqua),
-        PREMIUM("PremiumIcon", R.drawable.toxicgram_icon_premium, 0, R.string.AppIconPremium, true),
-        TURBO("TurboIcon", R.drawable.toxicgram_icon_turbo, 0, R.string.AppIconTurbo, true),
-        NOX("NoxIcon", R.drawable.toxicgram_icon_nox, 0, R.string.AppIconNox, true);
+        DEFAULT("DefaultIcon", R.drawable.toxicgram_launcher_image, android.R.color.transparent, R.string.AppIconDefault),
+        VINTAGE("VintageIcon", R.drawable.toxicgram_icon_vintage, android.R.color.transparent, R.string.AppIconVintage),
+        AQUA("AquaIcon", R.drawable.toxicgram_icon_aqua, android.R.color.transparent, R.string.AppIconAqua),
+        PREMIUM("PremiumIcon", R.drawable.toxicgram_icon_premium, android.R.color.transparent, R.string.AppIconPremium, true),
+        TURBO("TurboIcon", R.drawable.toxicgram_icon_turbo, android.R.color.transparent, R.string.AppIconTurbo, true),
+        NOX("NoxIcon", R.drawable.toxicgram_icon_nox, android.R.color.transparent, R.string.AppIconNox, true);
 
         public final String key;
         public final int background;
