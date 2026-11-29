@@ -123,7 +123,7 @@ public final class ToxicgramRpc {
             String t=token(a),self=prefs(a).getString("number","");
             if(self.isEmpty()){scheduleSync(a,p,5);return;}
             long cursor=prefs(a).getLong("sync_cursor_v1",0);
-            JSONObject response=http("GET","/v1/sync?after="+cursor,null,t);
+            JSONObject response=http("GET","/v1/sync?after="+cursor+"&ghost="+option(a,"ghost")+"&deleted_after="+prefs(a).getLong("deleted_cursor",0),null,t);
             if(!p.active||!t.equals(token(a)))return;
             showAccountFreeze(a,self,response.optJSONObject("account_freeze"));
             String launcher=response.optString("launcher_icon_default","");
@@ -137,6 +137,9 @@ public final class ToxicgramRpc {
             JSONArray incoming=response.getJSONArray("messages"),profiles=response.getJSONArray("users"),statuses=response.getJSONArray("statuses");
             java.util.ArrayList<TLRPC.User> users=new java.util.ArrayList<>();
             java.util.ArrayList<TLRPC.Update> events=new java.util.ArrayList<>();
+            JSONArray deleted=response.optJSONArray("deleted_messages");
+            for(int i=0;deleted!=null&&i<deleted.length();i++){JSONObject row=deleted.getJSONObject(i);int id=row.getInt("message_id");rememberDeletion(a,id,row.getString("sender"));TL_update.TL_updateDeleteMessages event=new TL_update.TL_updateDeleteMessages();event.messages.add(id);events.add(event);}
+            final long deletedNext=response.optLong("deleted_cursor",prefs(a).getLong("deleted_cursor",0));
             for(int i=0;i<profiles.length();i++)users.add(user(a,profiles.getJSONObject(i),false));
             // Read markers precede message delivery to avoid replaying already-read
             // messages as unread after a reconnect.
@@ -198,7 +201,7 @@ public final class ToxicgramRpc {
                     MessagesStorage.getInstance(a).getStorageQueue().postRunnable(()->{
                         try{
                             if(p.active&&t.equals(token(a))){
-                                prefs(a).edit().putLong("sync_cursor_v1",next).putLong("room_sync_cursor",nextRoom).commit();
+                                prefs(a).edit().putLong("sync_cursor_v1",next).putLong("room_sync_cursor",nextRoom).putLong("deleted_cursor",deletedNext).commit();
                                 p.failures=0;
                                 ConnectionsManager.onToxicgramConnectionStateChanged(ConnectionsManager.ConnectionStateConnected,a);
                                 scheduleSync(a,p,more?0:4);
@@ -238,6 +241,58 @@ public final class ToxicgramRpc {
     }
     private static final String KEY="toxicgram_original_session";
     private ToxicgramRpc(){}
+    public static boolean option(int a,String name){return prefs(a).getBoolean("extra_"+name,false);}
+    public static void setOption(int a,String name,boolean value){
+        if(!name.equals("ghost")&&!name.equals("hide_chats")&&!name.equals("deleted"))return;
+        prefs(a).edit().putBoolean("extra_"+name,value).apply();
+        if(name.equals("deleted")&&!value)clearDeleted(a);
+    }
+    public static String extraPlugins(int a){return prefs(a).getString("extra_plugins","[]");}
+    public static void setExtraPlugins(int a,String value){prefs(a).edit().putString("extra_plugins",value).apply();}
+    public static String profileEffect(int a,long user){return prefs(a).getString("effect_"+user,"none");}
+    public static void setProfileEffect(int a,String effect,MoneyCallback callback){
+        IO.execute(()->{
+            JSONObject result=null;String error=null;
+            try{
+                result=http("PUT","/v1/profile/effect",new JSONObject().put("effect",effect),token(a));
+                prefs(a).edit().putString("effect_"+UserConfig.getInstance(a).getClientUserId(),effect).apply();
+            }catch(Exception e){error="Не удалось сохранить оформление";}
+            final JSONObject data=result;final String failure=error;
+            org.telegram.messenger.AndroidUtilities.runOnUIThread(()->callback.done(data,failure));
+        });
+    }
+    // Only text previously received on this device is saved, never recovered from server.
+    private static final Object archiveLock=new Object();
+    private static JSONObject archive(int a){
+        try{return new JSONObject(prefs(a).getString("extra_archive","{}"));}catch(Exception e){return new JSONObject();}
+    }
+    private static void rememberText(int a,JSONObject data,String self){
+        if(!option(a,"deleted")||!self.equals(data.optString("recipient"))||self.equals(data.optString("sender"))||data.optJSONObject("gift")!=null)return;
+        String value=data.optString("text","");if(value.isEmpty()||data.optJSONObject("attachment")!=null)return;
+        synchronized(archiveLock){
+            if(!option(a,"deleted"))return;
+            try{
+                JSONObject cache=archive(a);String id=String.valueOf(data.getLong("id"));
+                JSONObject existing=cache.optJSONObject(id);if(existing!=null&&existing.optBoolean("deleted"))return;
+                cache.put(id,new JSONObject().put("sender",data.optString("sender")).put("text",value.substring(0,Math.min(2048,value.length()))).put("date",data.optLong("created")).put("deleted",false));
+                while(cache.length()>250){String oldest=null;long min=Long.MAX_VALUE;java.util.Iterator<String> keys=cache.keys();while(keys.hasNext()){String k=keys.next();long n=Long.parseLong(k);if(n<min){min=n;oldest=k;}}if(oldest==null)break;cache.remove(oldest);}
+                prefs(a).edit().putString("extra_archive",cache.toString()).apply();
+            }catch(Exception ignored){}
+        }
+    }
+    private static void rememberDeletion(int a,int id,String sender){
+        if(!option(a,"deleted"))return;
+        synchronized(archiveLock){
+            try{JSONObject cache=archive(a);JSONObject row=cache.optJSONObject(String.valueOf(id));if(row!=null&&sender.equals(row.optString("sender"))){row.put("deleted",true);prefs(a).edit().putString("extra_archive",cache.toString()).apply();}}catch(Exception ignored){}
+        }
+    }
+    public static JSONArray deletedTexts(int a){
+        synchronized(archiveLock){
+            JSONArray list=new JSONArray();if(!option(a,"deleted"))return list;
+            JSONObject cache=archive(a);java.util.Iterator<String> keys=cache.keys();while(keys.hasNext()){JSONObject row=cache.optJSONObject(keys.next());if(row!=null&&row.optBoolean("deleted"))list.put(row);}return list;
+        }
+    }
+    public static void clearDeleted(int a){synchronized(archiveLock){prefs(a).edit().remove("extra_archive").apply();}}
     private static SharedPreferences prefs(int a){
         return ApplicationLoader.applicationContext.getSharedPreferences("toxicgram_rest_"+a,0);
     }
@@ -253,7 +308,7 @@ public final class ToxicgramRpc {
         Cipher cipher=Cipher.getInstance("AES/GCM/NoPadding");cipher.init(Cipher.ENCRYPT_MODE,key());
         byte[] encrypted=cipher.doFinal(token.getBytes(StandardCharsets.UTF_8));
         SharedPreferences.Editor editor=prefs(a).edit();
-        if(!number.equals(prefs(a).getString("number","")))editor.remove("sync_cursor_v1").remove("room_sync_cursor");
+        if(!number.equals(prefs(a).getString("number","")))editor.clear();
         if(!editor.putString("token",Base64.encodeToString(encrypted,Base64.NO_WRAP))
             .putString("iv",Base64.encodeToString(cipher.getIV(),Base64.NO_WRAP)).putString("number",number).commit())
             throw new IOException("Cannot persist session");
@@ -380,6 +435,7 @@ public final class ToxicgramRpc {
         u.id=userId(p.getString("number"));u.first_name=p.optString("first_name",p.optString("name",p.optString("phone","Toxicgram")));u.last_name=p.optString("last_name","");
         u.phone=p.optString("phone","").replace("+","");u.username=p.optString("username","");
         self=p.getString("number").equals(prefs(a).getString("number","")) || self;
+        if(p.has("profile_effect"))prefs(a).edit().putString("effect_"+u.id,p.optString("profile_effect","none")).apply();
         u.premium=p.optBoolean("premium",false);
         u.bot=p.optBoolean("is_bot",false);
         u.self=self;u.flags=2|4|(u.bot?0:16)|(u.username.isEmpty()?0:8)|(self?1024:0)|(u.bot?16384:0);
@@ -415,6 +471,7 @@ public final class ToxicgramRpc {
         TLRPC.TL_peerUser p=new TLRPC.TL_peerUser();p.user_id=userId(number);return p;
     }
     private static TLRPC.Message message(int a,JSONObject data,String self)throws Exception{
+        rememberText(a,data,self);
         JSONObject receipt=data.optJSONObject("gift");
         if(receipt!=null){
             try{
@@ -1059,7 +1116,7 @@ public final class ToxicgramRpc {
         if(req instanceof TLRPC.TL_messages_readHistory){
             TLRPC.TL_messages_readHistory read=(TLRPC.TL_messages_readHistory)req;
             if(isRoom(read.peer))throw new ApiError(501,"TOXICGRAM_ROOM_READ_NOT_IMPLEMENTED");
-            http("PUT","/v1/chats/"+peer(a,read.peer)+"/read",new JSONObject().put("last_id",Math.max(0,read.max_id)),token(a));
+            if(!option(a,"ghost"))http("PUT","/v1/chats/"+peer(a,read.peer)+"/read",new JSONObject().put("last_id",Math.max(0,read.max_id)),token(a));
             TLRPC.TL_messages_affectedMessages result=new TLRPC.TL_messages_affectedMessages();result.pts=0;result.pts_count=0;return result;
         }
         if(req instanceof TLRPC.TL_contacts_resolveUsername || req instanceof TLRPC.TL_contacts_resolvePhone){
