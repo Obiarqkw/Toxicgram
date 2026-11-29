@@ -649,7 +649,7 @@ class RegistrationBotCenterTests(unittest.TestCase):
                     c.execute("INSERT INTO account_freezes VALUES (?,?,?)",(a,"test",int(server.time.time())))
                 with self.assertRaises(server.HTTPException):
                     server.registration_bot_daily(701)
-                self.assertEqual(len(server.registration_bot_menu()),5)
+                self.assertEqual(len(server.registration_bot_menu()),6)
 
 class RegistrationTopupTests(unittest.TestCase):
     def test_xtr_topups(self):
@@ -745,6 +745,44 @@ class ToxicPrivacyTests(unittest.TestCase):
                 self.assertEqual(client.put("/v1/profile/effect",headers=ha,json={"effect":"gold"}).status_code,200)
                 self.assertEqual(client.get("/v1/users/"+a,headers=hb).json()["profile_effect"],"gold")
                 self.assertEqual(client.put("/v1/profile/effect",headers=ha,json={"effect":"invalid"}).status_code,422)
+
+class IdeasTests(unittest.TestCase):
+    def test_pairing_queue_and_delivery(self):
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as temp:
+            server.DB=str(Path(temp)/"ideas.sqlite3")
+            server.PEPPER="test-only-key-not-for-deployment-0000000"
+            server.TOKEN=""
+            old=server.ADMIN_KEY
+            server.ADMIN_KEY="test-admin-key-not-for-deployment-000000000"
+            try:
+                with TestClient(server.app) as client:
+                    admin={"Authorization":"Bearer "+server.ADMIN_KEY}
+                    self.assertEqual(client.post("/v1/admin/ideas/link").status_code,401)
+                    token=client.post("/v1/admin/ideas/link",headers=admin).json()["command"].split()[1]
+                    self.assertFalse(server.ideas_link(100,"a"*32))
+                    self.assertTrue(server.ideas_link(100,token))
+                    self.assertFalse(server.ideas_link(200,token))
+                    self.assertIsNone(server.ideas_submit(200,{},1,"not in draft"))
+                    with patch.object(server,"registration_bot_send"):
+                        server.ideas_begin(200)
+                    result=server.ideas_submit(200,{"first_name":"Test","username":"tester"},2,"Add themes")
+                    self.assertIn("✅",result)
+                    self.assertIn("✅",server.ideas_submit(200,{},2,"Add themes"))
+                    self.assertEqual(client.get("/v1/admin/ideas",headers=admin).json()["pending"],1)
+                    with patch.object(server,"registration_bot_send",side_effect=RuntimeError("network")):
+                        self.assertFalse(server.ideas_deliver_once())
+                    self.assertEqual(client.get("/v1/admin/ideas",headers=admin).json()["pending"],1)
+                    with server.db() as c:c.execute("UPDATE ideas_inbox SET retry_at=0")
+                    with patch.object(server,"registration_bot_send") as send:
+                        self.assertTrue(server.ideas_deliver_once())
+                        self.assertEqual(send.call_args.args[0],100)
+                        self.assertIn("Add themes",send.call_args.args[1])
+                        self.assertIn("@tester",send.call_args.args[1])
+                        self.assertFalse(server.ideas_deliver_once())
+                    self.assertEqual(client.get("/v1/admin/ideas",headers=admin).json()["pending"],0)
+            finally:
+                server.ADMIN_KEY=old
 
 if __name__=="__main__":
     unittest.main()
