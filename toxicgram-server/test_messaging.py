@@ -452,8 +452,8 @@ class MessagingTest(unittest.TestCase):
                 self.assertEqual(server.referral_stats(202)["total"],0)
                 self.assertEqual(verify(invited,invite_code).status_code,200)
                 stats=server.referral_stats(201)
-                self.assertEqual((stats["pending"],stats["completed"],stats["earned"],stats["balance"]),(0,1,500,1500))
-                self.assertEqual(client.get("/v1/gifts",headers=h).json()["balance"],1500)
+                self.assertEqual((stats["pending"],stats["completed"],stats["earned"],stats["balance"]),(0,1,4000,5000))
+                self.assertEqual(client.get("/v1/gifts",headers=h).json()["balance"],5000)
                 self.assertEqual(verify(invited,invite_code).status_code,401)
                 # Self-referral, returning users and virtual-number changes cannot pay again.
                 with server.db() as db:
@@ -465,12 +465,12 @@ class MessagingTest(unittest.TestCase):
                 self.assertEqual(verify(inviter,self_code).status_code,200)
                 _,other_code=server.issue(202,ref)
                 self.assertEqual(verify(other,other_code).status_code,200)
-                self.assertEqual(server.referral_stats(201)["earned"],500)
+                self.assertEqual(server.referral_stats(201)["earned"],4000)
                 second,second_code=server.issue(204,ref)
                 self.assertEqual(verify(second,second_code).status_code,200)
                 server.init()
                 self.assertEqual(server.referral_stats(201)["completed"],2)
-                self.assertEqual(client.get("/v1/gifts",headers=h).json()["balance"],2000)
+                self.assertEqual(client.get("/v1/gifts",headers=h).json()["balance"],9000)
                 with server.db() as db:
                     self.assertEqual(db.execute("SELECT COUNT(*) FROM admin_user_actions WHERE number=? AND action='referral.reward'",(inviter,)).fetchone()[0],2)
                 invalid,invalid_code=server.issue(205,"invalid")
