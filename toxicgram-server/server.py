@@ -78,6 +78,12 @@ def init():
         CREATE TABLE IF NOT EXISTS collectible_numbers (phone TEXT PRIMARY KEY, owner TEXT UNIQUE NOT NULL, created INTEGER NOT NULL);
         CREATE TABLE IF NOT EXISTS collectible_orders (id TEXT PRIMARY KEY, owner TEXT NOT NULL, kind TEXT NOT NULL, asset TEXT NOT NULL, stars INTEGER NOT NULL, rate INTEGER NOT NULL, expires INTEGER NOT NULL, result TEXT NOT NULL DEFAULT '');
         CREATE INDEX IF NOT EXISTS collectible_orders_owner ON collectible_orders(owner,expires);
+
+        CREATE TABLE IF NOT EXISTS presence (number TEXT PRIMARY KEY, last_seen INTEGER NOT NULL);
+        CREATE INDEX IF NOT EXISTS msg_incoming_cursor ON messages(recipient,id);
+        CREATE TABLE IF NOT EXISTS profile_names (number TEXT PRIMARY KEY, first_name TEXT NOT NULL, last_name TEXT NOT NULL DEFAULT '');
+        CREATE TABLE IF NOT EXISTS room_meta (numeric_id INTEGER PRIMARY KEY AUTOINCREMENT, room_id TEXT UNIQUE NOT NULL, about TEXT NOT NULL DEFAULT '', mode TEXT NOT NULL DEFAULT 'basic', created INTEGER NOT NULL DEFAULT 0);
+        CREATE TABLE IF NOT EXISTS profile_details (number TEXT PRIMARY KEY, username TEXT UNIQUE COLLATE NOCASE, bio TEXT NOT NULL DEFAULT '');
         CREATE TRIGGER IF NOT EXISTS collectible_name_update BEFORE UPDATE OF username ON profile_details
         WHEN EXISTS(SELECT 1 FROM collectible_names WHERE owner=OLD.number AND username IS NOT NEW.username COLLATE NOCASE)
           OR EXISTS(SELECT 1 FROM collectible_names WHERE username=NEW.username COLLATE NOCASE AND owner<>NEW.number)
@@ -85,11 +91,6 @@ def init():
         CREATE TRIGGER IF NOT EXISTS collectible_name_insert BEFORE INSERT ON profile_details
         WHEN EXISTS(SELECT 1 FROM collectible_names WHERE username=NEW.username COLLATE NOCASE AND owner<>NEW.number)
         BEGIN SELECT RAISE(ABORT,'Collectible username reserved'); END;
-        CREATE TABLE IF NOT EXISTS presence (number TEXT PRIMARY KEY, last_seen INTEGER NOT NULL);
-        CREATE INDEX IF NOT EXISTS msg_incoming_cursor ON messages(recipient,id);
-        CREATE TABLE IF NOT EXISTS profile_names (number TEXT PRIMARY KEY, first_name TEXT NOT NULL, last_name TEXT NOT NULL DEFAULT '');
-        CREATE TABLE IF NOT EXISTS room_meta (numeric_id INTEGER PRIMARY KEY AUTOINCREMENT, room_id TEXT UNIQUE NOT NULL, about TEXT NOT NULL DEFAULT '', mode TEXT NOT NULL DEFAULT 'basic', created INTEGER NOT NULL DEFAULT 0);
-        CREATE TABLE IF NOT EXISTS profile_details (number TEXT PRIMARY KEY, username TEXT UNIQUE COLLATE NOCASE, bio TEXT NOT NULL DEFAULT '');
         CREATE TABLE IF NOT EXISTS reactions (message_id INTEGER NOT NULL, owner TEXT NOT NULL, emoji TEXT NOT NULL, PRIMARY KEY(message_id,owner));
         CREATE TABLE IF NOT EXISTS blocks (owner TEXT NOT NULL, peer TEXT NOT NULL, PRIMARY KEY(owner,peer));
         CREATE TABLE IF NOT EXISTS rooms (id TEXT PRIMARY KEY, owner TEXT NOT NULL, title TEXT NOT NULL, kind TEXT NOT NULL);
