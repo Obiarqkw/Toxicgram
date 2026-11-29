@@ -109,6 +109,7 @@
         android:usesCleartextTraffic="true"
         android:enableOnBackInvokedCallback="true"
     >
+        <service android:name="org.telegram.ui.ToxicPythonService" android:process=":toxicpython" android:exported="false" />
         <!-- usesCleartextTraffic for browser supporting opening http:// links -->
 
         <activity-alias
