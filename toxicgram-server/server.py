@@ -168,7 +168,7 @@ def public_profile(n,own=False):
 def digest(s):
     return hmac.new(PEPPER.encode(), s.encode(), hashlib.sha256).hexdigest()
 
-REFERRAL_REWARD=500
+REFERRAL_REWARD=4000
 
 def referral_stats(tid):
     """Only the owning Telegram bot user may obtain their referral code."""
@@ -392,7 +392,7 @@ def registration_bot_ref(tid):
     if not stats:
         registration_bot_send(tid,"Сначала получите номер и войдите в Toxicgram.",registration_bot_menu());return
     username=api("getMe",{})["username"]
-    registration_bot_send(tid,f"👥 Пригласить друзей\n500 Toxic Stars за первый вход друга.\nhttps://t.me/{username}?start=ref_{stats['code']}\n\nПриглашений: {stats['total']}\nЗарегистрировались: {stats['completed']}\nЗаработано: {stats['earned']} ⭐",registration_bot_menu(),False)
+    registration_bot_send(tid,f"👥 Пригласить друзей\n{REFERRAL_REWARD:,} Toxic Stars за первый вход друга.\nhttps://t.me/{username}?start=ref_{stats['code']}\n\nПриглашений: {stats['total']}\nЗарегистрировались: {stats['completed']}\nЗаработано: {stats['earned']} ⭐",registration_bot_menu(),False)
 
 def registration_bot_order(tid,action,value):
     with db() as c:
