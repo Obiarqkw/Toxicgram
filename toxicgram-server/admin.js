@@ -62,3 +62,6 @@ $("money-rate-form").onsubmit=async e=>{e.preventDefault();const stars_per_gram=
 
 $("launcher-load").onclick=async()=>{try{$("launcher-icon").value=(await api("/v1/admin/launcher")).icon}catch(err){status(err.message,true)}};
 $("launcher-form").onsubmit=async e=>{e.preventDefault();if(!confirm("Изменить иконку по умолчанию для совместимых клиентов?"))return;try{await api("/v1/admin/launcher",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({icon:$("launcher-icon").value})});status("Иконка по умолчанию сохранена")}catch(err){status(err.message,true)}};
+
+$("ideas-load").onclick=async()=>{try{const a=await api("/v1/admin/ideas");$("ideas-status").textContent=(a.owner_id?"Привязан Telegram ID "+a.owner_id:"Чат не привязан")+" · В очереди: "+a.pending}catch(err){status(err.message,true)}};
+$("ideas-link").onclick=async()=>{if(!confirm("Создать одноразовый код привязки чата для предложений?"))return;try{const a=await api("/v1/admin/ideas/link",{method:"POST"});$("ideas-command").textContent=a.command;status("Отправьте команду боту в личном чате.")}catch(err){status(err.message,true)}};
