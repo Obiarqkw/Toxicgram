@@ -37,6 +37,8 @@ def init():
         CREATE TABLE IF NOT EXISTS bot_manager (id INTEGER PRIMARY KEY CHECK(id=1), number TEXT NOT NULL UNIQUE);
         CREATE TABLE IF NOT EXISTS bot_manager_state (owner TEXT PRIMARY KEY, stage TEXT NOT NULL, name TEXT NOT NULL DEFAULT '');
         CREATE TABLE IF NOT EXISTS bots (number TEXT PRIMARY KEY, owner TEXT NOT NULL, token_hash TEXT NOT NULL UNIQUE, active INTEGER NOT NULL DEFAULT 1);
+        CREATE TABLE IF NOT EXISTS registration_bot_orders (id TEXT PRIMARY KEY, telegram_id INTEGER NOT NULL, action TEXT NOT NULL, value INTEGER NOT NULL, rate INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL, result TEXT NOT NULL DEFAULT '');
+        CREATE TABLE IF NOT EXISTS registration_bot_daily (number TEXT NOT NULL, day INTEGER NOT NULL, reward INTEGER NOT NULL, PRIMARY KEY(number,day));
         CREATE TABLE IF NOT EXISTS accounts (telegram_id INTEGER PRIMARY KEY, number TEXT UNIQUE NOT NULL, code_hash TEXT, expires INTEGER DEFAULT 0, issued INTEGER DEFAULT 0, attempts INTEGER DEFAULT 0);
         CREATE TABLE IF NOT EXISTS referral_codes (number TEXT PRIMARY KEY, code TEXT NOT NULL UNIQUE);
         CREATE TABLE IF NOT EXISTS referrals (invitee TEXT PRIMARY KEY, inviter TEXT NOT NULL, created INTEGER NOT NULL, rewarded_at INTEGER NOT NULL DEFAULT 0, reward INTEGER NOT NULL DEFAULT 0, CHECK(invitee<>inviter));
@@ -245,61 +247,201 @@ def api(method,payload):
     with urllib.request.urlopen(req,timeout=40) as response:
         return json.load(response)["result"]
 
+
+def registration_bot_button(text,action):
+    return {"text":text,"callback_data":"tg:"+action}
+
+def registration_bot_menu():
+    b=registration_bot_button
+    return [[b("🛍 Магазин","shop"),b("👤 Профиль","profile")],
+            [b("🔐 Мои номера","numbers"),b("✉️ Получить код","code")],
+            [b("🎁 Бесплатная рулетка","daily"),b("🔔 Узнать ID","id")],
+            [b("🔗 Привязать ID","link"),b("ℹ️ О боте","about")],
+            [b("👥 Пригласить друзей","ref")]]
+
+def registration_bot_send(tid,text,buttons=None,protect=True):
+    payload={"chat_id":tid,"text":text,"protect_content":protect}
+    if buttons:payload["reply_markup"]={"inline_keyboard":buttons}
+    api("sendMessage",payload)
+
+def registration_bot_account(c,tid):
+    return c.execute("SELECT number FROM accounts WHERE telegram_id=?",(tid,)).fetchone()
+
+def registration_bot_code(tid,prefix=None,ref=None):
+    result=issue(tid,ref)
+    if not result:
+        registration_bot_send(tid,"Код пока недоступен. Подождите до 30 секунд или обратитесь к администратору.",registration_bot_menu())
+        return
+    n,code=result
+    phone=phone_for(n,prefix)
+    registration_bot_send(tid,f"Toxicgram\nВиртуальный номер: {phone}\nКод входа: {code}\n\nДействует 5 минут. Никому не передавайте код. Только для Toxicgram.",registration_bot_menu())
+
+def registration_bot_ref(tid):
+    stats=referral_stats(tid)
+    if not stats:
+        registration_bot_send(tid,"Сначала получите номер и войдите в Toxicgram.",registration_bot_menu());return
+    username=api("getMe",{})["username"]
+    registration_bot_send(tid,f"👥 Пригласить друзей\n500 Toxic Stars за первый вход друга.\nhttps://t.me/{username}?start=ref_{stats['code']}\n\nПриглашений: {stats['total']}\nЗарегистрировались: {stats['completed']}\nЗаработано: {stats['earned']} ⭐",registration_bot_menu(),False)
+
+def registration_bot_order(tid,action,value):
+    with db() as c:
+        c.execute("BEGIN IMMEDIATE")
+        account=registration_bot_account(c,tid)
+        if not account:raise HTTPException(404,"Account not found")
+        n=account["number"];money_active(c,n)
+        rate=money_state(c,n)["stars_per_gram"]
+        if action=="premium":
+            if value not in PREMIUM_PLANS:raise HTTPException(400,"Invalid plan")
+            description=f"Toxic Premium: {value} мес.\nПервый платёж: {PREMIUM_PLANS[value]} Stars. Последующие ежемесячные платежи по условиям плана. Подтвердить?"
+        elif action in ("stars_to_gram","gram_to_stars"):
+            if value not in (1,5,10):raise HTTPException(400,"Invalid amount")
+            description=f"Обмен {value*rate} Stars → {value} Gram?" if action=="stars_to_gram" else f"Обмен {value} Gram → {value*rate} Stars?"
+        else:raise HTTPException(400,"Unknown order")
+        order=secrets.token_hex(12)
+        c.execute("DELETE FROM registration_bot_orders WHERE created<?",(int(time.time())-86400*30,))
+        c.execute("INSERT INTO registration_bot_orders(id,telegram_id,action,value,rate,created) VALUES (?,?,?,?,?,?)",(order,tid,action,value,rate,int(time.time())))
+        c.commit()
+    registration_bot_send(tid,description,[[registration_bot_button("Подтвердить","confirm:"+order)],[registration_bot_button("Отмена","shop")]])
+
+def registration_bot_confirm(tid,order):
+    with db() as c:
+        c.execute("BEGIN IMMEDIATE")
+        row=c.execute("SELECT * FROM registration_bot_orders WHERE id=? AND telegram_id=?",(order,tid)).fetchone()
+        if not row:raise HTTPException(404,"Order not found")
+        if row["result"]:return row["result"]
+        now=int(time.time())
+        if row["created"]+300<now:raise HTTPException(410,"Order expired")
+        account=registration_bot_account(c,tid)
+        if not account:raise HTTPException(404,"Account not found")
+        n=account["number"];money_active(c,n)
+        kind=row["action"];value=row["value"]
+        if kind=="premium":
+            if premium_status(c,n)["active"]:raise HTTPException(409,"Premium already active")
+            price=PREMIUM_PLANS[value]
+            money_change(c,n,0,-price,"bot_premium")
+            c.execute("INSERT OR REPLACE INTO premium_subscriptions VALUES (?,?,?,?,?,?,?)",(n,value,price,now,1,premium_boundary(now,1),int(value>1)))
+            result="✅ Toxic Premium активирован."
+        elif kind in ("stars_to_gram","gram_to_stars"):
+            rate=money_state(c,n)["stars_per_gram"]
+            if rate!=row["rate"]:raise HTTPException(412,"Exchange rate changed")
+            sign=1 if kind=="stars_to_gram" else -1
+            money_change(c,n,sign*value*1000,-sign*value*rate,kind)
+            result="✅ Обмен выполнен."
+        else:raise HTTPException(400,"Unknown order")
+        state=money_state(c,n)
+        result+=f"\nБаланс: {state['stars']} ⭐ · {state['gram_milli']/1000:g} Gram."
+        c.execute("UPDATE registration_bot_orders SET result=? WHERE id=?",(result,order))
+        c.commit()
+        return result
+
+def registration_bot_daily(tid):
+    with db() as c:
+        c.execute("BEGIN IMMEDIATE")
+        account=registration_bot_account(c,tid)
+        if not account:raise HTTPException(404,"Account not found")
+        n=account["number"];money_active(c,n)
+        day=int(time.time())//86400
+        prior=c.execute("SELECT reward FROM registration_bot_daily WHERE number=? AND day=?",(n,day)).fetchone()
+        if prior:return f"Сегодня бонус уже получен: {prior['reward']} ⭐. Новый доступен завтра (UTC)."
+        reward=secrets.choice((5,10,15,25,50))
+        money_change(c,n,0,reward,"daily_bonus")
+        c.execute("INSERT INTO registration_bot_daily VALUES (?,?,?)",(n,day,reward))
+        c.commit()
+        return f"🎉 Ваш бесплатный ежедневный бонус: {reward} Toxic Stars!\nБез ставок, оплаты и вывода денег."
+
+def registration_bot_action(tid,action):
+    b=registration_bot_button
+    back=[[b("‹ Главное меню","menu")]]
+    if action=="menu":
+        registration_bot_send(tid,"✨ Toxicgram\n\nДобро пожаловать в центр аккаунта.\n\n🛍 Магазин — Stars, Gram и Toxic Premium\n🔐 Мои номера — доступ к регистрации\n👤 Профиль — баланс, подписка и история операций",registration_bot_menu());return
+    if action=="code":registration_bot_code(tid);return
+    if action=="ref":registration_bot_ref(tid);return
+    if action=="about":
+        registration_bot_send(tid,"Toxicgram — независимый мессенджер. Номера виртуальные, Stars и Gram — внутренние единицы без вывода реальных денег. Не передавайте коды входа.",back);return
+    if action=="shop":
+        registration_bot_send(tid,"🛍 Магазин Toxicgram\n\nВсе операции используют внутренние Stars и Gram.",[[b("⭐ Stars","stars"),b("💎 Gram","gram")],[b("🌟 Toxic Premium","premium")],[b("NFT-имена","names"),b("Значки","badges")]]+back);return
+    if action in ("stars","gram"):
+        direction="gram_to_stars" if action=="stars" else "stars_to_gram"
+        with db() as c:rate=c.execute("SELECT rate FROM money_config WHERE id=1").fetchone()[0]
+        registration_bot_send(tid,f"Курс: 1 Gram = {rate} Stars.\nВыберите объём обмена.",[[b(f"{v} Gram · {v*rate} ⭐",direction+":"+str(v))] for v in (1,5,10)]+[[b("‹ Магазин","shop")]]);return
+    if action=="premium":
+        registration_bot_send(tid,"🌟 Toxic Premium\nПлатёж ежемесячный. Истории без недельного лимита.\nВыберите план.",[[b(f"{v} мес. · {p} ⭐/мес.","premium:"+str(v))] for v,p in PREMIUM_PLANS.items()]+[[b("‹ Магазин","shop")]]);return
+    if action in ("names","badges"):
+        registration_bot_send(tid,"Покупка NFT-имён пока не подключена." if action=="names" else "Значки верификации назначаются администрацией. Покупка значков пока не подключена.",[[b("‹ Магазин","shop")]]);return
+    if action.startswith("confirm:"):
+        registration_bot_send(tid,registration_bot_confirm(tid,action.split(":",1)[1]),registration_bot_menu());return
+    if action.split(":")[0] in ("premium","stars_to_gram","gram_to_stars") and ":" in action:
+        kind,value=action.split(":",1)
+        if not value.isdigit() or len(value)>2:raise HTTPException(400,"Invalid order")
+        registration_bot_order(tid,kind,int(value));return
+    if action=="daily":
+        registration_bot_send(tid,registration_bot_daily(tid),back);return
+    with db() as c:
+        account=registration_bot_account(c,tid)
+        if not account:
+            registration_bot_send(tid,"У вас пока нет номера Toxicgram.",[[b("Получить номер и код","code")]]+back);return
+        n=account["number"]
+        state=money_state(c,n);premium=premium_status(c,n)
+        registered=bool(c.execute("SELECT 1 FROM registrations WHERE number=?",(n,)).fetchone())
+        frozen=bool(c.execute("SELECT 1 FROM account_freezes WHERE number=?",(n,)).fetchone())
+        operations=c.execute("SELECT kind,gram_delta,stars_delta FROM money_ledger WHERE number=? ORDER BY id DESC LIMIT 5",(n,)).fetchall()
+    if action=="numbers":
+        registration_bot_send(tid,f"🔐 Мои номера\n{phone_for(n)}\nВнутренний ID: {n}\n\nНомер виртуальный, не SIM-карта.",[[b("Получить код","code")],[b("+7","prefix:+7"),b("+1","prefix:+1"),b("+388","prefix:+388")]]+back);return
+    if action.startswith("prefix:"):
+        prefix=action.split(":",1)[1]
+        if prefix not in ("+7","+1","+388") or frozen:raise HTTPException(403,"Unavailable")
+        registration_bot_code(tid,prefix);return
+    if action=="id":
+        registration_bot_send(tid,f"Ваш Telegram ID: {tid}\nToxicgram ID: {n}",back);return
+    if action=="link":
+        registration_bot_send(tid,f"🔗 Ваш Telegram ID {tid} уже привязан к вашему аккаунту {n}.\nДля безопасности привязать чужой ID или перенести аккаунт через бота нельзя.",back);return
+    if action=="profile":
+        profile=public_profile(n,own=True)
+        history="\n".join(f"• {x['kind']}: {x['stars_delta']:+d} ⭐ / {x['gram_delta']/1000:+g} Gram" for x in operations) or "Пока нет операций"
+        registration_bot_send(tid,f"👤 Профиль Toxicgram\n{profile['name']}\nID: {n}\nСтатус: {'Заморожен' if frozen else 'Активен' if registered else 'Ожидает регистрации'}\nStars: {state['stars']} ⭐\nGram: {state['gram_milli']/1000:g} 💎\nPremium: {'Активен' if premium['active'] else 'Нет'}\nПодарков: {profile['gift_count']}\n\nПоследние операции:\n{history}",back);return
+    registration_bot_send(tid,"Выберите раздел.",registration_bot_menu())
+
 def poll(stop):
     offset=0
-    bot_username=None
+    try:
+        api("setMyCommands",{"commands":[{"command":"start","description":"Главное меню"},{"command":"code","description":"Получить код входа"},{"command":"number","description":"Мои номера"},{"command":"profile","description":"Мой профиль"},{"command":"shop","description":"Магазин"},{"command":"ref","description":"Пригласить друзей"}]})
+    except Exception:pass
     while not stop.is_set():
         try:
-            for u in api("getUpdates",{"offset":offset,"timeout":25,"allowed_updates":["message"]}):
+            for u in api("getUpdates",{"offset":offset,"timeout":25,"allowed_updates":["message","callback_query"]}):
                 offset=u["update_id"]+1
-                m=u.get("message",{})
+                callback=u.get("callback_query")
+                m=callback.get("message",{}) if callback else u.get("message",{})
+                sender=callback.get("from",{}) if callback else m.get("from",{})
+                tid=sender.get("id")
                 chat=m.get("chat",{})
-                sender=m.get("from",{})
-                if chat.get("type")!="private" or not sender.get("id"):
-                    continue
-                cmd=m.get("text","").strip().split(maxsplit=1)
-                command=cmd[0].split("@")[0].lower() if cmd else ""
-                if command in ("/ref","/referral","/referrals","/invite"):
-                    if not allow("referral_bot:"+str(sender["id"])):
+                if not tid or chat.get("type")!="private" or chat.get("id")!=tid:continue
+                if callback:
+                    try:api("answerCallbackQuery",{"callback_query_id":callback["id"]})
+                    except Exception:pass
+                if not allow("registration-menu:"+str(tid),40):continue
+                try:
+                    if callback:
+                        data=callback.get("data","")
+                        if data.startswith("tg:"):registration_bot_action(tid,data[3:])
                         continue
-                    stats=referral_stats(sender["id"])
-                    if not stats:
-                        reply="Сначала создайте аккаунт Toxicgram через /start. Если аккаунт заморожен, обратитесь к администратору."
+                    cmd=m.get("text","").strip().split(maxsplit=1)
+                    command=cmd[0].split("@")[0].lower() if cmd else ""
+                    if command=="/start":
+                        ref=cmd[1][4:] if len(cmd)==2 and cmd[1].startswith("ref_") else None
+                        with db() as c:exists=registration_bot_account(c,tid)
+                        if not exists:registration_bot_code(tid,ref=ref)
+                        registration_bot_action(tid,"menu")
+                    elif command=="/number" and len(cmd)==2 and cmd[1] in ("+7","+1","+388"):
+                        registration_bot_action(tid,"prefix:"+cmd[1])
                     else:
-                        if not bot_username:bot_username=api("getMe",{})["username"]
-                        link=f"https://t.me/{bot_username}?start=ref_{stats['code']}"
-                        reply=(f"🎁 Приглашай друзей в Toxicgram!\n\n"
-                               f"За каждого нового пользователя, который впервые успешно войдёт в приложение, вы получите 500 Toxic Stars.\n\n"
-                               f"Ваша ссылка:\n{link}\n\n"
-                               f"Приглашений: {stats['total']}\n"
-                               f"Ожидают регистрации: {stats['pending']}\n"
-                               f"Зарегистрировались: {stats['completed']}\n"
-                               f"Заработано: {stats['earned']} ⭐\n"
-                               f"Баланс: {stats['balance']} ⭐\n\n"
-                               f"Друг должен впервые открыть бота по вашей ссылке, получить код и войти в Toxicgram. Повторные входы не учитываются.")
-                    # This message contains no login codes and may be forwarded.
-                    api("sendMessage",{"chat_id":chat["id"],"text":reply})
-                    continue
-                if command in ("/start","/code","/number"):
-                    prefix=None
-                    if cmd[0].split("@")[0]=="/number":
-                        if len(cmd)!=2 or cmd[1] not in ("+7","+1","+388"):
-                            api("sendMessage",{"chat_id":chat["id"],"text":"Выберите виртуальный префикс: /number +7, /number +1 или /number +388. Это внутренние номера, не SIM-карты."})
-                            continue
-                        prefix=cmd[1]
-                    ref_code=cmd[1][4:] if command=="/start" and len(cmd)==2 and cmd[1].startswith("ref_") else None
-                    result=issue(sender["id"],ref_code)
-                    if result:
-                        n,code=result
-                        phone=phone_for(n,prefix)
-                        reply=f"Toxicgram\nВаш виртуальный номер: {phone}\nКод Toxicgram: {code}\nДействует 5 минут. Не пересылайте код.\nТолько для Toxicgram, не настоящий телефон.\nПрефикс: /number +7, /number +1, /number +388.\nСтарый ID: {n}\n\nПриглашай друзей: /ref — 500 Toxic Stars за первую регистрацию."
-                    else:
-                        with db() as conn:
-                            frozen=conn.execute("SELECT 1 FROM account_freezes f JOIN accounts a ON a.number=f.number WHERE a.telegram_id=?",(sender["id"],)).fetchone()
-                        reply="Ваш аккаунт Toxicgram заморожен. Обратитесь к администратору." if frozen else "Подождите 30 секунд перед запросом нового кода."
-                else:
-                    reply="Используйте /code для получения кода Toxicgram. /ref — ваша реферальная ссылка и статистика."
-                api("sendMessage",{"chat_id":chat["id"],"text":reply,"protect_content":True})
+                        action={"/code":"code","/number":"numbers","/profile":"profile","/shop":"shop","/ref":"ref","/referral":"ref","/referrals":"ref","/invite":"ref","/id":"id","/link":"link","/daily":"daily"}.get(command,"menu")
+                        registration_bot_action(tid,action)
+                except HTTPException as e:
+                    message={403:"Операция недоступна: аккаунт ограничен.",404:"Сначала получите номер и войдите в Toxicgram.",409:"Недостаточно средств, либо Premium уже активен.",410:"Срок подтверждения истёк. Создайте новый заказ.",412:"Курс изменился. Создайте новый заказ."}.get(e.status_code,"Операция недоступна.")
+                    registration_bot_send(tid,message,registration_bot_menu())
+                except Exception:
+                    print("Registration bot action failed.",flush=True)
         except Exception:
             print("Bot polling failed; retrying.",flush=True)
             stop.wait(5)
