@@ -653,7 +653,7 @@ public final class ToxicgramRpc {
         return d;
     }
     private static TL_stars.starGiftAttributeModel upgradeModel(long id,JSONObject attr)throws Exception{
-        TL_stars.starGiftAttributeModel m=new TL_stars.starGiftAttributeModel();m.name=attr.getString("name");m.rarity=giftRarity(attr);m.document=upgradeDocument(id,attr);return m;
+        TL_stars.starGiftAttributeModel m=new TL_stars.starGiftAttributeModel();m.name=attr.getString("name");m.rarity=giftRarity(attr);m.document=upgradeDocument(attr.has("document_index")?GIFT_BASE+attr.getLong("document_index"):id,attr);return m;
     }
     private static TL_stars.starGiftAttributeBackdrop upgradeBackdrop(JSONObject attr)throws Exception{
         TL_stars.starGiftAttributeBackdrop b=new TL_stars.starGiftAttributeBackdrop();b.name=attr.getString("name");b.rarity=giftRarity(attr);b.backdrop_id=attr.getInt("id");b.center_color=attr.getInt("center");b.edge_color=attr.getInt("edge");b.pattern_color=attr.getInt("pattern");b.text_color=attr.getInt("text");return b;
@@ -680,7 +680,8 @@ public final class ToxicgramRpc {
             JSONObject item=findGiftId(http("GET","/v1/gifts?dynamic=true",null,token(a)).getJSONArray("catalog"),id);
             JSONObject spec=http("GET","/v1/gifts/upgrade-preview/"+android.net.Uri.encode(item.getString("kind")),null,token(a));
             TL_stars.starGiftUpgradePreview preview=new TL_stars.starGiftUpgradePreview();
-            preview.sample_attributes.add(upgradeModel(id,spec.getJSONObject("model")));
+            JSONArray models=spec.getJSONArray("models");
+            for(int i=0;i<models.length();i++)preview.sample_attributes.add(upgradeModel(id,models.getJSONObject(i)));
             JSONArray backs=spec.getJSONArray("backdrops"),symbols=spec.getJSONArray("symbols");
             for(int i=0;i<backs.length();i++)preview.sample_attributes.add(upgradeBackdrop(backs.getJSONObject(i)));
             for(int i=0;i<symbols.length();i++)preview.sample_attributes.add(upgradePattern(symbols.getJSONObject(i)));
