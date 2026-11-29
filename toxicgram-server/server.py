@@ -43,6 +43,9 @@ def init():
         CREATE INDEX IF NOT EXISTS registration_bot_payments_owner ON registration_bot_payments(telegram_id,created);
         CREATE TABLE IF NOT EXISTS launcher_config (id INTEGER PRIMARY KEY CHECK(id=1), default_icon TEXT NOT NULL CHECK(default_icon IN ('DEFAULT','VINTAGE','AQUA')));
         INSERT OR IGNORE INTO launcher_config VALUES (1,'DEFAULT');
+        CREATE TABLE IF NOT EXISTS registration_bot_users (telegram_id INTEGER PRIMARY KEY, username TEXT NOT NULL DEFAULT '', author TEXT NOT NULL DEFAULT '', first_seen INTEGER NOT NULL DEFAULT 0, last_seen INTEGER NOT NULL DEFAULT 0);
+        CREATE TABLE IF NOT EXISTS registration_bot_bans (telegram_id INTEGER PRIMARY KEY, banned_at INTEGER NOT NULL, banned_by INTEGER NOT NULL);
+        CREATE TABLE IF NOT EXISTS registration_bot_moderation (id INTEGER PRIMARY KEY AUTOINCREMENT, telegram_id INTEGER NOT NULL, actor INTEGER NOT NULL, action TEXT NOT NULL, created INTEGER NOT NULL);
         CREATE TABLE IF NOT EXISTS ideas_config (id INTEGER PRIMARY KEY CHECK(id=1), owner_id INTEGER NOT NULL DEFAULT 0, link_hash TEXT NOT NULL DEFAULT '', link_expires INTEGER NOT NULL DEFAULT 0);
         INSERT OR IGNORE INTO ideas_config(id) VALUES (1);
         CREATE TABLE IF NOT EXISTS ideas_drafts (telegram_id INTEGER PRIMARY KEY, expires INTEGER NOT NULL);
@@ -276,9 +279,101 @@ def registration_bot_menu():
             [b("👥 Пригласить друзей","ref")],[b("💡 Предложить идею","idea")]]
 
 def registration_bot_send(tid,text,buttons=None,protect=True):
+    if buttons==registration_bot_menu() and registration_bot_is_owner(tid):
+        buttons=buttons+[[registration_bot_button("🛡 Управление ботом","mod:list:0")]]
     payload={"chat_id":tid,"text":text,"protect_content":protect}
     if buttons:payload["reply_markup"]={"inline_keyboard":buttons}
     api("sendMessage",payload)
+
+def registration_bot_is_owner(tid):
+    with db() as c:
+        return bool(c.execute("SELECT 1 FROM ideas_config WHERE id=1 AND owner_id=? AND owner_id>0",(tid,)).fetchone())
+
+def registration_bot_banned(c,tid):
+    return bool(c.execute("SELECT 1 FROM registration_bot_bans WHERE telegram_id=?",(tid,)).fetchone())
+
+def registration_bot_track(tid,sender):
+    now=int(time.time())
+    username=str(sender.get("username") or "")[:64]
+    name=" ".join(str(sender.get(k) or "") for k in ("first_name","last_name")).strip()[:150]
+    with db() as c:
+        c.execute("INSERT INTO registration_bot_users VALUES (?,?,?,?,?) ON CONFLICT(telegram_id) DO UPDATE SET username=excluded.username,author=excluded.author,last_seen=excluded.last_seen",(tid,username,name,now,now))
+
+def registration_bot_mod_require(c,actor):
+    if not c.execute("SELECT 1 FROM ideas_config WHERE id=1 AND owner_id=? AND owner_id>0",(actor,)).fetchone():
+        raise HTTPException(403,"Bot owner required")
+
+def registration_bot_mod_change(actor,target,banned):
+    with db() as c:
+        c.execute("BEGIN IMMEDIATE")
+        registration_bot_mod_require(c,actor)
+        if target==actor:raise HTTPException(403,"Cannot ban owner")
+        if not c.execute("SELECT 1 FROM registration_bot_users WHERE telegram_id=? UNION SELECT 1 FROM accounts WHERE telegram_id=?",(target,target)).fetchone():raise HTTPException(404,"Bot user not found")
+        previous=registration_bot_banned(c,target)
+        if previous!=banned:
+            if banned:
+                c.execute("INSERT INTO registration_bot_bans VALUES (?,?,?)",(target,int(time.time()),actor))
+                c.execute("DELETE FROM ideas_drafts WHERE telegram_id=?",(target,))
+                c.execute("UPDATE accounts SET code_hash=NULL,expires=0,attempts=0 WHERE telegram_id=?",(target,))
+            else:
+                c.execute("DELETE FROM registration_bot_bans WHERE telegram_id=?",(target,))
+            c.execute("INSERT INTO registration_bot_moderation(telegram_id,actor,action,created) VALUES (?,?,?,?)",(target,actor,"ban" if banned else "unban",int(time.time())))
+        c.commit()
+        return previous!=banned
+
+def registration_bot_mod_action(tid,action):
+    b=registration_bot_button
+    parts=action.split(":")
+    if len(parts)!=3 or parts[0]!="mod" or not parts[2].isdigit() or len(parts[2])>18:raise HTTPException(400,"Invalid moderation action")
+    verb,target=parts[1],int(parts[2])
+    with db() as c:registration_bot_mod_require(c,tid)
+    if verb in ("ban","unban"):
+        changed=registration_bot_mod_change(tid,target,verb=="ban")
+        if changed:
+            try:registration_bot_send(target,"🚫 Ваш доступ к регистрационному боту Toxicgram заблокирован." if verb=="ban" else "✅ Ваш доступ к регистрационному боту Toxicgram восстановлен. Отправьте /start.")
+            except Exception:pass
+        verb="user"
+    if verb=="list":
+        page=min(target,1000000);size=8
+        with db() as c:
+            registration_bot_mod_require(c,tid)
+            total=c.execute("SELECT COUNT(*) FROM (SELECT telegram_id FROM registration_bot_users UNION SELECT telegram_id FROM accounts)").fetchone()[0]
+            banned_count=c.execute("SELECT COUNT(*) FROM registration_bot_bans").fetchone()[0]
+            rows=c.execute("""SELECT ids.telegram_id,COALESCE(u.username,'') AS username,COALESCE(u.author,'') AS author,
+                 a.number,CASE WHEN b.telegram_id IS NULL THEN 0 ELSE 1 END AS banned
+                 FROM (SELECT telegram_id FROM registration_bot_users UNION SELECT telegram_id FROM accounts) ids
+                 LEFT JOIN registration_bot_users u ON u.telegram_id=ids.telegram_id LEFT JOIN accounts a ON a.telegram_id=ids.telegram_id
+                 LEFT JOIN registration_bot_bans b ON b.telegram_id=ids.telegram_id ORDER BY ids.telegram_id LIMIT ? OFFSET ?""",(size,page*size)).fetchall()
+        if page and not rows:return registration_bot_mod_action(tid,"mod:list:0")
+        buttons=[]
+        for row in rows:
+            name=("@"+row["username"] if row["username"] else row["author"] or str(row["telegram_id"]))[:36]
+            buttons.append([b(("🚫 " if row["banned"] else "👤 ")+name,"mod:user:"+str(row["telegram_id"]))])
+        nav=[]
+        if page:nav.append(b("‹ Назад","mod:list:"+str(page-1)))
+        if (page+1)*size<total:nav.append(b("Далее ›","mod:list:"+str(page+1)))
+        if nav:buttons.append(nav)
+        buttons.append([b("🔄 Обновить","mod:list:"+str(page)),b("Главное меню","menu")])
+        registration_bot_send(tid,f"🛡 Пользователи бота\n\nВсего: {total}\nЗаблокировано: {banned_count}\nСтраница {page+1} из {max(1,(total+size-1)//size)}\nВыберите пользователя.",buttons);return
+    if verb in ("user","askban","askunban"):
+        with db() as c:
+            registration_bot_mod_require(c,tid)
+            row=c.execute("""SELECT ids.telegram_id,COALESCE(u.username,'') AS username,COALESCE(u.author,'') AS author,
+                a.number,COALESCE(u.last_seen,0) AS last_seen,CASE WHEN b.telegram_id IS NULL THEN 0 ELSE 1 END AS banned
+                FROM (SELECT telegram_id FROM registration_bot_users UNION SELECT telegram_id FROM accounts) ids
+                LEFT JOIN registration_bot_users u ON u.telegram_id=ids.telegram_id LEFT JOIN accounts a ON a.telegram_id=ids.telegram_id
+                LEFT JOIN registration_bot_bans b ON b.telegram_id=ids.telegram_id WHERE ids.telegram_id=?""",(target,)).fetchone()
+        if not row:raise HTTPException(404,"Bot user not found")
+        back=[[b("‹ Пользователи","mod:list:0")]]
+        if verb in ("askban","askunban"):
+            if target==tid:raise HTTPException(403,"Cannot ban owner")
+            ban=verb=="askban"
+            registration_bot_send(tid,("Заблокировать" if ban else "Разблокировать")+f" пользователя {target}?\nЭто меняет доступ только к боту.",[[b("Подтвердить","mod:"+("ban" if ban else "unban")+":"+str(target))],[b("Отмена","mod:user:"+str(target))]]);return
+        last=time.strftime("%d.%m.%Y %H:%M UTC",time.gmtime(row["last_seen"])) if row["last_seen"] else "неизвестно"
+        buttons=back
+        if target!=tid:buttons=[[b("✅ Разбанить" if row["banned"] else "🚫 Забанить","mod:"+("askunban" if row["banned"] else "askban")+":"+str(target))]]+back
+        registration_bot_send(tid,f"👤 {row['author'] or 'Пользователь'}\nTelegram ID: {target}\nUsername: "+("@"+row["username"] if row["username"] else "не указан")+f"\nToxicgram ID: {row['number'] or 'нет'}\nПоследнее обращение: {last}\nСтатус: "+("Заблокирован" if row["banned"] else "Активен"),buttons);return
+    raise HTTPException(400,"Unknown moderation action")
 
 def registration_bot_account(c,tid):
     return c.execute("SELECT number FROM accounts WHERE telegram_id=?",(tid,)).fetchone()
@@ -398,6 +493,7 @@ def registration_topup_precheckout(tid,payment):
         row=registration_topup_match(c,tid,payment)
         prior=c.execute("SELECT query_id FROM registration_bot_checkout WHERE invoice_id=?",(row["id"],)).fetchone()
         if prior and prior["query_id"]==payment.get("id") and not row["paid_at"]:return
+        if registration_bot_banned(c,tid):raise HTTPException(403,"Bot banned")
         if row["paid_at"] or row["checkout_at"] or row["created"]+1800<int(time.time()):raise HTTPException(410,"Invoice expired or already used")
         account=registration_bot_account(c,tid)
         if not account or account["number"]!=row["number"]:raise HTTPException(403,"Account changed")
@@ -444,6 +540,7 @@ def ideas_link(tid,token):
         if not cfg["link_hash"] or cfg["link_expires"]<int(time.time()) or not hmac.compare_digest(cfg["link_hash"],digest("ideas:"+token)):
             return False
         c.execute("UPDATE ideas_config SET owner_id=?,link_hash='',link_expires=0 WHERE id=1",(tid,))
+        c.execute("DELETE FROM registration_bot_bans WHERE telegram_id=?",(tid,))
         c.commit()
         return True
 
@@ -507,6 +604,7 @@ def ideas_worker(stop):
 def registration_bot_action(tid,action):
     b=registration_bot_button
     back=[[b("‹ Главное меню","menu")]]
+    if action.startswith("mod:"):registration_bot_mod_action(tid,action);return
     if action=="idea":ideas_begin(tid);return
     if action=="idea_cancel":ideas_cancel(tid);registration_bot_send(tid,"Отправка отменена.",registration_bot_menu());return
     if action=="menu":
@@ -622,6 +720,14 @@ def poll(stop):
                     except Exception:pass
                 if not allow("registration-menu:"+str(tid),40):continue
                 try:
+                    registration_bot_track(tid,sender)
+                    raw_command=m.get("text","").strip().split(maxsplit=1)
+                    command_name=raw_command[0].split("@")[0].lower() if raw_command and not callback else ""
+                    with db() as c:banned=registration_bot_banned(c,tid)
+                    support=command_name=="/paysupport" or bool(callback and callback.get("data")=="tg:paysupport")
+                    if banned and command_name!="/ideas_link" and not support:
+                        if allow("bot-ban-notice:"+str(tid),5):registration_bot_send(tid,"🚫 Ваш доступ к боту Toxicgram заблокирован. Для вопросов об оплате используйте /paysupport.")
+                        continue
                     if callback:
                         data=callback.get("data","")
                         if data.startswith("tg:"):
@@ -649,7 +755,7 @@ def poll(stop):
                     elif command=="/number" and len(cmd)==2 and cmd[1] in ("+7","+1","+388"):
                         registration_bot_action(tid,"prefix:"+cmd[1])
                     else:
-                        action={"/code":"code","/number":"numbers","/profile":"profile","/shop":"shop","/ref":"ref","/referral":"ref","/referrals":"ref","/invite":"ref","/id":"id","/link":"link","/daily":"daily","/paysupport":"paysupport","/idea":"idea"}.get(command,"menu")
+                        action={"/code":"code","/number":"numbers","/profile":"profile","/shop":"shop","/ref":"ref","/referral":"ref","/referrals":"ref","/invite":"ref","/id":"id","/link":"link","/daily":"daily","/paysupport":"paysupport","/idea":"idea","/admin":"mod:list:0","/users":"mod:list:0"}.get(command,"menu")
                         registration_bot_action(tid,action)
                 except HTTPException as e:
                     message={403:"Операция недоступна: аккаунт ограничен.",404:"Сначала получите номер и войдите в Toxicgram.",409:"Недостаточно средств, либо Premium уже активен.",410:"Срок подтверждения истёк. Создайте новый заказ.",412:"Курс изменился. Создайте новый заказ."}.get(e.status_code,"Операция недоступна.")
