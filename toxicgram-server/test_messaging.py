@@ -696,5 +696,26 @@ class RegistrationTopupTests(unittest.TestCase):
                 with self.assertRaises(server.HTTPException):
                     server.registration_topup_invoice(801,"stars",1)
 
+class LauncherConfigTests(unittest.TestCase):
+    def test_launcher_config(self):
+        with tempfile.TemporaryDirectory() as temp:
+            server.DB=str(Path(temp)/"launcher.sqlite3")
+            server.PEPPER="test-only-key-not-for-deployment-0000000"
+            server.TOKEN=""
+            old=server.ADMIN_KEY
+            server.ADMIN_KEY="test-admin-key-not-for-deployment-000000000"
+            try:
+                with TestClient(server.app) as client:
+                    admin={"Authorization":"Bearer "+server.ADMIN_KEY}
+                    self.assertEqual(client.get("/v1/admin/launcher").status_code,401)
+                    self.assertEqual(client.get("/v1/admin/launcher",headers=admin).json()["icon"],"DEFAULT")
+                    self.assertEqual(client.put("/v1/admin/launcher",headers=admin,json={"icon":"PREMIUM"}).status_code,422)
+                    self.assertEqual(client.put("/v1/admin/launcher",headers=admin,json={"icon":"AQUA"}).status_code,200)
+                    n,code=server.issue(901)
+                    auth={"Authorization":"Bearer "+client.post("/v1/auth/verify",json={"number":n,"code":code}).json()["access_token"]}
+                    self.assertEqual(client.get("/v1/sync",headers=auth).json()["launcher_icon_default"],"AQUA")
+            finally:
+                server.ADMIN_KEY=old
+
 if __name__=="__main__":
     unittest.main()
