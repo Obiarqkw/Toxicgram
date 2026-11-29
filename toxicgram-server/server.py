@@ -2834,3 +2834,16 @@ def admin_ideas_link(request:Request):
         token=ideas_create_link(c)
         c.commit()
     return {"command":"/ideas_link "+token,"expires_in":600}
+
+
+# Curated Python plugin catalog. No uploaded executable code and no auto-install.
+PYTHON_PLUGIN_CATALOG = (
+    {"id":"toxic.sdk.demo","name":"Toxic Python Demo","version":"1.0","sdk":1,
+     "description":"Проверка интерпретатора и жизненного цикла SDK.",
+     "source":'from toxicgram_plugin import BasePlugin\n\nclass Demo(BasePlugin):\n    def on_plugin_load(self):\n        print("Python SDK loaded")\n    def on_event(self, event, context):\n        return "Toxicgram Python: " + str(sum(range(1, 11)))\n    def on_plugin_unload(self):\n        print("Plugin unloaded")\n'},
+)
+
+@app.get("/v1/plugins/python")
+def python_plugin_catalog(request:Request):
+    session(request)
+    return {"sdk":1,"runtime":"CPython 3.11","plugins":[{**item,"sha256":hashlib.sha256(item["source"].encode("utf-8")).hexdigest()} for item in PYTHON_PLUGIN_CATALOG]}
