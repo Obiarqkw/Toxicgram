@@ -5334,6 +5334,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             @Override
             protected void dispatchDraw(Canvas canvas) {
                 super.dispatchDraw(canvas);
+                if(userId!=0)ToxicExtrasActivity.drawEffect(this,canvas,org.telegram.tgnet.ToxicgramRpc.profileEffect(currentAccount,userId));
                 if (animatedEmojiDrawable != null && animatedEmojiDrawable.getImageReceiver() != null) {
                     animatedEmojiDrawable.getImageReceiver().startAnimation();
                 }
