@@ -782,96 +782,131 @@ async def lifespan(app):
 # Toxic Shield: bounded, process-local admission control before database access.
 # Do not trust arbitrary forwarding headers here; use the ASGI peer supplied by
 # the correctly configured hosting proxy. Existing account limits remain active.
+# Process-local protection; edge filtering is still required for volumetric DDoS.
 class ToxicShield:
     def __init__(self, app):
-        from collections import OrderedDict
+        from collections import OrderedDict, Counter
         self.app = app
         self.clients = OrderedDict()
         self.inflight = 0
         self.uploads = 0
         self.global_tokens = 600.0
         self.global_updated = time.monotonic()
-        self.rejected = 0
+        self.rejected = Counter()
+        self.accepted = 0
+        self.started_at = time.time()
+        shield_instances.append(self)
+
+    def snapshot(self):
+        return {"version":"2.0","accepted":self.accepted,
+                "rejected":dict(self.rejected),"inflight":self.inflight,
+                "uploads":self.uploads,"tracked_peers":len(self.clients),
+                "uptime_seconds":int(time.time()-self.started_at),
+                "pressure":self.inflight>=40 or self.global_tokens<60}
 
     async def __call__(self, scope, receive, send):
         if scope["type"] != "http":
             return await self.app(scope, receive, send)
         from starlette.responses import JSONResponse
         import asyncio
-
-        async def reject(status, detail):
-            self.rejected += 1
-            headers = {"Retry-After": "2"} if status in (429, 503) else {}
-            await JSONResponse({"detail": detail}, status_code=status, headers=headers)(scope, receive, send)
-
         path = scope.get("path", "")
         method = scope.get("method", "")
-        if path == "/health" and method == "GET":
-            return await self.app(scope, receive, send)
         is_bot = path.startswith("/bot/")
-        is_upload = method in ("POST", "PUT", "PATCH") and (
+        async def reject(status, detail):
+            self.rejected[str(status)] += 1
+            headers = {"Retry-After":"2"} if status in (429,503) else {}
+            payload = {"ok":False,"error_code":status,"description":detail} if is_bot else {"detail":detail}
+            await JSONResponse(payload,status_code=status,headers=headers)(scope,receive,send)
+
+        if path == "/health" and method == "GET":
+            return await self.app(scope,receive,send)
+        if len(path)>4096 or len(scope.get("query_string",b""))>16384:
+            return await reject(414,"Request URI too large")
+        headers = scope.get("headers",())
+        if len(headers)>100 or sum(len(k)+len(v) for k,v in headers)>32768:
+            return await reject(431,"Request headers too large")
+        is_upload = method in ("POST","PUT","PATCH") and (
             is_bot or path.endswith("/attachments") or path == "/v1/avatar"
             or path == "/v1/stories/media" or path == "/v1/admin/art")
-        body_limit = (48 if is_bot else 24 if is_upload else 2) * 1024 * 1024
-        lengths = [v for k, v in scope.get("headers", ()) if k == b"content-length"]
+        body_limit = (48 if is_bot else 24 if is_upload else 2)*1024*1024
+        if path == "/v1/avatar": body_limit=512*1024
+        if path == "/v1/admin/art": body_limit=256*1024
+        lengths = [v for k,v in headers if k==b"content-length"]
         if lengths:
-            if len(lengths) != 1 or not lengths[0].isdigit() or len(lengths[0]) > 12:
-                return await reject(400, "Invalid content length")
-            if int(lengths[0]) > body_limit:
-                return await reject(413, "Request too large")
-        if self.inflight >= 64 or (is_upload and self.uploads >= 8):
-            return await reject(503, "Server busy, try again")
-        now = time.monotonic()
-        self.global_tokens = min(600.0, self.global_tokens + (now-self.global_updated)*100)
-        self.global_updated = now
-        if self.global_tokens < 1:
-            return await reject(429, "Too many requests")
-        peer = scope.get("client")
-        key = peer[0] if peer else "unknown"
-        tokens, updated = self.clients.pop(key, (180.0, now))
-        tokens = min(180.0, tokens + (now-updated)*30)
-        if tokens < 1:
-            self.clients[key] = (tokens, now)
-            return await reject(429, "Too many requests")
-        self.clients[key] = (tokens-1, now)
-        while len(self.clients) > 4096:
+            if len(lengths)!=1 or not lengths[0].isdigit() or len(lengths[0])>12:
+                return await reject(400,"Invalid content length")
+            if int(lengths[0])>body_limit:
+                return await reject(413,"Request too large")
+        if lengths and any(k==b"transfer-encoding" for k,v in headers):
+            return await reject(400,"Ambiguous request framing")
+        # Preserve capacity for ordinary traffic while limiting expensive uploads.
+        if self.inflight>=64 or (is_upload and self.uploads>=4):
+            return await reject(503,"Server busy, try again")
+        now=time.monotonic()
+        self.global_tokens=min(600.0,self.global_tokens+(now-self.global_updated)*100)
+        self.global_updated=now
+        if self.global_tokens<1:
+            return await reject(429,"Too many requests")
+        # Never trust caller-supplied forwarding headers. Shared proxy/NAT peers
+        # must not receive automatic hard bans.
+        peer=scope.get("client")
+        key=peer[0] if peer else "unknown"
+        tokens,updated=self.clients.pop(key,(180.0,now))
+        pressured=self.inflight>=40 or self.global_tokens<60
+        rate=15 if pressured else 30
+        tokens=min(180.0,tokens+(now-updated)*rate)
+        cost=3 if is_upload else 1
+        self.clients[key]=(max(0,tokens-cost) if tokens>=cost else tokens,now)
+        while len(self.clients)>4096:
             self.clients.popitem(last=False)
-        self.global_tokens -= 1
-        self.inflight += 1
-        if is_upload:
-            self.uploads += 1
-        received = 0
-        started = False
+        if tokens<cost:
+            return await reject(429,"Too many requests")
+        self.global_tokens-=1
+        self.inflight+=1
+        self.accepted+=1
+        if is_upload: self.uploads+=1
+        received=0
+        started=False
+        body_done=False
+        deadline=now+(120 if is_upload else 15)
 
         async def limited_receive():
-            nonlocal received
+            nonlocal received,body_done
+            if body_done:
+                return await receive()
+            remaining=deadline-time.monotonic()
+            if remaining<=0:
+                raise HTTPException(408,"Request body timeout")
             try:
-                message = await asyncio.wait_for(receive(), timeout=20 if is_upload else 10)
+                message=await asyncio.wait_for(receive(),timeout=min(remaining,20 if is_upload else 10))
             except asyncio.TimeoutError:
-                raise HTTPException(408, "Request body timeout")
-            if message["type"] == "http.request":
-                received += len(message.get("body", b""))
-                if received > body_limit:
-                    raise HTTPException(413, "Request too large")
+                raise HTTPException(408,"Request body timeout")
+            if message["type"]=="http.request":
+                received+=len(message.get("body",b""))
+                if received>body_limit:
+                    raise HTTPException(413,"Request too large")
+                body_done=not message.get("more_body",False)
             return message
 
         async def tracked_send(message):
             nonlocal started
-            if message["type"] == "http.response.start":
-                started = True
+            if message["type"]=="http.response.start":
+                started=True
+                status=message.get("status",200)
+                if status in (408,413,429,503):
+                    self.rejected[str(status)]+=1
             await send(message)
 
         try:
-            await self.app(scope, limited_receive, tracked_send)
+            await self.app(scope,limited_receive,tracked_send)
         except HTTPException as exc:
-            if started:
-                raise
-            await reject(exc.status_code, str(exc.detail))
+            if started: raise
+            await reject(exc.status_code,str(exc.detail))
         finally:
-            self.inflight -= 1
-            if is_upload:
-                self.uploads -= 1
+            self.inflight-=1
+            if is_upload: self.uploads-=1
 
+shield_instances=[]
 app=FastAPI(title="Toxicgram Auth",lifespan=lifespan)
 app.add_middleware(ToxicShield)
 class Login(BaseModel):
@@ -1821,6 +1856,11 @@ def admin_js():
 @app.get("/admin/style.css")
 def admin_css():
     return Response(Path(__file__).with_name("admin.css").read_text(encoding="utf-8"),media_type="text/css",headers={"X-Content-Type-Options":"nosniff"})
+
+@app.get("/v1/admin/security")
+def admin_security(request:Request):
+    admin_auth(request)
+    return {"workers":[s.snapshot() for s in shield_instances],"storage":"process-local"}
 
 @app.get("/v1/admin/catalog")
 def admin_catalog(request:Request):
