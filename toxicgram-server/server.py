@@ -120,6 +120,7 @@ def init():
         CREATE TABLE IF NOT EXISTS catalog_gifts (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT UNIQUE NOT NULL, name TEXT NOT NULL, emoji TEXT NOT NULL DEFAULT '', price INTEGER NOT NULL, supply INTEGER NOT NULL DEFAULT 0, issued INTEGER NOT NULL DEFAULT 0, rarity TEXT NOT NULL DEFAULT 'common', upgrade_enabled INTEGER NOT NULL DEFAULT 0, active INTEGER NOT NULL DEFAULT 1, art TEXT NOT NULL DEFAULT '', asset TEXT NOT NULL DEFAULT '');
         CREATE TABLE IF NOT EXISTS gift_art (id TEXT PRIMARY KEY, data BLOB NOT NULL);
         CREATE TABLE IF NOT EXISTS gift_numbers (gift_id INTEGER PRIMARY KEY, num INTEGER NOT NULL);
+        CREATE TABLE IF NOT EXISTS gift_upgrades (gift_id INTEGER PRIMARY KEY, kind TEXT NOT NULL, num INTEGER NOT NULL, attributes TEXT NOT NULL, UNIQUE(kind,num));
         CREATE TABLE IF NOT EXISTS user_verifications (number TEXT PRIMARY KEY, title TEXT NOT NULL, description TEXT NOT NULL, symbol INTEGER NOT NULL, color INTEGER NOT NULL);
         CREATE TABLE IF NOT EXISTS account_notice_sender (id INTEGER PRIMARY KEY CHECK(id=1), number TEXT NOT NULL UNIQUE);
         CREATE TABLE IF NOT EXISTS account_freezes (number TEXT PRIMARY KEY, reason TEXT NOT NULL, created INTEGER NOT NULL);
@@ -1869,6 +1870,7 @@ def catalog_item(row):
     d=dict(row)
     d["remaining"]=max(0,d["supply"]-d["issued"]) if d["supply"] else None
     d["gift_id"]=str(830000000000000000+d["id"]-1)
+    d["upgrade_price"]=max(1,(d["price"]+1)//2) if d["upgrade_enabled"] and d["supply"]>0 and d["asset"] else 0
     return d
 
 def catalog_rows(c,dynamic=False):
@@ -2215,9 +2217,11 @@ def gift_receipt(c,mid):
     result["price"]=row["paid_price"]
     return result
 
-def gift_row(row,own):
+def gift_row(row,own,c):
     item=dict(row)
     if item.get("anonymous") or not own: item.pop("sender",None)
+    item["collectible"]=collectible_gift(c,item["id"])
+    if item["collectible"]:item["convert_stars"]=0
     return item
 
 @app.get("/v1/users/{number}/gifts")
@@ -2230,7 +2234,7 @@ def profile_gifts(number:str,request:Request):
         COALESCE(d.anonymous,0) AS anonymous,COALESCE(d.message,'') AS message,gn.num AS num,COALESCE((SELECT MAX(price) FROM gift_receipts WHERE gift_id=g.id),0)/2 AS convert_stars FROM gifts g LEFT JOIN gift_numbers gn ON gn.gift_id=g.id
         LEFT JOIN gift_details d ON d.gift_id=g.id WHERE g.recipient=? AND NOT EXISTS(SELECT 1 FROM gift_sales sale WHERE sale.gift_id=g.id) AND (?=1 OR d.visible=1)
         ORDER BY g.id DESC LIMIT 100""",(peer,int(peer==n))).fetchall()
-    return {"received":[gift_row(x,peer==n) for x in rows]}
+        return {"received":[gift_row(x,peer==n,c) for x in rows]}
 
 class GiftVisibility(BaseModel):
     visible:bool
@@ -2253,7 +2257,7 @@ def gift_catalog(request:Request,dynamic:bool=False):
         balance=c.execute("SELECT balance FROM wallets WHERE number=?",(n,)).fetchone()[0]
         rows=c.execute("SELECT id,kind,serial,created FROM gifts WHERE recipient=? AND NOT EXISTS(SELECT 1 FROM gift_sales sale WHERE sale.gift_id=gifts.id) ORDER BY id DESC LIMIT 100",(n,)).fetchall()
         catalog=catalog_rows(c,dynamic)
-    return {"balance":balance,"catalog":catalog,"received":[dict(x) for x in rows]}
+        return {"balance":balance,"catalog":catalog,"received":[gift_row(x,True,c) for x in rows]}
 
 @app.post("/v1/gifts")
 def send_gift(body:GiftSend,request:Request):
@@ -2308,12 +2312,90 @@ def gift_rating(c,n):
        WHERE g.sender=? AND g.recipient<>g.sender AND NOT EXISTS(SELECT 1 FROM gift_sales sale WHERE sale.gift_id=g.id)""",(n,)).fetchone()[0]
     return {"points":points,"level":1+points//1000,"next_level_points":(points//1000+1)*1000}
 
+# Internal collectible upgrades. No blockchain minting or external payments.
+UPGRADE_BACKDROPS=(
+    {"name":"Midnight","id":1,"permille":500,"center":0x5778B1,"edge":0x233A69,"pattern":0xA4BDEB,"text":0xEDF3FF},
+    {"name":"Amethyst","id":2,"permille":350,"center":0x976BBF,"edge":0x513375,"pattern":0xD9B8F4,"text":0xF8EEFF},
+    {"name":"Emerald","id":3,"permille":150,"center":0x459D87,"edge":0x1B554C,"pattern":0xA6EBD5,"text":0xECFFF8},
+)
+UPGRADE_SYMBOLS=({"name":"Star","permille":700},{"name":"Diamond","permille":300})
+
+def upgrade_price(row):
+    return max(1,(int(row["price"])+1)//2)
+
+def upgrade_choice(items):
+    draw=secrets.randbelow(1000)
+    for item in items:
+        draw-=item["permille"]
+        if draw<0:return dict(item)
+    raise RuntimeError("Invalid upgrade weights")
+
+def upgrade_spec(row):
+    return {"price":upgrade_price(row),"model":{"name":"Original","asset":row["asset"],"permille":1000},
+            "backdrops":UPGRADE_BACKDROPS,"symbols":UPGRADE_SYMBOLS}
+
+def upgrade_definition(c,kind):
+    row=c.execute("SELECT * FROM catalog_gifts WHERE kind=?",(kind,)).fetchone()
+    if not row or not row["upgrade_enabled"] or row["supply"]<=0 or not row["asset"]:
+        raise HTTPException(400,"GIFT_UPGRADE_UNAVAILABLE")
+    return row
+
+def collectible_gift(c,gid):
+    row=c.execute("SELECT attributes FROM gift_upgrades WHERE gift_id=?",(gid,)).fetchone()
+    return json.loads(row["attributes"]) if row else None
+
+@app.get("/v1/gifts/upgrade-preview/{kind}")
+def gift_upgrade_preview(kind:str,request:Request):
+    session(request)
+    with db() as c:
+        return upgrade_spec(upgrade_definition(c,kind))
+
+class GiftUpgrade(BaseModel):
+    expected_price:int=Field(gt=0,strict=True)
+    keep_original_details:bool=False
+
+def upgrade_owned(c,gid,n):
+    row=c.execute("SELECT g.* FROM gifts g WHERE g.id=? AND g.recipient=? AND NOT EXISTS(SELECT 1 FROM gift_sales s WHERE s.gift_id=g.id)",(gid,n)).fetchone()
+    if not row:raise HTTPException(404,"Gift not found")
+    return row
+
+@app.get("/v1/gifts/{gid}/upgrade")
+def gift_upgrade_quote(gid:int,request:Request):
+    _,n=session(request)
+    with db() as c:
+        row=upgrade_owned(c,gid,n)
+        prior=collectible_gift(c,gid)
+        if prior:return {"collectible":prior,"price":0}
+        return upgrade_spec(upgrade_definition(c,row["kind"]))
+
+@app.post("/v1/gifts/{gid}/upgrade")
+def gift_upgrade(gid:int,body:GiftUpgrade,request:Request):
+    _,n=session(request)
+    with db() as c:
+        c.execute("BEGIN IMMEDIATE")
+        money_active(c,n)
+        row=upgrade_owned(c,gid,n)
+        prior=collectible_gift(c,gid)
+        if prior:return {"collectible":prior,"balance":money_state(c,n)["stars"]}
+        definition=upgrade_definition(c,row["kind"])
+        spec=upgrade_spec(definition)
+        if body.expected_price!=spec["price"]:raise HTTPException(412,"GIFT_UPGRADE_PRICE_CHANGED")
+        number=c.execute("SELECT COALESCE(MAX(num),0)+1 FROM gift_upgrades WHERE kind=?",(row["kind"],)).fetchone()[0]
+        data={"id":gid,"kind":row["kind"],"title":definition["name"],"num":number,"slug":row["kind"]+"-"+str(number),"model":spec["model"],"backdrop":upgrade_choice(UPGRADE_BACKDROPS),"symbol":upgrade_choice(UPGRADE_SYMBOLS),"price":spec["price"],"created":int(time.time()),"supply":definition["supply"],"keep_original_details":body.keep_original_details}
+        money_change(c,n,0,-spec["price"],"gift_upgrade",str(gid))
+        c.execute("INSERT INTO gift_upgrades(gift_id,kind,num,attributes) VALUES (?,?,?,?)",(gid,row["kind"],number,json.dumps(data,ensure_ascii=False)))
+        if not body.keep_original_details:
+            c.execute("UPDATE gift_details SET anonymous=1,message='' WHERE gift_id=?",(gid,))
+        c.commit()
+        return {"collectible":data,"balance":money_state(c,n)["stars"]}
+
 @app.post("/v1/gifts/{gid}/sell")
 def sell_gift(gid:int,request:Request):
     _,n=session(request)
     with db() as c:
         c.execute("BEGIN IMMEDIATE")
         money_active(c,n)
+        if collectible_gift(c,gid):raise HTTPException(400,"COLLECTIBLE_NOT_CONVERTIBLE")
         prior=c.execute("SELECT owner,proceeds FROM gift_sales WHERE gift_id=?",(gid,)).fetchone()
         if prior:
             if prior["owner"]!=n:raise HTTPException(404,"Gift not found")
