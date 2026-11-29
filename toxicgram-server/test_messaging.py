@@ -31,9 +31,10 @@ class MessagingTest(unittest.TestCase):
                 path=f"/v1/gifts/{gid}/upgrade"
                 quote=client.get(path,headers=h).json()
                 self.assertEqual(quote["price"],250)
-                self.assertEqual(len(quote["models"]),53)
+                self.assertEqual(len(quote["models"]),23)
+                self.assertNotIn("Imposter",{x["name"] for x in quote["models"]})
                 self.assertEqual(sum(x["permille"] for x in quote["models"]),1000)
-                self.assertEqual(len({x["document_index"] for x in quote["models"]}),53)
+                self.assertEqual(len({x["document_index"] for x in quote["models"]}),23)
                 for model in quote["models"]:
                     self.assertEqual(client.get("/v1/gift-art/"+model["asset"]).status_code,200)
                 for symbol in quote["symbols"]:
