@@ -121,6 +121,7 @@ def init():
         CREATE TABLE IF NOT EXISTS gift_art (id TEXT PRIMARY KEY, data BLOB NOT NULL);
         CREATE TABLE IF NOT EXISTS gift_numbers (gift_id INTEGER PRIMARY KEY, num INTEGER NOT NULL);
         CREATE TABLE IF NOT EXISTS gift_upgrades (gift_id INTEGER PRIMARY KEY, kind TEXT NOT NULL, num INTEGER NOT NULL, attributes TEXT NOT NULL, UNIQUE(kind,num));
+        CREATE TABLE IF NOT EXISTS upgrade_model_catalog (id INTEGER PRIMARY KEY AUTOINCREMENT,kind TEXT NOT NULL,asset TEXT NOT NULL,name TEXT NOT NULL,permille INTEGER NOT NULL,active INTEGER NOT NULL DEFAULT 1,UNIQUE(kind,asset));
         CREATE TABLE IF NOT EXISTS user_verifications (number TEXT PRIMARY KEY, title TEXT NOT NULL, description TEXT NOT NULL, symbol INTEGER NOT NULL, color INTEGER NOT NULL);
         CREATE TABLE IF NOT EXISTS account_notice_sender (id INTEGER PRIMARY KEY CHECK(id=1), number TEXT NOT NULL UNIQUE);
         CREATE TABLE IF NOT EXISTS account_freezes (number TEXT PRIMARY KEY, reason TEXT NOT NULL, created INTEGER NOT NULL);
@@ -1871,7 +1872,7 @@ def catalog_item(row):
     d=dict(row)
     d["remaining"]=max(0,d["supply"]-d["issued"]) if d["supply"] else None
     d["gift_id"]=str(830000000000000000+d["id"]-1)
-    d["upgrade_price"]=max(1,(d["price"]+1)//2) if d["upgrade_enabled"] and d["supply"]>0 and d["asset"] else 0
+    d["upgrade_price"]=max(1,(d["price"]+1)//2) if d["upgrade_enabled"] and d["supply"]>0 and d["asset"] and d["kind"] in UPGRADE_MODEL_KINDS and Path(__file__).with_name("upgrade_models.json").exists() else 0
     return d
 
 def catalog_rows(c,dynamic=False):
@@ -2330,7 +2331,25 @@ def symbol_art(item):
     raw=gzip.compress(json.dumps(data,separators=(",",":")).encode(),mtime=0)
     return hashlib.sha256(raw).hexdigest(),raw
 
+UPGRADE_MODEL_KINDS={"plush-pepe","durovs-cap","heart-locket","precious-peach"}
+
 def seed_upgrade_art(c):
+    manifest=Path(__file__).with_name("upgrade_models.json")
+    if manifest.exists():
+        data=json.loads(manifest.read_text())
+        c.execute("BEGIN IMMEDIATE")
+        for kind,models in data.items():
+            if kind not in UPGRADE_MODEL_KINDS or sum(x["permille"] for x in models)!=1000:
+                raise ValueError("Invalid collectible model weights")
+            c.execute("UPDATE upgrade_model_catalog SET active=0 WHERE kind=?",(kind,))
+            for model in models:
+                raw=base64.b64decode(model["tgs"],validate=True)
+                asset=hashlib.sha256(raw).hexdigest()
+                c.execute("INSERT OR IGNORE INTO gift_art VALUES (?,?)",(asset,raw))
+                c.execute("INSERT INTO upgrade_model_catalog(kind,asset,name,permille) VALUES (?,?,?,?) ON CONFLICT(kind,asset) DO UPDATE SET name=excluded.name,permille=excluded.permille,active=1",(kind,asset,model["name"],model["permille"]))
+            applied=c.execute("INSERT OR IGNORE INTO catalog_migrations VALUES (?)",("collectible-models-v1:"+kind,)).rowcount
+            if applied:c.execute("UPDATE catalog_gifts SET upgrade_enabled=1 WHERE kind=? AND supply>0",(kind,))
+        c.commit()
     for item in UPGRADE_SYMBOLS:
         asset,raw=symbol_art(item)
         c.execute("INSERT OR IGNORE INTO gift_art VALUES (?,?)",(asset,raw))
@@ -2348,9 +2367,10 @@ def upgrade_choice(items):
         if draw<0:return dict(item)
     raise RuntimeError("Invalid upgrade weights")
 
-def upgrade_spec(row):
-    return {"price":upgrade_price(row),"model":{"name":"Original","asset":row["asset"],"permille":1000},
-            "backdrops":UPGRADE_BACKDROPS,"symbols":upgrade_symbols()}
+def upgrade_spec(c,row):
+    models=[dict(x) for x in c.execute("SELECT name,asset,permille,id+100000 AS document_index FROM upgrade_model_catalog WHERE kind=? AND active=1 ORDER BY id",(row["kind"],))]
+    if not models or sum(x["permille"] for x in models)!=1000:raise HTTPException(503,"COLLECTIBLE_MODELS_UNAVAILABLE")
+    return {"price":upgrade_price(row),"models":models,"model":models[0],"backdrops":UPGRADE_BACKDROPS,"symbols":upgrade_symbols()}
 
 def upgrade_definition(c,kind):
     row=c.execute("SELECT * FROM catalog_gifts WHERE kind=?",(kind,)).fetchone()
@@ -2366,7 +2386,7 @@ def collectible_gift(c,gid):
 def gift_upgrade_preview(kind:str,request:Request):
     session(request)
     with db() as c:
-        return upgrade_spec(upgrade_definition(c,kind))
+        return upgrade_spec(c,upgrade_definition(c,kind))
 
 class GiftUpgrade(BaseModel):
     expected_price:int=Field(gt=0,strict=True)
@@ -2384,7 +2404,7 @@ def gift_upgrade_quote(gid:int,request:Request):
         row=upgrade_owned(c,gid,n)
         prior=collectible_gift(c,gid)
         if prior:return {"collectible":prior,"price":0}
-        return upgrade_spec(upgrade_definition(c,row["kind"]))
+        return upgrade_spec(c,upgrade_definition(c,row["kind"]))
 
 @app.post("/v1/gifts/{gid}/upgrade")
 def gift_upgrade(gid:int,body:GiftUpgrade,request:Request):
@@ -2396,10 +2416,10 @@ def gift_upgrade(gid:int,body:GiftUpgrade,request:Request):
         prior=collectible_gift(c,gid)
         if prior:return {"collectible":prior,"balance":money_state(c,n)["stars"]}
         definition=upgrade_definition(c,row["kind"])
-        spec=upgrade_spec(definition)
+        spec=upgrade_spec(c,definition)
         if body.expected_price!=spec["price"]:raise HTTPException(412,"GIFT_UPGRADE_PRICE_CHANGED")
         number=c.execute("SELECT COALESCE(MAX(num),0)+1 FROM gift_upgrades WHERE kind=?",(row["kind"],)).fetchone()[0]
-        data={"id":gid,"kind":row["kind"],"title":definition["name"],"num":number,"slug":row["kind"]+"-"+str(number),"model":spec["model"],"backdrop":upgrade_choice(UPGRADE_BACKDROPS),"symbol":upgrade_choice(upgrade_symbols()),"price":spec["price"],"created":int(time.time()),"supply":definition["supply"],"keep_original_details":body.keep_original_details}
+        data={"id":gid,"kind":row["kind"],"title":definition["name"],"num":number,"slug":row["kind"]+"-"+str(number),"model":upgrade_choice(spec["models"]),"backdrop":upgrade_choice(UPGRADE_BACKDROPS),"symbol":upgrade_choice(upgrade_symbols()),"price":spec["price"],"created":int(time.time()),"supply":definition["supply"],"keep_original_details":body.keep_original_details}
         money_change(c,n,0,-spec["price"],"gift_upgrade",str(gid))
         c.execute("INSERT INTO gift_upgrades(gift_id,kind,num,attributes) VALUES (?,?,?,?)",(gid,row["kind"],number,json.dumps(data,ensure_ascii=False)))
         if not body.keep_original_details:
