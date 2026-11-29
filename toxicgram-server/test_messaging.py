@@ -25,6 +25,11 @@ class MessagingTest(unittest.TestCase):
                 path=f"/v1/gifts/{gid}/upgrade"
                 quote=client.get(path,headers=h).json()
                 self.assertEqual(quote["price"],250)
+                self.assertEqual(len(quote["models"]),53)
+                self.assertEqual(sum(x["permille"] for x in quote["models"]),1000)
+                self.assertEqual(len({x["document_index"] for x in quote["models"]}),53)
+                for model in quote["models"]:
+                    self.assertEqual(client.get("/v1/gift-art/"+model["asset"]).status_code,200)
                 for symbol in quote["symbols"]:
                     self.assertEqual(client.get("/v1/gift-art/"+symbol["asset"]).status_code,200)
                 self.assertEqual(client.post(path,headers=ho,json={"expected_price":250}).status_code,404)
@@ -32,6 +37,7 @@ class MessagingTest(unittest.TestCase):
                 res=client.post(path,headers=h,json={"expected_price":250})
                 self.assertEqual(res.status_code,200,res.text)
                 data=res.json();self.assertEqual(data["balance"],250)
+                self.assertIn(data["collectible"]["model"],quote["models"])
                 again=client.post(path,headers=h,json={"expected_price":250}).json()
                 self.assertEqual(data,again)
                 self.assertEqual(client.post(f"/v1/gifts/{gid}/sell",headers=h).status_code,400)
