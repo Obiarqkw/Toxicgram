@@ -3117,6 +3117,18 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         }
     }
 
+    private android.widget.TextView toxicPrivacyCover;
+    private void updateToxicPrivacyCover(){
+        if(toxicPrivacyCover==null)return;
+        boolean hidden=org.telegram.tgnet.ToxicgramRpc.option(currentAccount,"hide_chats");
+        toxicPrivacyCover.setVisibility(hidden?View.VISIBLE:View.GONE);
+        if(hidden)toxicPrivacyCover.bringToFront();
+    }
+    private void toggleToxicPrivacyCover(){
+        org.telegram.tgnet.ToxicgramRpc.setOption(currentAccount,"hide_chats",!org.telegram.tgnet.ToxicgramRpc.option(currentAccount,"hide_chats"));
+        updateToxicPrivacyCover();
+    }
+
     @Override
     public View createView(final Context context) {
         searching = false;
@@ -3138,6 +3150,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
         ActionBarMenu menu = actionBar.createMenu();
         menu.setTranslationX(-dp(5));
+        if(!onlySelect&&folderId==0&&communityId==0)menu.addItem(9876,R.drawable.outline_header_lock_24).setContentDescription("Скрыть или показать все чаты");
         searchItem = menu.addItem(0, R.drawable.outline_header_search).setIsSearchField(true, false);
         searchItem.setOnClickListener(v -> {
             showSearch(true, false, true);
@@ -3790,6 +3803,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
             @Override
             public void onItemClick(int id) {
+                if(id==9876){toggleToxicPrivacyCover();return;}
                 if ((id == SearchViewPager.forwardItemId || id == SearchViewPager.gotoItemId || id == SearchViewPager.deleteItemId || id == SearchViewPager.speedItemId) && searchViewPager != null) {
                     searchViewPager.onActionBarItemClick(id);
                     return;
@@ -5564,6 +5578,18 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         glassEngine.setGlassInvalidationListener(this::invalidateBlurCaptures);
         glassEngine.setPositionsMerger(new GlassPositionsMerger(Float.POSITIVE_INFINITY, dp(48)));
 
+        if(!onlySelect&&folderId==0&&communityId==0){
+            toxicPrivacyCover=new android.widget.TextView(context);
+            toxicPrivacyCover.setGravity(Gravity.CENTER);
+            toxicPrivacyCover.setText("Чаты скрыты\n\nНажмите, чтобы показать");
+            toxicPrivacyCover.setTextSize(17);
+            toxicPrivacyCover.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
+            toxicPrivacyCover.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite));
+            toxicPrivacyCover.setClickable(true);
+            toxicPrivacyCover.setOnClickListener(v->toggleToxicPrivacyCover());
+            contentView.addView(toxicPrivacyCover,new android.widget.FrameLayout.LayoutParams(-1,-1));
+            updateToxicPrivacyCover();
+        }else toxicPrivacyCover=null;
         ViewCompat.setOnApplyWindowInsetsListener(fragmentView, this::onApplyWindowInsets);
         return fragmentView;
     }
@@ -6944,6 +6970,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     @Override
     public void onResume() {
         super.onResume();
+        updateToxicPrivacyCover();
         if (dialogStoriesCell != null) {
             dialogStoriesCell.onResume();
         }
