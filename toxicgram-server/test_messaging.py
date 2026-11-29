@@ -19,6 +19,12 @@ class MessagingTest(unittest.TestCase):
                     self.assertEqual(res.status_code,200)
                     return n,{"Authorization":"Bearer "+res.json()["access_token"]}
                 n,h=login(851);other,ho=login(852)
+                catalog=client.get("/v1/gifts?dynamic=true",headers=h).json()["catalog"]
+                for kind in ("tecno-charger","ai-hoshino"):
+                    item=next(x for x in catalog if x["kind"]==kind)
+                    self.assertEqual(item["upgrade_enabled"],0)
+                    self.assertEqual(item["upgrade_price"],0)
+                    self.assertEqual(client.get("/v1/gifts/upgrade-preview/"+kind,headers=h).status_code,400)
                 self.assertEqual(client.post("/v1/gifts",headers=h,json={"recipient":n,"kind":"plush-pepe"}).status_code,200)
                 received=client.get("/v1/gifts",headers=h).json()
                 gid=received["received"][0]["id"]
