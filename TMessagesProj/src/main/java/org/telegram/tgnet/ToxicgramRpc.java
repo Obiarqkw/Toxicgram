@@ -14,6 +14,7 @@ import org.json.JSONObject;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.Utilities;
 import org.telegram.tgnet.tl.TL_stars;
+import org.telegram.tgnet.tl.TL_stories;
 import org.telegram.tgnet.tl.TL_account;
 import org.telegram.tgnet.tl.TL_update;
 import org.telegram.messenger.MessagesController;
@@ -610,12 +611,18 @@ public final class ToxicgramRpc {
                 JSONObject item=findGift(catalog,row.getString("kind"));
                 if((query.exclude_unsaved&&!visible)||(query.exclude_saved&&visible)||(query.exclude_unlimited&&item.optInt("supply")==0)||query.exclude_unupgradable)continue;
                 TL_stars.TL_savedStarGift g=new TL_stars.TL_savedStarGift();try{g.gift=gift(item);}catch(Exception ignored){continue;}g.date=row.getInt("created");
-                g.msg_id=Math.toIntExact(row.getLong("id"));g.flags=8;g.unsaved=!visible;g.name_hidden=row.optInt("anonymous")!=0;
+                g.msg_id=Math.toIntExact(row.getLong("id"));g.flags=8;g.convert_stars=row.optLong("convert_stars");if(g.convert_stars>0)g.flags|=16;g.unsaved=!visible;g.name_hidden=row.optInt("anonymous")!=0;
                 String sender=row.optString("sender");if(sender.matches("TG-[0-9]{4}-[0-9]{4}")){g.from_id=peerObject(sender);g.flags|=2;try{result.users.add(user(a,http("GET","/v1/users/"+sender,null,t),sender.equals(prefs(a).getString("number",""))));}catch(Exception ignored){}}
                 String message=row.optString("message");if(!message.isEmpty()){g.message=new TLRPC.TL_textWithEntities();g.message.text=message;g.flags|=4;}
                 result.gifts.add(g);
             }
             result.count=result.gifts.size();return result;
+        }
+        if(req instanceof TL_stars.convertStarGift){
+            TL_stars.convertStarGift q=(TL_stars.convertStarGift)req;
+            if(!(q.stargift instanceof TL_stars.TL_inputSavedStarGiftUser))throw new ApiError(501,"TOXICGRAM_METHOD_NOT_IMPLEMENTED");
+            http("POST","/v1/gifts/"+((TL_stars.TL_inputSavedStarGiftUser)q.stargift).msg_id+"/sell",null,token(a));
+            return new TLRPC.TL_boolTrue();
         }
         if(req instanceof TL_stars.saveStarGift){
             TL_stars.saveStarGift save=(TL_stars.saveStarGift)req;
@@ -754,6 +761,14 @@ public final class ToxicgramRpc {
             TLRPC.TL_userFull full=new TLRPC.TL_userFull();full.id=userId(number);full.about=p.optString("bio","");full.flags=2;
             full.settings=new TLRPC.TL_peerSettings();full.notify_settings=new TLRPC.TL_peerNotifySettings();
             full.stargifts_count=p.optInt("gift_count",0);full.flags2|=256;
+            JSONObject rating=p.optJSONObject("rating");
+            if(rating!=null){
+                full.stars_rating=new TL_stars.Tl_starsRating();
+                full.stars_rating.level=rating.optInt("level",1);
+                full.stars_rating.stars=rating.optLong("points");
+                full.stars_rating.current_level_stars=Math.max(0,(full.stars_rating.level-1L)*1000L);
+                full.stars_rating.next_level_stars=rating.optLong("next_level_points",1000);full.stars_rating.flags=1;
+            }
             JSONObject verification=p.optJSONObject("verification");
             if(verification!=null){
                 full.bot_verification=new org.telegram.tgnet.tl.TL_bots.BotVerification();
@@ -863,6 +878,81 @@ public final class ToxicgramRpc {
         }
         return null;
     }
+    private static TL_stories.TL_storyItem storyItem(int a,JSONObject row,File source)throws Exception{
+        JSONObject asset=row.optJSONObject("attachment");if(asset==null)return null;
+        TL_stories.TL_storyItem item=new TL_stories.TL_storyItem();
+        item.id=row.getInt("id");item.date=row.getInt("created");item.expire_date=row.getInt("expires");
+        item.out=row.getString("owner").equals(prefs(a).getString("number",""));
+        item.isPublic="public".equals(row.optString("audience"));item.contacts=!item.isPublic;
+        item.caption=row.optString("text");item.flags=item.caption.isEmpty()?0:1;
+        item.media=attachmentMedia(a,asset,item.date,source);
+        item.dialogId=userId(row.getString("owner"));
+        return item;
+    }
+    private static TL_stories.TL_peerStories storyPeer(String owner){
+        TL_stories.TL_peerStories p=new TL_stories.TL_peerStories();p.peer=peerObject(owner);p.flags=1;return p;
+    }
+    private static TLObject storyRpc(int a,TLObject req)throws Exception{
+        String self=prefs(a).getString("number","");
+        if(req instanceof TL_stories.TL_stories_canSendStory){
+            if(!peer(a,((TL_stories.TL_stories_canSendStory)req).peer).equals(self))throw new ApiError(400,"PEER_ID_INVALID");
+            JSONObject q=http("GET","/v1/stories/quota",null,token(a));
+            if(!q.optBoolean("premium")&&q.optInt("remaining")==0)throw new ApiError(400,"STORY_SEND_FLOOD_WEEKLY_604800");
+            return new TLRPC.TL_boolTrue();
+        }
+        if(req instanceof TL_stories.TL_stories_sendStory){
+            TL_stories.TL_stories_sendStory q=(TL_stories.TL_stories_sendStory)req;
+            if(!peer(a,q.peer).equals(self)||q.media==null||(!(q.media instanceof TLRPC.TL_inputMediaUploadedPhoto)&&!(q.media instanceof TLRPC.TL_inputMediaUploadedDocument)))throw new ApiError(400,"STORY_MEDIA_UNSUPPORTED");
+            // Never silently widen a restricted story to public.
+            if(q.privacy_rules.size()!=1||!(q.privacy_rules.get(0) instanceof TLRPC.TL_inputPrivacyValueAllowAll))throw new ApiError(400,"TOXICGRAM_STORY_PRIVACY_UNSUPPORTED");
+            if(q.noforwards||q.music!=null||q.fwd_from_id!=null||!q.media_areas.isEmpty())throw new ApiError(400,"STORY_FEATURE_UNSUPPORTED");
+            File source=stagedFile(a,q.media.file);boolean video=q.media instanceof TLRPC.TL_inputMediaUploadedDocument;
+            int width=0,height=0,duration=0;
+            if(video){
+                android.media.MediaMetadataRetriever mm=new android.media.MediaMetadataRetriever();
+                try{mm.setDataSource(source.getAbsolutePath());width=Integer.parseInt(mm.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH));height=Integer.parseInt(mm.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT));duration=(int)((Long.parseLong(mm.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION))+999)/1000);}
+                finally{mm.release();}
+            }else{
+                android.graphics.BitmapFactory.Options opt=new android.graphics.BitmapFactory.Options();opt.inJustDecodeBounds=true;android.graphics.BitmapFactory.decodeFile(source.getAbsolutePath(),opt);width=opt.outWidth;height=opt.outHeight;
+            }
+            int period=q.period<=0||q.period==Integer.MAX_VALUE?86400:q.period;
+            String path="/v1/stories/media?kind="+(video?"video":"photo")+"&audience=public&width="+width+"&height="+height+"&duration="+duration+"&period="+period+"&request_id="+Long.toUnsignedString(q.random_id)+"&caption="+android.net.Uri.encode(q.caption==null?"":q.caption);
+            JSONObject row=uploadBytes(a,"POST",path,source,24*1024*1024);
+            TL_stories.TL_updateStory event=new TL_stories.TL_updateStory();event.peer=peerObject(self);event.story=storyItem(a,row,source);
+            TLRPC.TL_updates result=updates();result.updates.add(event);return result;
+        }
+        if(req instanceof TL_stories.TL_stories_getAllStories){
+            TL_stories.TL_stories_getAllStories q=(TL_stories.TL_stories_getAllStories)req;
+            TL_stories.TL_stories_allStories result=new TL_stories.TL_stories_allStories();result.state="toxicgram";result.stealth_mode=new TL_stories.TL_storiesStealthMode();
+            if(q.include_hidden||q.next)return result;
+            JSONObject data=http("GET","/v1/stories",null,token(a));
+            java.util.LinkedHashMap<String,TL_stories.TL_peerStories> groups=new java.util.LinkedHashMap<>();
+            JSONArray rows=data.getJSONArray("stories");
+            for(int i=rows.length()-1;i>=0;i--){JSONObject row=rows.getJSONObject(i);TL_stories.TL_storyItem story=storyItem(a,row,null);if(story==null)continue;String owner=row.getString("owner");TL_stories.TL_peerStories p=groups.get(owner);if(p==null){p=storyPeer(owner);groups.put(owner,p);}p.max_read_id=row.optInt("max_read_id");p.stories.add(story);}
+            result.peer_stories.addAll(groups.values());result.count=result.peer_stories.size();
+            JSONArray users=data.getJSONArray("users");for(int i=0;i<users.length();i++)result.users.add(user(a,users.getJSONObject(i),false));
+            return result;
+        }
+        if(req instanceof TL_stories.TL_stories_getPeerStories||req instanceof TL_stories.TL_stories_getStoriesByID){
+            boolean byId=req instanceof TL_stories.TL_stories_getStoriesByID;
+            String owner=peer(a,byId?((TL_stories.TL_stories_getStoriesByID)req).peer:((TL_stories.TL_stories_getPeerStories)req).peer);
+            JSONObject data=http("GET","/v1/stories?owner="+owner,null,token(a));TL_stories.TL_peerStories p=storyPeer(owner);
+            JSONArray rows=data.getJSONArray("stories");for(int i=rows.length()-1;i>=0;i--){JSONObject row=rows.getJSONObject(i);if(byId&&!((TL_stories.TL_stories_getStoriesByID)req).id.contains(row.getInt("id")))continue;TL_stories.TL_storyItem story=storyItem(a,row,null);if(story!=null)p.stories.add(story);p.max_read_id=row.optInt("max_read_id");}
+            java.util.ArrayList<TLRPC.User> users=new java.util.ArrayList<>();JSONArray profiles=data.getJSONArray("users");for(int i=0;i<profiles.length();i++)users.add(user(a,profiles.getJSONObject(i),false));
+            if(byId){TL_stories.TL_stories_stories result=new TL_stories.TL_stories_stories();result.stories.addAll(p.stories);result.count=p.stories.size();result.users.addAll(users);return result;}
+            TL_stories.TL_stories_peerStories result=new TL_stories.TL_stories_peerStories();result.stories=p;result.users.addAll(users);return result;
+        }
+        if(req instanceof TL_stories.TL_stories_deleteStories){
+            TL_stories.TL_stories_deleteStories q=(TL_stories.TL_stories_deleteStories)req;if(!peer(a,q.peer).equals(self))throw new ApiError(403,"STORY_DELETE_FORBIDDEN");
+            Vector<Integer> result=new Vector<>();for(int id:q.id){http("DELETE","/v1/stories/"+id,null,token(a));result.objects.add(id);}return result;
+        }
+        if(req instanceof TL_stories.TL_stories_readStories){
+            TL_stories.TL_stories_readStories q=(TL_stories.TL_stories_readStories)req;
+            http("POST","/v1/stories/read",new JSONObject().put("owner",peer(a,q.peer)).put("max_id",q.max_id),token(a));
+            Vector<Integer> result=new Vector<>();result.objects.add(q.max_id);return result;
+        }
+        return null;
+    }
     private static TLObject dispatch(int a,TLObject req)throws Exception{
         // Authentication must not depend on cached room, gift or profile state.
         if(req instanceof TLRPC.TL_auth_sendCode || req instanceof TLRPC.TL_auth_resendCode){
@@ -886,6 +976,8 @@ public final class ToxicgramRpc {
             auth.user=user(a,profile,true);
             setForeground(a,false);store(a,t,profile.getString("number"));setForeground(a,true);ConnectionsManager.onToxicgramConnectionStateChanged(ConnectionsManager.ConnectionStateConnected,a);return auth;
         }
+        TLObject storyResponse=storyRpc(a,req);
+        if(storyResponse!=null)return storyResponse;
         TLObject mediaResponse=mediaRpc(a,req);
         if(mediaResponse!=null)return mediaResponse;
         TLObject profileResponse=profileRpc(a,req);
