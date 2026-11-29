@@ -560,5 +560,54 @@ class MoneyTests(unittest.TestCase):
             finally:
                 server.ADMIN_KEY=old
 
+class StoryRatingTests(unittest.TestCase):
+    def test_weekly_limit_premium_media_and_gift_rating(self):
+        import time
+        with tempfile.TemporaryDirectory() as temp:
+            server.DB=str(Path(temp)/"story.sqlite3")
+            server.PEPPER="test-only-key-not-for-deployment-0000000"
+            server.TOKEN=""
+            with TestClient(server.app) as client:
+                def register(tid):
+                    n,code=server.issue(tid)
+                    r=client.post("/v1/auth/verify",json={"number":n,"code":code})
+                    self.assertEqual(r.status_code,200)
+                    return n,{"Authorization":"Bearer "+r.json()["access_token"]}
+                a,ha=register(601);b,hb=register(602)
+                self.assertEqual(client.get("/v1/stories/quota",headers=ha).json()["remaining"],100)
+                now=int(time.time())
+                with server.db() as c:
+                    c.executemany("INSERT INTO story_publications VALUES (?,?,?)",[(-i-1,a,now) for i in range(99)])
+                one=client.post("/v1/stories",headers=ha,json={"text":"Last free story"})
+                self.assertEqual(one.status_code,200)
+                self.assertEqual(client.delete("/v1/stories/"+str(one.json()["id"]),headers=ha).status_code,200)
+                self.assertEqual(client.post("/v1/stories",headers=ha,json={"text":"Over quota"}).status_code,429)
+                with server.db() as c:
+                    c.execute("INSERT INTO premium_subscriptions VALUES (?,?,?,?,?,?,?)",(a,1,1499,now,1,now+86400,0))
+                self.assertIsNone(client.get("/v1/stories/quota",headers=ha).json()["limit"])
+                self.assertEqual(client.post("/v1/stories",headers=ha,json={"text":"Premium story"}).status_code,200)
+                raw=b"\xff\xd8\xff\xe0"+b"x"*64
+                params={"kind":"photo","audience":"public","period":172800,"request_id":"test-story-1"}
+                photo=client.post("/v1/stories/media",headers=ha,params=params,content=raw)
+                self.assertEqual(photo.status_code,200,photo.text)
+                mid=photo.json()["id"];asset=photo.json()["attachment"]["id"]
+                self.assertEqual(client.get("/v1/media/"+asset,headers=hb).status_code,200)
+                self.assertEqual(client.post("/v1/stories/media",headers=ha,params=params,content=raw).json()["id"],mid)
+                self.assertEqual(client.delete("/v1/stories/"+str(mid),headers=hb).status_code,404)
+                self.assertEqual(client.delete("/v1/stories/"+str(mid),headers=ha).status_code,200)
+                self.assertEqual(client.get("/v1/media/"+asset,headers=hb).status_code,404)
+                self.assertEqual(client.post("/v1/stories/media",headers=hb,params={**params,"request_id":"test-story-2"},content=raw).status_code,403)
+                gift=client.post("/v1/gifts",headers=ha,json={"recipient":b,"kind":"heart","request_id":"story-rating-gift-001"})
+                self.assertEqual(gift.status_code,200,gift.text)
+                self.assertEqual(client.get("/v1/me",headers=ha).json()["rating"]["points"],50)
+                received=client.get("/v1/users/"+b+"/gifts",headers=hb).json()["received"]
+                gid=received[0]["id"]
+                self.assertEqual(client.post("/v1/gifts/"+str(gid)+"/sell",headers=ha).status_code,404)
+                sale=client.post("/v1/gifts/"+str(gid)+"/sell",headers=hb)
+                self.assertEqual(sale.status_code,200,sale.text);self.assertEqual(sale.json()["proceeds"],25)
+                self.assertEqual(client.post("/v1/gifts/"+str(gid)+"/sell",headers=hb).json(),sale.json())
+                self.assertEqual(client.get("/v1/me",headers=ha).json()["rating"]["points"],0)
+                self.assertEqual(client.get("/v1/users/"+b+"/gifts",headers=hb).json()["received"],[])
+
 if __name__=="__main__":
     unittest.main()
