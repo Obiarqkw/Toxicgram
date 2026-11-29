@@ -152,6 +152,9 @@ def seed_community(c):
     c.execute("INSERT OR IGNORE INTO rooms VALUES (?,?,?,?)",(COMMUNITY_ROOM,owner,"Toxicgram | Общий чат","group"))
     c.execute("INSERT OR IGNORE INTO room_meta(room_id,about,mode,created) VALUES (?,?,?,?)",(COMMUNITY_ROOM,"Общий системный чат всех пользователей Toxicgram. Участие автоматическое; отправка сообщений добровольная.","channel",int(time.time())))
     c.execute("INSERT OR IGNORE INTO room_members(room_id,number) SELECT ?,number FROM registrations",(COMMUNITY_ROOM,))
+    # Empty rooms may be omitted by clients with a cached dialog list. Publish a single welcome message.
+    if not c.execute("SELECT 1 FROM room_messages WHERE room_id=? LIMIT 1",(COMMUNITY_ROOM,)).fetchone():
+        c.execute("INSERT INTO room_messages(room_id,sender,body,created) VALUES (?,?,?,?)",(COMMUNITY_ROOM,owner,"Добро пожаловать в общий чат Toxicgram! Здесь могут общаться все зарегистрированные пользователи. Уважайте других участников.",int(time.time())))
     c.commit()
 
 def phone_for(n, prefix=None):
