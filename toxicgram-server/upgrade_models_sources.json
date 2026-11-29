@@ -1,0 +1,169 @@
+{
+  "source": "ssamy2/TelegramGiftsAssests",
+  "commit": "1eb0666fff81b63f9002004084ff0ee3a9eed10f",
+  "gifts": {
+    "plush-pepe": [
+      {
+        "name": "barcelona",
+        "path": "models/plush_pepe/barcelona.tgs",
+        "sha": "b422c7e6129df879c15196554f636bb2bef7f8e0",
+        "size": 17388,
+        "weight": 20
+      },
+      {
+        "name": "eggplant",
+        "path": "models/plush_pepe/eggplant.tgs",
+        "sha": "aa4c8ec3d2aeecd340e60c0436131cfaabbad4a4",
+        "size": 16062,
+        "weight": 30
+      },
+      {
+        "name": "donatello",
+        "path": "models/plush_pepe/donatello.tgs",
+        "sha": "d8718f9d3896d2d26e496756d9e82567ecf8e7db",
+        "size": 17557,
+        "weight": 10
+      },
+      {
+        "name": "red_pepple",
+        "path": "models/plush_pepe/red_pepple.tgs",
+        "sha": "8183b8a75ed59ab90dca8ae3ebbe25c27cdde538",
+        "size": 15466,
+        "weight": 20
+      },
+      {
+        "name": "sketchy",
+        "path": "models/plush_pepe/sketchy.tgs",
+        "sha": "b30f88f3d1af968f817a4daa2027b495b84dd973",
+        "size": 7590,
+        "weight": 20
+      },
+      {
+        "name": "poison_dart",
+        "path": "models/plush_pepe/poison_dart.tgs",
+        "sha": "0c1732133d0425baf0508e3d2e963428cfb90bda",
+        "size": 16328,
+        "weight": 30
+      },
+      {
+        "name": "tropical",
+        "path": "models/plush_pepe/tropical.tgs",
+        "sha": "cd5f49344642309477be3b544d033a7749f87520",
+        "size": 16115,
+        "weight": 30
+      },
+      {
+        "name": "hue_jester",
+        "path": "models/plush_pepe/hue_jester.tgs",
+        "sha": "79d97cbe753a482cf7c7cae5c0d9d5a4150b903e",
+        "size": 10107,
+        "weight": 30
+      },
+      {
+        "name": "emo_boi",
+        "path": "models/plush_pepe/emo_boi.tgs",
+        "sha": "4c9d3b6036564b0bd47f07d5dbfd5f5fdf47f8c9",
+        "size": 16990,
+        "weight": 20
+      },
+      {
+        "name": "puppy_pug",
+        "path": "models/plush_pepe/puppy_pug.tgs",
+        "sha": "8ba12f48019ea4a577a37c57febc7e82151bfb70",
+        "size": 16254,
+        "weight": 10
+      },
+      {
+        "name": "pumpkin",
+        "path": "models/plush_pepe/pumpkin.tgs",
+        "sha": "8ecf219a9677f95e8c4c93aef59d4c781aa2ef8a",
+        "size": 16143,
+        "weight": 30
+      },
+      {
+        "name": "two_face",
+        "path": "models/plush_pepe/two_face.tgs",
+        "sha": "f6c98595717cde808a5a401878d3ad2fa85a21b8",
+        "size": 16315,
+        "weight": 20
+      },
+      {
+        "name": "pink_galaxy",
+        "path": "models/plush_pepe/pink_galaxy.tgs",
+        "sha": "ff046ad0f16534d3c89d926201f46d6c3e0fd584",
+        "size": 22078,
+        "weight": 20
+      },
+      {
+        "name": "gummy_frog",
+        "path": "models/plush_pepe/gummy_frog.tgs",
+        "sha": "254333d40a9eca341693375d5249fe60be215228",
+        "size": 14388,
+        "weight": 30
+      },
+      {
+        "name": "leonardo",
+        "path": "models/plush_pepe/leonardo.tgs",
+        "sha": "620e7d687c96606d7b7a6a280fa7afe7892bb3bb",
+        "size": 19480,
+        "weight": 10
+      },
+      {
+        "name": "raphael",
+        "path": "models/plush_pepe/raphael.tgs",
+        "sha": "2de710c984e99b9d82d7c7040c443a0d52cb2ed7",
+        "size": 18334,
+        "weight": 10
+      },
+      {
+        "name": "stripes",
+        "path": "models/plush_pepe/stripes.tgs",
+        "sha": "35c00ff07279474b9f21220b0d891b3f5e239ef1",
+        "size": 17441,
+        "weight": 20
+      },
+      {
+        "name": "x-ray",
+        "path": "models/plush_pepe/x-ray.tgs",
+        "sha": "3a3362ec674f6aee84e132a2c67edb21dd75d7b7",
+        "size": 8700,
+        "weight": 20
+      },
+      {
+        "name": "louis_vuittoad",
+        "path": "models/plush_pepe/louis_vuittoad.tgs",
+        "sha": "1a103ccd5a84776a5172a6c417cba09b5cfbfd5f",
+        "size": 19552,
+        "weight": 10
+      },
+      {
+        "name": "polka_dots",
+        "path": "models/plush_pepe/polka_dots.tgs",
+        "sha": "db636f984c87a52eed3cf7faf3ce1543b414d135",
+        "size": 22077,
+        "weight": 30
+      },
+      {
+        "name": "cold_heart",
+        "path": "models/plush_pepe/cold_heart.tgs",
+        "sha": "68d16fa89dd97d23e3396ad35302ef756e2a31b2",
+        "size": 15948,
+        "weight": 30
+      },
+      {
+        "name": "princess",
+        "path": "models/plush_pepe/princess.tgs",
+        "sha": "adf93d00caba24ff47e14602349196f1993090ff",
+        "size": 17107,
+        "weight": 20
+      },
+      {
+        "name": "aqua_plush",
+        "path": "models/plush_pepe/aqua_plush.tgs",
+        "sha": "348b0ef0614ab2f3b6fa7ffdf3abf96c79f2ec8c",
+        "size": 14502,
+        "weight": 30
+      }
+    ]
+  }
+}
