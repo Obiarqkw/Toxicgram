@@ -898,6 +898,15 @@ public final class ToxicgramRpc {
         chat.creator=self.equals(row.optString("owner"));chat.date=row.optInt("created",1);chat.participants_count=row.optInt("members",1);chat.version=1;
         if(channel){chat.access_hash=chat.id;chat.broadcast="channel".equals(row.optString("kind"));chat.megagroup=!chat.broadcast;chat.flags=8192|131072|(chat.broadcast?32:256)|(chat.creator?1:0);}
         else chat.flags=chat.creator?1:0;
+        // Modern Telegram group UI treats missing default rights as a denial.
+        // REST groups allow members to post; only owners manage the room.
+        if ("group".equals(row.optString("kind"))) {
+            chat.default_banned_rights=new TLRPC.TL_chatBannedRights();
+            chat.default_banned_rights.change_info=true;
+            chat.default_banned_rights.invite_users=true;
+            chat.default_banned_rights.pin_messages=true;
+            chat.flags|=262144;
+        }
         return chat;
     }
     private static TLRPC.Peer roomPeer(JSONObject row)throws Exception{
