@@ -38,6 +38,8 @@ def init():
         CREATE TABLE IF NOT EXISTS bot_manager_state (owner TEXT PRIMARY KEY, stage TEXT NOT NULL, name TEXT NOT NULL DEFAULT '');
         CREATE TABLE IF NOT EXISTS bots (number TEXT PRIMARY KEY, owner TEXT NOT NULL, token_hash TEXT NOT NULL UNIQUE, active INTEGER NOT NULL DEFAULT 1);
         CREATE TABLE IF NOT EXISTS registration_bot_payments (id TEXT PRIMARY KEY, telegram_id INTEGER NOT NULL, number TEXT NOT NULL, currency_kind TEXT NOT NULL, xtr INTEGER NOT NULL CHECK(xtr>0), toxic_stars INTEGER NOT NULL, gram_milli INTEGER NOT NULL, created INTEGER NOT NULL, checkout_at INTEGER NOT NULL DEFAULT 0, charge_id TEXT UNIQUE, paid_at INTEGER NOT NULL DEFAULT 0);
+        CREATE TABLE IF NOT EXISTS registration_bot_payment_review (charge_id TEXT PRIMARY KEY, telegram_id INTEGER NOT NULL, payload TEXT NOT NULL, reason TEXT NOT NULL, created INTEGER NOT NULL);
+        CREATE TABLE IF NOT EXISTS registration_bot_checkout (invoice_id TEXT PRIMARY KEY, query_id TEXT NOT NULL);
         CREATE INDEX IF NOT EXISTS registration_bot_payments_owner ON registration_bot_payments(telegram_id,created);
         CREATE TABLE IF NOT EXISTS registration_bot_orders (id TEXT PRIMARY KEY, telegram_id INTEGER NOT NULL, action TEXT NOT NULL, value INTEGER NOT NULL, rate INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL, result TEXT NOT NULL DEFAULT '');
         CREATE TABLE IF NOT EXISTS registration_bot_daily (number TEXT NOT NULL, day INTEGER NOT NULL, reward INTEGER NOT NULL, PRIMARY KEY(number,day));
@@ -382,6 +384,8 @@ def registration_topup_precheckout(tid,payment):
     with db() as c:
         c.execute("BEGIN IMMEDIATE")
         row=registration_topup_match(c,tid,payment)
+        prior=c.execute("SELECT query_id FROM registration_bot_checkout WHERE invoice_id=?",(row["id"],)).fetchone()
+        if prior and prior["query_id"]==payment.get("id") and not row["paid_at"]:return
         if row["paid_at"] or row["checkout_at"] or row["created"]+1800<int(time.time()):raise HTTPException(410,"Invoice expired or already used")
         account=registration_bot_account(c,tid)
         if not account or account["number"]!=row["number"]:raise HTTPException(403,"Account changed")
@@ -389,6 +393,7 @@ def registration_topup_precheckout(tid,payment):
         state=money_state(c,row["number"])
         if state["stars"]+row["toxic_stars"]>1000000000 or state["gram_milli"]+row["gram_milli"]>MONEY_MAX:raise HTTPException(409,"Wallet limit")
         c.execute("UPDATE registration_bot_payments SET checkout_at=? WHERE id=?",(int(time.time()),row["id"]))
+        c.execute("INSERT INTO registration_bot_checkout VALUES (?,?)",(row["id"],payment["id"]))
         c.commit()
 
 def registration_topup_success(tid,payment):
@@ -405,7 +410,8 @@ def registration_topup_success(tid,payment):
         c.execute("UPDATE registration_bot_payments SET charge_id=?,paid_at=? WHERE id=?",(charge,int(time.time()),row["id"]))
         state=money_state(c,row["number"])
         c.commit()
-        return f"✅ Оплата получена!\nНачислено: {row['toxic_stars']} Toxic Stars" if row["toxic_stars"] else f"✅ Оплата получена!\nНачислено: {row['gram_milli']//1000} Toxic Gram"
+        credited=f"{row['toxic_stars']} Toxic Stars" if row["toxic_stars"] else f"{row['gram_milli']//1000} Toxic Gram"
+        return f"✅ Оплата получена!\nНачислено: {credited}\nБаланс: {state['stars']} Toxic Stars · {state['gram_milli']/1000:g} Gram.\nЗаказ: {row['id']}"
 
 def registration_payment_support(tid):
     with db() as c:
@@ -503,7 +509,15 @@ def poll(stop):
                 if paid:
                     msg=u["message"];payer=msg.get("from",{}).get("id")
                     if not payer or msg.get("chat",{}).get("type")!="private" or msg["chat"].get("id")!=payer:raise RuntimeError("Unexpected payment sender")
-                    result=registration_topup_success(payer,paid)
+                    try:
+                        result=registration_topup_success(payer,paid)
+                    except HTTPException as e:
+                        # Preserve a paid but uncreditable update for operator review.
+                        # Never discard it or block the entire bot on a permanent mismatch.
+                        with db() as c:
+                            key=paid.get("telegram_payment_charge_id") or "update:"+str(u["update_id"])
+                            c.execute("INSERT OR IGNORE INTO registration_bot_payment_review VALUES (?,?,?,?,?)",(key,payer,json.dumps(paid),str(e.detail),int(time.time())))
+                        result="Платёж получен, но требуется проверка. Не оплачивайте повторно. Откройте /paysupport."
                     offset=u["update_id"]+1
                     if result:
                         try:registration_bot_send(payer,result,registration_bot_menu())
@@ -2544,3 +2558,12 @@ def admin_money_rate(body:AdminMoneyRate,request:Request):
         c.execute("INSERT INTO admin_audit(action,kind,created) VALUES (?,?,?)",("money.rate",str(body.stars_per_gram),int(time.time())))
         c.commit()
     return {"stars_per_gram":body.stars_per_gram}
+
+
+@app.get("/v1/admin/topups")
+def admin_topups(request:Request):
+    admin_auth(request)
+    with db() as c:
+        payments=c.execute("SELECT id,number,currency_kind,xtr,toxic_stars,gram_milli,created,paid_at FROM registration_bot_payments ORDER BY created DESC LIMIT 100").fetchall()
+        review=c.execute("SELECT json_extract(payload,'$.invoice_payload') AS invoice,reason,created FROM registration_bot_payment_review ORDER BY created DESC LIMIT 100").fetchall()
+        return {"payments":[dict(x) for x in payments],"review":[dict(x) for x in review]}
