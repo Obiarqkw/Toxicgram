@@ -779,7 +779,101 @@ async def lifespan(app):
     yield
     stop.set()
 
+# Toxic Shield: bounded, process-local admission control before database access.
+# Do not trust arbitrary forwarding headers here; use the ASGI peer supplied by
+# the correctly configured hosting proxy. Existing account limits remain active.
+class ToxicShield:
+    def __init__(self, app):
+        from collections import OrderedDict
+        self.app = app
+        self.clients = OrderedDict()
+        self.inflight = 0
+        self.uploads = 0
+        self.global_tokens = 600.0
+        self.global_updated = time.monotonic()
+        self.rejected = 0
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+        from starlette.responses import JSONResponse
+        import asyncio
+
+        async def reject(status, detail):
+            self.rejected += 1
+            headers = {"Retry-After": "2"} if status in (429, 503) else {}
+            await JSONResponse({"detail": detail}, status_code=status, headers=headers)(scope, receive, send)
+
+        path = scope.get("path", "")
+        method = scope.get("method", "")
+        if path == "/health" and method == "GET":
+            return await self.app(scope, receive, send)
+        is_bot = path.startswith("/bot/")
+        is_upload = method in ("POST", "PUT", "PATCH") and (
+            is_bot or path.endswith("/attachments") or path == "/v1/avatar"
+            or path == "/v1/stories/media" or path == "/v1/admin/art")
+        body_limit = (48 if is_bot else 24 if is_upload else 2) * 1024 * 1024
+        lengths = [v for k, v in scope.get("headers", ()) if k == b"content-length"]
+        if lengths:
+            if len(lengths) != 1 or not lengths[0].isdigit() or len(lengths[0]) > 12:
+                return await reject(400, "Invalid content length")
+            if int(lengths[0]) > body_limit:
+                return await reject(413, "Request too large")
+        if self.inflight >= 64 or (is_upload and self.uploads >= 8):
+            return await reject(503, "Server busy, try again")
+        now = time.monotonic()
+        self.global_tokens = min(600.0, self.global_tokens + (now-self.global_updated)*100)
+        self.global_updated = now
+        if self.global_tokens < 1:
+            return await reject(429, "Too many requests")
+        peer = scope.get("client")
+        key = peer[0] if peer else "unknown"
+        tokens, updated = self.clients.pop(key, (180.0, now))
+        tokens = min(180.0, tokens + (now-updated)*30)
+        if tokens < 1:
+            self.clients[key] = (tokens, now)
+            return await reject(429, "Too many requests")
+        self.clients[key] = (tokens-1, now)
+        while len(self.clients) > 4096:
+            self.clients.popitem(last=False)
+        self.global_tokens -= 1
+        self.inflight += 1
+        if is_upload:
+            self.uploads += 1
+        received = 0
+        started = False
+
+        async def limited_receive():
+            nonlocal received
+            try:
+                message = await asyncio.wait_for(receive(), timeout=20 if is_upload else 10)
+            except asyncio.TimeoutError:
+                raise HTTPException(408, "Request body timeout")
+            if message["type"] == "http.request":
+                received += len(message.get("body", b""))
+                if received > body_limit:
+                    raise HTTPException(413, "Request too large")
+            return message
+
+        async def tracked_send(message):
+            nonlocal started
+            if message["type"] == "http.response.start":
+                started = True
+            await send(message)
+
+        try:
+            await self.app(scope, limited_receive, tracked_send)
+        except HTTPException as exc:
+            if started:
+                raise
+            await reject(exc.status_code, str(exc.detail))
+        finally:
+            self.inflight -= 1
+            if is_upload:
+                self.uploads -= 1
+
 app=FastAPI(title="Toxicgram Auth",lifespan=lifespan)
+app.add_middleware(ToxicShield)
 class Login(BaseModel):
     number:str=Field(max_length=40)
     code:str=Field(max_length=16)
