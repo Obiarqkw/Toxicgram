@@ -41,6 +41,8 @@ def init():
         CREATE TABLE IF NOT EXISTS registration_bot_payment_review (charge_id TEXT PRIMARY KEY, telegram_id INTEGER NOT NULL, payload TEXT NOT NULL, reason TEXT NOT NULL, created INTEGER NOT NULL);
         CREATE TABLE IF NOT EXISTS registration_bot_checkout (invoice_id TEXT PRIMARY KEY, query_id TEXT NOT NULL);
         CREATE INDEX IF NOT EXISTS registration_bot_payments_owner ON registration_bot_payments(telegram_id,created);
+        CREATE TABLE IF NOT EXISTS launcher_config (id INTEGER PRIMARY KEY CHECK(id=1), default_icon TEXT NOT NULL CHECK(default_icon IN ('DEFAULT','VINTAGE','AQUA')));
+        INSERT OR IGNORE INTO launcher_config VALUES (1,'DEFAULT');
         CREATE TABLE IF NOT EXISTS registration_bot_orders (id TEXT PRIMARY KEY, telegram_id INTEGER NOT NULL, action TEXT NOT NULL, value INTEGER NOT NULL, rate INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL, result TEXT NOT NULL DEFAULT '');
         CREATE TABLE IF NOT EXISTS registration_bot_daily (number TEXT NOT NULL, day INTEGER NOT NULL, reward INTEGER NOT NULL, PRIMARY KEY(number,day));
         CREATE TABLE IF NOT EXISTS accounts (telegram_id INTEGER PRIMARY KEY, number TEXT UNIQUE NOT NULL, code_hash TEXT, expires INTEGER DEFAULT 0, issued INTEGER DEFAULT 0, attempts INTEGER DEFAULT 0);
@@ -910,8 +912,10 @@ def sync_messages(request:Request,after:int=0):
         p=public_profile(peer)
         st=next((x for x in statuses if x["number"]==peer),{})
         p.update(st);profiles.append(p)
-    with db() as c: freeze=freeze_status(c,n)
-    return {"messages":delivered,"users":profiles,"statuses":statuses,"cursor":cursor,"more":len(rows)>100,"server_time":now,"account_freeze":freeze}
+    with db() as c:
+        freeze=freeze_status(c,n)
+        launcher=c.execute("SELECT default_icon FROM launcher_config WHERE id=1").fetchone()[0]
+    return {"messages":delivered,"users":profiles,"statuses":statuses,"cursor":cursor,"more":len(rows)>100,"server_time":now,"account_freeze":freeze,"launcher_icon_default":launcher}
 
 @app.get("/v1/chats/{number}/messages")
 def history(number:str,request:Request,after:int=0,before:int=0):
@@ -2567,3 +2571,22 @@ def admin_topups(request:Request):
         payments=c.execute("SELECT id,number,currency_kind,xtr,toxic_stars,gram_milli,created,paid_at FROM registration_bot_payments ORDER BY created DESC LIMIT 100").fetchall()
         review=c.execute("SELECT json_extract(payload,'$.invoice_payload') AS invoice,reason,created FROM registration_bot_payment_review ORDER BY created DESC LIMIT 100").fetchall()
         return {"payments":[dict(x) for x in payments],"review":[dict(x) for x in review]}
+
+
+class AdminLauncherDefault(BaseModel):
+    icon:str=Field(pattern=r"^(DEFAULT|VINTAGE|AQUA)$")
+
+@app.get("/v1/admin/launcher")
+def admin_launcher_get(request:Request):
+    admin_auth(request)
+    with db() as c:return {"icon":c.execute("SELECT default_icon FROM launcher_config WHERE id=1").fetchone()[0]}
+
+@app.put("/v1/admin/launcher")
+def admin_launcher_set(body:AdminLauncherDefault,request:Request):
+    admin_auth(request)
+    with db() as c:
+        c.execute("BEGIN IMMEDIATE")
+        c.execute("UPDATE launcher_config SET default_icon=? WHERE id=1",(body.icon,))
+        c.execute("INSERT INTO admin_audit(action,kind,created) VALUES (?,?,?)",("launcher.default",body.icon,int(time.time())))
+        c.commit()
+    return {"icon":body.icon}
