@@ -784,5 +784,41 @@ class IdeasTests(unittest.TestCase):
             finally:
                 server.ADMIN_KEY=old
 
+class RegistrationModerationTests(unittest.TestCase):
+    def test_owner_only_bans_and_directory(self):
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as temp:
+            server.DB=str(Path(temp)/"moderation.sqlite3")
+            server.PEPPER="test-only-key-not-for-deployment-0000000"
+            server.TOKEN=""
+            with TestClient(server.app) as client:
+                with server.db() as c:
+                    token=server.ideas_create_link(c)
+                self.assertTrue(server.ideas_link(1201,token))
+                server.registration_bot_track(1202,{"first_name":"New","username":"new_user"})
+                n,code=server.issue(1203)
+                result=client.post("/v1/auth/verify",json={"number":n,"code":code})
+                self.assertEqual(result.status_code,200)
+                auth={"Authorization":"Bearer "+result.json()["access_token"]}
+                with patch.object(server,"registration_bot_send") as send:
+                    server.registration_bot_mod_action(1201,"mod:list:0")
+                    self.assertIn("new_user",str(send.call_args))
+                    self.assertIn("1203",str(send.call_args))
+                    with self.assertRaises(server.HTTPException):
+                        server.registration_bot_mod_action(1202,"mod:list:0")
+                for actor,target in [(1202,1203),(1201,1201),(1201,9999)]:
+                    with self.assertRaises(server.HTTPException):
+                        server.registration_bot_mod_change(actor,target,True)
+                self.assertTrue(server.registration_bot_mod_change(1201,1203,True))
+                self.assertFalse(server.registration_bot_mod_change(1201,1203,True))
+                with server.db() as c:
+                    self.assertTrue(server.registration_bot_banned(c,1203))
+                    self.assertEqual(c.execute("SELECT COUNT(*) FROM registration_bot_moderation").fetchone()[0],1)
+                self.assertEqual(client.get("/v1/me",headers=auth).status_code,200)
+                self.assertTrue(server.registration_bot_mod_change(1201,1203,False))
+                with server.db() as c:
+                    self.assertFalse(server.registration_bot_banned(c,1203))
+                    self.assertEqual(c.execute("SELECT COUNT(*) FROM registration_bot_moderation").fetchone()[0],2)
+
 if __name__=="__main__":
     unittest.main()
