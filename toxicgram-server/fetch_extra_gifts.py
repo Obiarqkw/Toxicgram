@@ -34,3 +34,26 @@ with ThreadPoolExecutor(max_workers=8) as pool:
 target = ROOT / "extra_gifts.json"
 target.write_text(json.dumps(manifest, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 print("Verified original TGS files:", len(manifest))
+
+# Collectible variants: the upstream repository contains some missing rarity metadata.
+# Preserve known weights, allocate the remaining probability among unlabelled models.
+models_spec=json.loads((ROOT/"upgrade_models_sources.json").read_text())
+assert models_spec["source"]==spec["source"] and models_spec["commit"]==spec["commit"]
+def import_model(item):
+    download_item=dict(item,kind=item["path"],emoji="",price=1)
+    _,result=download(download_item)
+    return {"name":item["name"].replace("_"," ").title(),"source_weight":item["weight"],"tgs":result["tgs"],"blob":item["sha"]}
+models={}
+with ThreadPoolExecutor(max_workers=8) as pool:
+    for kind,items in models_spec["gifts"].items():
+        models[kind]=list(pool.map(import_model,items))
+        known=sum(x["source_weight"] or 0 for x in models[kind])
+        missing=sum(x["source_weight"] is None for x in models[kind])
+        weights=[(x["source_weight"] or max(1,(1000-known)/max(1,missing))) for x in models[kind]]
+        total=sum(weights)
+        scaled=[w*1000/total for w in weights]
+        integer=[int(w) for w in scaled]
+        for i in sorted(range(len(integer)),key=lambda i:scaled[i]-integer[i],reverse=True)[:1000-sum(integer)]:integer[i]+=1
+        for x,w in zip(models[kind],integer):x["permille"]=w
+(ROOT/"upgrade_models.json").write_text(json.dumps(models,ensure_ascii=False,separators=(",",":")),encoding="utf-8")
+print("Verified collectible TGS variants:",{k:len(v) for k,v in models.items()})
