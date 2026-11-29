@@ -320,7 +320,14 @@ public final class ToxicgramRpc {
             conn.setConnectTimeout(15000);conn.setReadTimeout(30000);conn.setRequestMethod(method);conn.setInstanceFollowRedirects(false);
             conn.setRequestProperty("Authorization","Bearer "+token(a));conn.setRequestProperty("Content-Type","application/octet-stream");conn.setDoOutput(true);conn.setFixedLengthStreamingMode((int)file.length());
             try(InputStream in=new FileInputStream(file);OutputStream out=conn.getOutputStream()){byte[] b=new byte[32768];int n;while((n=in.read(b))!=-1)out.write(b,0,n);}
-            int status=conn.getResponseCode();if(status<200||status>=300)throw new ApiError(status,status==413?"FILE_TOO_BIG":status==507?"STORAGE_FULL":"TOXICGRAM_UPLOAD_FAILED");
+            int status=conn.getResponseCode();if(status<200||status>=300){
+                if(path.startsWith("/v1/stories/media")&&(status==429||status==403)){
+                    try(InputStream in=conn.getErrorStream()){
+                        if(in!=null){ByteArrayOutputStream out=new ByteArrayOutputStream();byte[] b=new byte[1024];int n;while((n=in.read(b))!=-1&&out.size()+n<=8192)out.write(b,0,n);String detail=new JSONObject(out.toString("UTF-8")).optString("detail");if(detail.matches("STORY_SEND_FLOOD_WEEKLY_[0-9]+"))throw new ApiError(400,detail);if("PREMIUM_REQUIRED".equals(detail))throw new ApiError(403,"PREMIUM_ACCOUNT_REQUIRED");}
+                    }catch(ApiError e){throw e;}catch(Exception ignored){}
+                }
+                throw new ApiError(status,status==413?"FILE_TOO_BIG":status==507?"STORAGE_FULL":"TOXICGRAM_UPLOAD_FAILED");
+            }
             try(InputStream in=conn.getInputStream();ByteArrayOutputStream out=new ByteArrayOutputStream()){byte[] b=new byte[4096];int n;while((n=in.read(b))!=-1){if(out.size()+n>65536)throw new IOException("Invalid response");out.write(b,0,n);}return new JSONObject(out.toString("UTF-8"));}
         }finally{conn.disconnect();}
     }
@@ -897,7 +904,7 @@ public final class ToxicgramRpc {
         if(req instanceof TL_stories.TL_stories_canSendStory){
             if(!peer(a,((TL_stories.TL_stories_canSendStory)req).peer).equals(self))throw new ApiError(400,"PEER_ID_INVALID");
             JSONObject q=http("GET","/v1/stories/quota",null,token(a));
-            if(!q.optBoolean("premium")&&q.optInt("remaining")==0)throw new ApiError(400,"STORY_SEND_FLOOD_WEEKLY_604800");
+            if(!q.optBoolean("premium")&&q.optInt("remaining")==0)throw new ApiError(400,"STORY_SEND_FLOOD_WEEKLY_"+q.optLong("retry_at"));
             return new TLRPC.TL_boolTrue();
         }
         if(req instanceof TL_stories.TL_stories_sendStory){
