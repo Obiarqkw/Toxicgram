@@ -717,5 +717,34 @@ class LauncherConfigTests(unittest.TestCase):
             finally:
                 server.ADMIN_KEY=old
 
+class ToxicPrivacyTests(unittest.TestCase):
+    def test_ghost_deletion_metadata_and_profile_effect(self):
+        with tempfile.TemporaryDirectory() as temp:
+            server.DB=str(Path(temp)/"privacy.sqlite3")
+            server.PEPPER="test-only-key-not-for-deployment-0000000"
+            server.TOKEN=""
+            with TestClient(server.app) as client:
+                def register(tid):
+                    n,code=server.issue(tid)
+                    response=client.post("/v1/auth/verify",json={"number":n,"code":code})
+                    self.assertEqual(response.status_code,200)
+                    return n,{"Authorization":"Bearer "+response.json()["access_token"]}
+                a,ha=register(1101);b,hb=register(1102);other,hc=register(1103)
+                mid=client.post("/v1/messages",headers=ha,json={"recipient":b,"text":"private test"}).json()["id"]
+                initial=client.get("/v1/sync",headers=hb).json()
+                self.assertEqual(initial["messages"][0]["id"],mid)
+                client.get("/v1/sync?ghost=true",headers=hb)
+                with server.db() as c:
+                    self.assertLessEqual(c.execute("SELECT last_seen FROM presence WHERE number=?",(b,)).fetchone()[0],int(server.time.time())-25)
+                self.assertEqual(client.delete(f"/v1/messages/{mid}?everyone=true",headers=ha).status_code,200)
+                deleted=client.get("/v1/sync",headers=hb).json()
+                self.assertEqual(deleted["deleted_messages"][0]["message_id"],mid)
+                self.assertNotIn("private test",str(deleted))
+                self.assertEqual(client.get("/v1/sync",headers=hc).json()["deleted_messages"],[])
+                self.assertEqual(client.get("/v1/sync?deleted_after="+str(deleted["deleted_cursor"]),headers=hb).json()["deleted_messages"],[])
+                self.assertEqual(client.put("/v1/profile/effect",headers=ha,json={"effect":"gold"}).status_code,200)
+                self.assertEqual(client.get("/v1/users/"+a,headers=hb).json()["profile_effect"],"gold")
+                self.assertEqual(client.put("/v1/profile/effect",headers=ha,json={"effect":"invalid"}).status_code,422)
+
 if __name__=="__main__":
     unittest.main()
