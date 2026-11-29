@@ -15,7 +15,7 @@ public class LauncherIconController {
             }
         }
 
-        setIcon(LauncherIcon.DEFAULT);
+        applyIcon(LauncherIcon.DEFAULT);
     }
 
     public static boolean isEnabled(LauncherIcon icon) {
@@ -25,21 +25,44 @@ public class LauncherIconController {
     }
 
     public static void setIcon(LauncherIcon icon) {
+        if (icon.premium && !org.telegram.messenger.UserConfig.hasPremiumOnAccounts()) return;
+        ApplicationLoader.applicationContext.getSharedPreferences("toxicgram_icon",0).edit().putBoolean("manual",true).apply();
+        applyIcon(icon);
+    }
+
+    public static void applyServerDefault(String key) {
+        if (ApplicationLoader.applicationContext == null) return;
+        if (ApplicationLoader.applicationContext.getSharedPreferences("toxicgram_icon",0).getBoolean("manual",false)) return;
+        LauncherIcon icon;
+        try { icon=LauncherIcon.valueOf(key); } catch (Exception e) { return; }
+        if (icon.premium || isEnabled(icon)) return;
+        applyIcon(icon);
+    }
+
+    public static void enforcePremium() {
+        if (org.telegram.messenger.UserConfig.hasPremiumOnAccounts()) return;
+        for (LauncherIcon icon : LauncherIcon.values()) {
+            if (icon.premium && isEnabled(icon)) { applyIcon(LauncherIcon.DEFAULT); return; }
+        }
+    }
+
+    private static void applyIcon(LauncherIcon icon) {
         Context ctx = ApplicationLoader.applicationContext;
         PackageManager pm = ctx.getPackageManager();
+        // Enable the replacement first, so the app never loses all launchers.
+        pm.setComponentEnabledSetting(icon.getComponentName(ctx), PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP);
         for (LauncherIcon i : LauncherIcon.values()) {
-            pm.setComponentEnabledSetting(i.getComponentName(ctx), i == icon ? PackageManager.COMPONENT_ENABLED_STATE_ENABLED :
-                    PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP);
+            if (i != icon) pm.setComponentEnabledSetting(i.getComponentName(ctx), PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP);
         }
     }
 
     public enum LauncherIcon {
-        DEFAULT("DefaultIcon", R.drawable.icon_background_sa, R.mipmap.icon_foreground_sa, R.string.AppIconDefault),
-        VINTAGE("VintageIcon", R.drawable.icon_6_background_sa, R.mipmap.icon_6_foreground_sa, R.string.AppIconVintage),
-        AQUA("AquaIcon", R.drawable.icon_4_background_sa, R.mipmap.icon_foreground_sa, R.string.AppIconAqua),
-        PREMIUM("PremiumIcon", R.drawable.icon_3_background_sa, R.mipmap.icon_3_foreground_sa, R.string.AppIconPremium, true),
-        TURBO("TurboIcon", R.drawable.icon_5_background_sa, R.mipmap.icon_5_foreground_sa, R.string.AppIconTurbo, true),
-        NOX("NoxIcon", R.mipmap.icon_2_background_sa, R.mipmap.icon_foreground_sa, R.string.AppIconNox, true);
+        DEFAULT("DefaultIcon", R.drawable.toxicgram_launcher_image, 0, R.string.AppIconDefault),
+        VINTAGE("VintageIcon", R.drawable.toxicgram_icon_vintage, 0, R.string.AppIconVintage),
+        AQUA("AquaIcon", R.drawable.toxicgram_icon_aqua, 0, R.string.AppIconAqua),
+        PREMIUM("PremiumIcon", R.drawable.toxicgram_icon_premium, 0, R.string.AppIconPremium, true),
+        TURBO("TurboIcon", R.drawable.toxicgram_icon_turbo, 0, R.string.AppIconTurbo, true),
+        NOX("NoxIcon", R.drawable.toxicgram_icon_nox, 0, R.string.AppIconNox, true);
 
         public final String key;
         public final int background;
