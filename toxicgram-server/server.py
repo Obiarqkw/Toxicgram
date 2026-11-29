@@ -356,6 +356,13 @@ def registration_bot_action(tid,action):
         registration_bot_send(tid,"✨ Toxicgram\n\nДобро пожаловать в центр аккаунта.\n\n🛍 Магазин — Stars, Gram и Toxic Premium\n🔐 Мои номера — доступ к регистрации\n👤 Профиль — баланс, подписка и история операций",registration_bot_menu());return
     if action=="code":registration_bot_code(tid);return
     if action=="ref":registration_bot_ref(tid);return
+    if action.startswith("prefix:"):
+        prefix=action.split(":",1)[1]
+        if prefix not in ("+7","+1","+388"):raise HTTPException(400,"Invalid prefix")
+        with db() as c:
+            account=registration_bot_account(c,tid)
+            if account and c.execute("SELECT 1 FROM account_freezes WHERE number=?",(account["number"],)).fetchone():raise HTTPException(403,"Unavailable")
+        registration_bot_code(tid,prefix);return
     if action=="about":
         registration_bot_send(tid,"Toxicgram — независимый мессенджер. Номера виртуальные, Stars и Gram — внутренние единицы без вывода реальных денег. Не передавайте коды входа.",back);return
     if action=="shop":
@@ -379,7 +386,7 @@ def registration_bot_action(tid,action):
     with db() as c:
         account=registration_bot_account(c,tid)
         if not account:
-            registration_bot_send(tid,"У вас пока нет номера Toxicgram.",[[b("Получить номер и код","code")]]+back);return
+            registration_bot_send(tid,(f"Ваш Telegram ID: {tid}\n" if action in ("id","link") else "")+"У вас пока нет номера Toxicgram.",[[b("Получить номер и код","code")]]+back);return
         n=account["number"]
         state=money_state(c,n);premium=premium_status(c,n)
         registered=bool(c.execute("SELECT 1 FROM registrations WHERE number=?",(n,)).fetchone())
@@ -387,10 +394,6 @@ def registration_bot_action(tid,action):
         operations=c.execute("SELECT kind,gram_delta,stars_delta FROM money_ledger WHERE number=? ORDER BY id DESC LIMIT 5",(n,)).fetchall()
     if action=="numbers":
         registration_bot_send(tid,f"🔐 Мои номера\n{phone_for(n)}\nВнутренний ID: {n}\n\nНомер виртуальный, не SIM-карта.",[[b("Получить код","code")],[b("+7","prefix:+7"),b("+1","prefix:+1"),b("+388","prefix:+388")]]+back);return
-    if action.startswith("prefix:"):
-        prefix=action.split(":",1)[1]
-        if prefix not in ("+7","+1","+388") or frozen:raise HTTPException(403,"Unavailable")
-        registration_bot_code(tid,prefix);return
     if action=="id":
         registration_bot_send(tid,f"Ваш Telegram ID: {tid}\nToxicgram ID: {n}",back);return
     if action=="link":
