@@ -250,6 +250,17 @@ public final class ToxicgramRpc {
         if(!value)org.telegram.ui.ToxicPluginRegistry.disableForOption(a,name);
         if(name.equals("deleted")&&!value)clearDeleted(a);
     }
+    public static String pythonPlugins(int a){return prefs(a).getString("extra_python_plugins","[]");}
+    public static void setPythonPlugins(int a,String value){prefs(a).edit().putString("extra_python_plugins",value).apply();}
+    public static void pythonCatalog(int account,MoneyCallback callback){
+        IO.execute(()->{
+            JSONObject result=null;String error=null;
+            try{result=http("GET","/v1/plugins/python",null,token(account));}
+            catch(Exception e){error="Каталог сервера недоступен";}
+            final JSONObject data=result;final String failure=error;
+            org.telegram.messenger.AndroidUtilities.runOnUIThread(()->callback.done(data,failure));
+        });
+    }
     public static String extraPlugins(int a){return prefs(a).getString("extra_plugins","[]");}
     public static void setExtraPlugins(int a,String value){prefs(a).edit().putString("extra_plugins",value).apply();}
     public static String profileEffect(int a,long user){return prefs(a).getString("effect_"+user,"none");}
