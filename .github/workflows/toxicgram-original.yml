@@ -27,6 +27,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+      - name: Test Toxicgram Python SDK
+        run: PYTHONPATH=TMessagesProj/src/main/python python3.11 -m unittest discover -s TMessagesProj/src/test/python -v
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
