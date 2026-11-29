@@ -651,5 +651,50 @@ class RegistrationBotCenterTests(unittest.TestCase):
                     server.registration_bot_daily(701)
                 self.assertEqual(len(server.registration_bot_menu()),5)
 
+class RegistrationTopupTests(unittest.TestCase):
+    def test_xtr_topups(self):
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as temp:
+            server.DB=str(Path(temp)/"topup.sqlite3")
+            server.PEPPER="test-only-key-not-for-deployment-0000000"
+            server.TOKEN=""
+            with TestClient(server.app) as client:
+                n,code=server.issue(801)
+                self.assertEqual(client.post("/v1/auth/verify",json={"number":n,"code":code}).status_code,200)
+                with patch.object(server,"api") as api:
+                    server.registration_topup_invoice(801,"stars",1)
+                    method,invoice=api.call_args.args
+                    self.assertEqual(method,"sendInvoice")
+                    self.assertEqual(invoice["currency"],"XTR")
+                    self.assertEqual(invoice["prices"][0]["amount"],1)
+                    payload=invoice["payload"]
+                p={"id":"pre1","invoice_payload":payload,"currency":"XTR","total_amount":1}
+                for tid,wrong in [(802,p),(801,{**p,"total_amount":2}),(801,{**p,"currency":"USD"})]:
+                    with self.assertRaises(server.HTTPException):
+                        server.registration_topup_precheckout(tid,wrong)
+                server.registration_topup_precheckout(801,p)
+                server.registration_topup_precheckout(801,p)
+                with server.db() as c:
+                    self.assertEqual(server.money_state(c,n)["stars"],1000)
+                paid={**p,"telegram_payment_charge_id":"test-charge-1"}
+                server.registration_topup_success(801,paid)
+                self.assertIsNone(server.registration_topup_success(801,paid))
+                with server.db() as c:
+                    self.assertEqual(server.money_state(c,n)["stars"],1500)
+                with patch.object(server,"api") as api:
+                    server.registration_topup_invoice(801,"gram",5)
+                    invoice=api.call_args.args[1]
+                p={"id":"pre2","invoice_payload":invoice["payload"],"currency":"XTR","total_amount":5}
+                server.registration_topup_precheckout(801,p)
+                paid={**p,"telegram_payment_charge_id":"test-charge-2"}
+                with server.db() as c:
+                    c.execute("INSERT INTO account_freezes VALUES (?,?,?)",(n,"test",int(server.time.time())))
+                server.registration_topup_success(801,paid)
+                with server.db() as c:
+                    self.assertEqual(server.money_state(c,n)["gram_milli"],25000)
+                    self.assertEqual(server.money_state(c,n)["stars"],1500)
+                with self.assertRaises(server.HTTPException):
+                    server.registration_topup_invoice(801,"stars",1)
+
 if __name__=="__main__":
     unittest.main()
