@@ -141,6 +141,18 @@ def init():
         seed_catalog(c)
         seed_bot_manager(c)
         seed_account_notice_sender(c)
+        seed_community(c)
+
+# Stable system room: membership is provisioned on startup and first login.
+COMMUNITY_ROOM="000000000000000000000888"
+
+def seed_community(c):
+    c.execute("BEGIN IMMEDIATE")
+    owner=c.execute("SELECT number FROM account_notice_sender WHERE id=1").fetchone()[0]
+    c.execute("INSERT OR IGNORE INTO rooms VALUES (?,?,?,?)",(COMMUNITY_ROOM,owner,"Toxicgram | Общий чат","group"))
+    c.execute("INSERT OR IGNORE INTO room_meta(room_id,about,mode,created) VALUES (?,?,?,?)",(COMMUNITY_ROOM,"Общий системный чат всех пользователей Toxicgram. Участие автоматическое; отправка сообщений добровольная.","channel",int(time.time())))
+    c.execute("INSERT OR IGNORE INTO room_members(room_id,number) SELECT ?,number FROM registrations",(COMMUNITY_ROOM,))
+    c.commit()
 
 def phone_for(n, prefix=None):
     with db() as c:
@@ -250,6 +262,7 @@ def consume(n,code):
         c.execute("DELETE FROM sessions WHERE expires<=?", (now,))
         c.execute("INSERT INTO sessions VALUES (?,?,?)", (digest(token),n,now+TTL))
         first=c.execute("INSERT OR IGNORE INTO registrations VALUES (?,?)",(n,now)).rowcount
+        c.execute("INSERT OR IGNORE INTO room_members(room_id,number) VALUES (?,?)",(COMMUNITY_ROOM,n))
         if first:
             ref=c.execute("SELECT inviter FROM referrals WHERE invitee=? AND rewarded_at=0",(n,)).fetchone()
             if ref:
@@ -1469,7 +1482,7 @@ def list_rooms(request:Request):
     _,n=session(request)
     with db() as c:
         rows=c.execute("SELECT r.*, meta.numeric_id,meta.mode,meta.about,meta.created, (SELECT COUNT(*) FROM room_members x WHERE x.room_id=r.id) AS members FROM rooms r JOIN room_meta meta ON meta.room_id=r.id JOIN room_members m ON r.id=m.room_id WHERE m.number=? ORDER BY r.title COLLATE NOCASE LIMIT 100",(n,)).fetchall()
-    return {"rooms":[dict(row) for row in rows]}
+    return {"rooms":[dict(row,system_community=row["id"]==COMMUNITY_ROOM,can_leave=row["id"]!=COMMUNITY_ROOM and row["owner"]!=n) for row in rows]}
 
 @app.get("/v1/rooms/sync")
 def sync_rooms(request:Request,after:int=0):
@@ -1487,7 +1500,7 @@ def sync_rooms(request:Request,after:int=0):
         cursor=batch[-1]["id"] if batch else after
     with db() as c:
         delivered=[room_media_item(c,x) for x in batch]
-    return {"messages":delivered,"rooms":[dict(x) for x in rooms],
+    return {"messages":delivered,"rooms":[dict(x,system_community=x["id"]==COMMUNITY_ROOM,can_leave=x["id"]!=COMMUNITY_ROOM and x["owner"]!=n) for x in rooms],
             "users":[public_profile(peer,own=peer==n) for peer in {x["sender"] for x in batch}],
             "cursor":cursor,"more":len(rows)>100}
 
@@ -1498,7 +1511,7 @@ def room_by_id(numeric:int,request:Request):
         row=c.execute("SELECT r.*,meta.numeric_id,meta.mode,meta.about,meta.created,(SELECT COUNT(*) FROM room_members x WHERE x.room_id=r.id) AS members FROM rooms r JOIN room_meta meta ON meta.room_id=r.id JOIN room_members m ON m.room_id=r.id WHERE meta.numeric_id=? AND m.number=?",(numeric,n)).fetchone()
         if not row:raise HTTPException(404,"Room not found")
         members=c.execute("SELECT number FROM room_members WHERE room_id=? LIMIT 100",(row["id"],)).fetchall()
-    return {"room":dict(row),"users":[public_profile(x["number"]) for x in members]}
+    return {"room":dict(row,system_community=row["id"]==COMMUNITY_ROOM,can_leave=row["id"]!=COMMUNITY_ROOM and row["owner"]!=n),"users":[public_profile(x["number"]) for x in members]}
 
 @app.post("/v1/rooms/{rid}/invite")
 def invite_room(rid:str,body:RoomInvite,request:Request):
@@ -1545,6 +1558,7 @@ def leave_room(rid:str,request:Request):
     with db() as c:
         c.execute("BEGIN IMMEDIATE")
         row=get_room(c,rid,n)
+        if rid==COMMUNITY_ROOM: raise HTTPException(403,"SYSTEM_COMMUNITY_MEMBERSHIP_REQUIRED")
         if row["owner"]==n: raise HTTPException(400,"Owner cannot leave")
         c.execute("DELETE FROM room_members WHERE room_id=? AND number=?",(rid,n))
         c.commit()
