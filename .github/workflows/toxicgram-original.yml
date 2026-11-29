@@ -34,6 +34,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Prepare isolated development identity
         run: |
+          python3 -m pip install Pillow==11.3.0
           python3 scripts/toxicgram-original-build.py
           rm -f TMessagesProj/config/release.keystore
           keytool -genkeypair -keystore TMessagesProj/config/release.keystore -storepass android -keypass android -alias androidkey -keyalg RSA -keysize 2048 -validity 3650 -dname "CN=Toxicgram Development"
