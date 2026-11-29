@@ -183,8 +183,19 @@ class MessagingTest(unittest.TestCase):
                     self.assertEqual(client.get("/v1/admin/catalog",headers=h).status_code,401)
                     data=client.get("/v1/admin/catalog",headers=admin).json()
                     memorial=next(g for g in data["catalog"] if g["kind"]=="bananchik")
-                    self.assertEqual((memorial["name"],memorial["price"],memorial["active"]),("Бананчик",15,1))
+                    self.assertEqual((memorial["name"],memorial["price"],memorial["active"]),("Бананчик",15,0))
                     self.assertEqual(client.get("/v1/gift-art/"+memorial["asset"]).status_code,200)
+                    self.assertEqual(client.post("/v1/gifts",headers=h,json={"recipient":n,"kind":"bananchik"}).status_code,400)
+                    extra_path=server.Path(server.__file__).with_name("extra_gifts.json")
+                    if extra_path.exists():
+                        import json as json_extra
+                        expanded=json_extra.loads(extra_path.read_text())
+                        self.assertEqual(len(expanded),80)
+                        catalog={g["kind"]:g for g in data["catalog"]}
+                        for kind,entry in expanded.items():
+                            self.assertEqual(catalog[kind]["price"],entry["catalog"]["price"])
+                            self.assertEqual(catalog[kind]["active"],1)
+                            self.assertEqual(client.get("/v1/gift-art/"+catalog[kind]["asset"]).status_code,200)
                     pepe=next(g for g in data["catalog"] if g["kind"]=="plush-pepe")
                     self.assertEqual((pepe["price"],pepe["supply"],pepe["rarity"],pepe["upgrade_enabled"],pepe["active"]),(500,1000,"legendary",1,1))
                     self.assertEqual(client.get("/v1/gift-art/"+pepe["asset"]).status_code,200)
