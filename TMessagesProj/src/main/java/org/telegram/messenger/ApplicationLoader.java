@@ -297,7 +297,7 @@ public class ApplicationLoader extends Application {
         super.onCreate();
 
         // The widget engine's isolated process has no files, network or accounts: none of the client starts there.
-        if (org.telegram.utils.twidget.WidgetEngineService.isEngineProcess()) {
+        if (org.telegram.utils.twidget.WidgetEngineService.isEngineProcess() || org.telegram.ui.ToxicPythonService.isEngineProcess()) {
             return;
         }
 
