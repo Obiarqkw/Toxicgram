@@ -1170,8 +1170,9 @@ def seed_catalog(c):
             c.execute("UPDATE catalog_gifts SET asset=? WHERE kind=?", (asset,"plush-pepe"))
             c.execute("INSERT INTO admin_audit(action,kind,created) VALUES (?,?,?)",("artwork.redesign.v3","plush-pepe",int(time.time())))
     # Import bundled upstream animations once; never overwrite later admin edits.
-    manifest=Path(__file__).with_name("original_gifts.json")
-    if manifest.exists():
+    manifests=[Path(__file__).with_name(name) for name in ("original_gifts.json","extra_gifts.json")]
+    for manifest in manifests:
+        if not manifest.exists(): continue
         c.execute("CREATE TABLE IF NOT EXISTS catalog_migrations (name TEXT PRIMARY KEY)")
         for kind, entry in json.loads(manifest.read_text()).items():
             migration="original-tgs-v1:"+kind
@@ -1223,6 +1224,8 @@ def seed_catalog(c):
         c.execute("UPDATE catalog_gifts SET asset=? WHERE kind='ai-hoshino'",(asset,))
         c.execute("INSERT INTO catalog_migrations VALUES (?)",("ai-hoshino-art-v3",))
         c.execute("INSERT INTO admin_audit(action,kind,created) VALUES (?,?,?)",("artwork.redesign.v3","ai-hoshino",int(time.time())))
+    # Keep existing gifts and historical receipts renderable; retire from sale.
+    c.execute("UPDATE catalog_gifts SET active=0 WHERE kind=\'bananchik\'")
     c.commit()
 
 def catalog_item(row):
@@ -1388,6 +1391,7 @@ def admin_stars(number:str,body:AdminStars,request:Request):
 def admin_grant_gift(number:str,body:AdminGift,request:Request):
     admin_auth(request)
     if not body.reason.strip(): raise HTTPException(400,"Specify reason")
+    if body.kind=="bananchik": raise HTTPException(410,"Gift retired")
     with db() as c:
         c.execute("BEGIN IMMEDIATE")
         require_peer(c,number)
