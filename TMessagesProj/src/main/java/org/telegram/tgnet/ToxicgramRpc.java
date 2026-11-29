@@ -241,10 +241,13 @@ public final class ToxicgramRpc {
     }
     private static final String KEY="toxicgram_original_session";
     private ToxicgramRpc(){}
-    public static boolean option(int a,String name){return prefs(a).getBoolean("extra_"+name,false);}
+    public static boolean option(int a,String name){return prefs(a).getBoolean("extra_"+name,false)||org.telegram.ui.ToxicPluginRegistry.provides(a,name);}
+    public static boolean pluginEngineEnabled(int a){return prefs(a).getBoolean("extra_plugin_engine",true);}
+    public static void setPluginEngineEnabled(int a,boolean enabled){prefs(a).edit().putBoolean("extra_plugin_engine",enabled).apply();org.telegram.ui.ToxicPluginRegistry.cleanup(a);}
     public static void setOption(int a,String name,boolean value){
         if(!name.equals("ghost")&&!name.equals("hide_chats")&&!name.equals("deleted"))return;
         prefs(a).edit().putBoolean("extra_"+name,value).apply();
+        if(!value)org.telegram.ui.ToxicPluginRegistry.disableForOption(a,name);
         if(name.equals("deleted")&&!value)clearDeleted(a);
     }
     public static String extraPlugins(int a){return prefs(a).getString("extra_plugins","[]");}
