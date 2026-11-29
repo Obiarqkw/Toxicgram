@@ -617,7 +617,7 @@ public final class ToxicgramRpc {
     }
     private static TL_stars.TL_starGift gift(JSONObject row)throws Exception{
         TL_stars.TL_starGift g=new TL_stars.TL_starGift();g.id=catalogId(row);g.stars=row.getLong("price");
-        g.convert_stars=0;g.can_upgrade=false; // Upgrade workflow is not yet supported by the original UI adapter.
+        g.convert_stars=0;g.upgrade_stars=row.optLong("upgrade_price");g.can_upgrade=g.upgrade_stars>0;
         int supply=row.optInt("supply");
         if(supply>0){g.limited=true;g.availability_total=supply;g.availability_remains=row.optInt("remaining");g.sold_out=g.availability_remains<=0;}
         String asset=row.optString("asset","");
@@ -641,7 +641,62 @@ public final class ToxicgramRpc {
         GiftOrder(int a,String r,String k,String m,boolean h,long p,long g){account=a;recipient=r;kind=k;message=m;anonymous=h;price=p;giftId=g;expires=System.currentTimeMillis()+600000;}
     }
     private static final java.util.Map<Long,GiftOrder> orders=new java.util.HashMap<>();
+    private static TL_stars.TL_starGiftAttributeRarity giftRarity(JSONObject attr){
+        TL_stars.TL_starGiftAttributeRarity rarity=new TL_stars.TL_starGiftAttributeRarity();rarity.permille=attr.optInt("permille");return rarity;
+    }
+    private static TLRPC.TL_document upgradeDocument(long id,JSONObject attr)throws Exception{
+        String asset=attr.getString("asset");downloadGiftArt(id,asset);
+        TLRPC.TL_document d=new TLRPC.TL_document();d.id=id;d.access_hash=id;d.file_reference=asset.getBytes(StandardCharsets.UTF_8);d.date=1;d.dc_id=1;d.mime_type="application/x-tgsticker";
+        String local=giftAnimationPath(id);d.size=local==null?0:new File(local).length();
+        TLRPC.TL_documentAttributeSticker sticker=new TLRPC.TL_documentAttributeSticker();sticker.alt="✦";sticker.stickerset=new TLRPC.TL_inputStickerSetEmpty();d.attributes.add(sticker);
+        TLRPC.TL_documentAttributeImageSize dims=new TLRPC.TL_documentAttributeImageSize();dims.w=512;dims.h=512;d.attributes.add(dims);
+        return d;
+    }
+    private static TL_stars.starGiftAttributeModel upgradeModel(long id,JSONObject attr)throws Exception{
+        TL_stars.starGiftAttributeModel m=new TL_stars.starGiftAttributeModel();m.name=attr.getString("name");m.rarity=giftRarity(attr);m.document=upgradeDocument(id,attr);return m;
+    }
+    private static TL_stars.starGiftAttributeBackdrop upgradeBackdrop(JSONObject attr)throws Exception{
+        TL_stars.starGiftAttributeBackdrop b=new TL_stars.starGiftAttributeBackdrop();b.name=attr.getString("name");b.rarity=giftRarity(attr);b.backdrop_id=attr.getInt("id");b.center_color=attr.getInt("center");b.edge_color=attr.getInt("edge");b.pattern_color=attr.getInt("pattern");b.text_color=attr.getInt("text");return b;
+    }
+    private static TL_stars.starGiftAttributePattern upgradePattern(JSONObject attr)throws Exception{
+        TL_stars.starGiftAttributePattern p=new TL_stars.starGiftAttributePattern();p.name=attr.getString("name");p.rarity=giftRarity(attr);p.document=upgradeDocument(GIFT_BASE+900000+attr.getInt("id"),attr);return p;
+    }
+    private static TL_stars.TL_starGiftUnique uniqueGift(JSONObject data,JSONObject item,String owner)throws Exception{
+        TL_stars.TL_starGiftUnique g=new TL_stars.TL_starGiftUnique();g.id=840000000000000000L+data.getLong("id");g.gift_id=catalogId(item);g.title=data.getString("title");g.slug=data.getString("slug");g.num=data.getInt("num");g.owner_id=peerObject(owner);g.flags=1;
+        g.availability_total=data.getInt("supply");g.availability_issued=Math.max(g.num,data.optInt("issued",g.num));g.attributes.add(upgradeModel(g.gift_id,data.getJSONObject("model")));g.attributes.add(upgradeBackdrop(data.getJSONObject("backdrop")));g.attributes.add(upgradePattern(data.getJSONObject("symbol")));return g;
+    }
+    private static int upgradeId(TL_stars.InputSavedStarGift gift)throws ApiError{
+        if(!(gift instanceof TL_stars.TL_inputSavedStarGiftUser))throw new ApiError(400,"STARGIFT_INVALID");
+        return ((TL_stars.TL_inputSavedStarGiftUser)gift).msg_id;
+    }
+    private static final class UpgradeOrder{
+        final int account,id;final long price,expires;
+        UpgradeOrder(int account,int id,long price){this.account=account;this.id=id;this.price=price;this.expires=System.currentTimeMillis()+300000;}
+    }
+    private static final java.util.Map<Long,UpgradeOrder> upgradeOrders=new java.util.concurrent.ConcurrentHashMap<>();
     private static TLObject gifts(int a,TLObject req)throws Exception{
+        if(req instanceof TL_stars.getStarGiftUpgradePreview){
+            long id=((TL_stars.getStarGiftUpgradePreview)req).gift_id;
+            JSONObject item=findGiftId(http("GET","/v1/gifts?dynamic=true",null,token(a)).getJSONArray("catalog"),id);
+            JSONObject spec=http("GET","/v1/gifts/upgrade-preview/"+android.net.Uri.encode(item.getString("kind")),null,token(a));
+            TL_stars.starGiftUpgradePreview preview=new TL_stars.starGiftUpgradePreview();
+            preview.sample_attributes.add(upgradeModel(id,spec.getJSONObject("model")));
+            JSONArray backs=spec.getJSONArray("backdrops"),symbols=spec.getJSONArray("symbols");
+            for(int i=0;i<backs.length();i++)preview.sample_attributes.add(upgradeBackdrop(backs.getJSONObject(i)));
+            for(int i=0;i<symbols.length();i++)preview.sample_attributes.add(upgradePattern(symbols.getJSONObject(i)));
+            TL_stars.StarGiftUpgradePrice price=new TL_stars.StarGiftUpgradePrice();price.date=(int)(System.currentTimeMillis()/1000L);price.upgrade_stars=spec.getLong("price");preview.prices.add(price);
+            return preview;
+        }
+        if(req instanceof TLRPC.TL_payments_getPaymentForm && ((TLRPC.TL_payments_getPaymentForm)req).invoice instanceof TLRPC.TL_inputInvoiceStarGiftUpgrade){
+            TLRPC.TL_inputInvoiceStarGiftUpgrade invoice=(TLRPC.TL_inputInvoiceStarGiftUpgrade)((TLRPC.TL_payments_getPaymentForm)req).invoice;
+            int id=upgradeId(invoice.stargift);long amount=http("GET","/v1/gifts/"+id+"/upgrade",null,token(a)).getLong("price");
+            if(amount<=0)throw new ApiError(400,"STARGIFT_ALREADY_UPGRADED");
+            upgradeOrders.entrySet().removeIf(e->e.getValue().expires<System.currentTimeMillis());if(upgradeOrders.size()>1000)throw new ApiError(429,"FLOOD_WAIT_60");
+            long formId=new java.security.SecureRandom().nextLong()&Long.MAX_VALUE;upgradeOrders.put(formId,new UpgradeOrder(a,id,amount));
+            TLRPC.TL_payments_paymentFormStarGift form=new TLRPC.TL_payments_paymentFormStarGift();form.form_id=formId;form.invoice=new TLRPC.TL_invoice();form.invoice.currency="XTR";
+            TLRPC.TL_labeledPrice price=new TLRPC.TL_labeledPrice();price.label="Toxicgram Upgrade";price.amount=amount;form.invoice.prices.add(price);return form;
+        }
+
         if(req instanceof TL_stars.getStarGifts){
             JSONArray catalog=http("GET","/v1/gifts?dynamic=true",null,token(a)).getJSONArray("catalog");
             TL_stars.TL_starGifts result=new TL_stars.TL_starGifts();result.hash=catalog.toString().hashCode();
@@ -680,6 +735,12 @@ public final class ToxicgramRpc {
         }
         if(req instanceof TL_stars.TL_payments_sendStarsForm){
             TL_stars.TL_payments_sendStarsForm send=(TL_stars.TL_payments_sendStarsForm)req;
+            if(send.invoice instanceof TLRPC.TL_inputInvoiceStarGiftUpgrade){
+                TLRPC.TL_inputInvoiceStarGiftUpgrade invoice=(TLRPC.TL_inputInvoiceStarGiftUpgrade)send.invoice;int id=upgradeId(invoice.stargift);UpgradeOrder order=upgradeOrders.get(send.form_id);
+                if(order==null||order.account!=a||order.id!=id||order.expires<System.currentTimeMillis())throw new ApiError(400,"FORM_EXPIRED");
+                try{http("POST","/v1/gifts/"+id+"/upgrade",new JSONObject().put("expected_price",order.price).put("keep_original_details",invoice.keep_original_details),token(a));}catch(ApiError e){if(e.code==409)throw new ApiError(400,"BALANCE_TOO_LOW");if(e.code==412)throw new ApiError(400,"FORM_EXPIRED");throw e;}
+                TLRPC.TL_payments_paymentResult result=new TLRPC.TL_payments_paymentResult();result.updates=updates();return result;
+            }
             if(!(send.invoice instanceof TLRPC.TL_inputInvoiceStarGift))throw new ApiError(501,"TOXICGRAM_METHOD_NOT_IMPLEMENTED");
             TLRPC.TL_inputInvoiceStarGift invoice=(TLRPC.TL_inputInvoiceStarGift)send.invoice;
             GiftOrder order=orders.get(send.form_id);
@@ -698,8 +759,9 @@ public final class ToxicgramRpc {
             for(int i=0;i<received.length();i++){
                 JSONObject row=received.getJSONObject(i);boolean visible=row.optInt("visible")!=0;
                 JSONObject item=findGift(catalog,row.getString("kind"));
-                if((query.exclude_unsaved&&!visible)||(query.exclude_saved&&visible)||(query.exclude_unlimited&&item.optInt("supply")==0)||query.exclude_unupgradable)continue;
-                TL_stars.TL_savedStarGift g=new TL_stars.TL_savedStarGift();try{g.gift=gift(item);}catch(Exception ignored){continue;}g.date=row.getInt("created");
+                JSONObject collectible=row.optJSONObject("collectible");boolean canUpgrade=collectible==null&&item.optLong("upgrade_price")>0;
+                if((query.exclude_unsaved&&!visible)||(query.exclude_saved&&visible)||(query.exclude_unlimited&&item.optInt("supply")==0)||(query.exclude_upgradable&&canUpgrade)||(query.exclude_unupgradable&&!canUpgrade)||(query.exclude_unique&&collectible!=null))continue;
+                TL_stars.TL_savedStarGift g=new TL_stars.TL_savedStarGift();try{g.gift=collectible==null?gift(item):uniqueGift(collectible,item,owner);}catch(Exception ignored){continue;}g.date=row.getInt("created");g.can_upgrade=canUpgrade;
                 g.msg_id=Math.toIntExact(row.getLong("id"));g.flags=8;g.convert_stars=row.optLong("convert_stars");if(g.convert_stars>0)g.flags|=16;g.unsaved=!visible;g.name_hidden=row.optInt("anonymous")!=0;
                 String sender=row.optString("sender");if(sender.matches("TG-[0-9]{4}-[0-9]{4}")){g.from_id=peerObject(sender);g.flags|=2;try{result.users.add(user(a,http("GET","/v1/users/"+sender,null,t),sender.equals(prefs(a).getString("number",""))));}catch(Exception ignored){}}
                 String message=row.optString("message");if(!message.isEmpty()){g.message=new TLRPC.TL_textWithEntities();g.message.text=message;g.flags|=4;}
