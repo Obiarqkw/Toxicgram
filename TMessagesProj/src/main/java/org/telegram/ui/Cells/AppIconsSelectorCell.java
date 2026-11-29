@@ -312,14 +312,14 @@ public class AppIconsSelectorCell extends RecyclerListView implements Notificati
         private Drawable foreground;
         private Path path = new Path();
         private int outerPadding = AndroidUtilities.dp(5);
-        private int backgroundOuterPadding = AndroidUtilities.dp(42);
+        private int backgroundOuterPadding = 0;
 
         public AdaptiveIconImageView(Context context) {
             super(context);
         }
 
         public void setForeground(int res) {
-            foreground = ContextCompat.getDrawable(getContext(), res);
+            foreground = res == 0 ? null : ContextCompat.getDrawable(getContext(), res);
             invalidate();
         }
 
@@ -345,7 +345,7 @@ public class AppIconsSelectorCell extends RecyclerListView implements Notificati
         public void draw(Canvas canvas) {
             canvas.save();
             canvas.clipPath(path);
-            canvas.scale(1f + backgroundOuterPadding / (float) getWidth(), 1f + backgroundOuterPadding / (float) getHeight(), getWidth() / 2f, getHeight() / 2f);
+            canvas.scale(1f, 1f, getWidth() / 2f, getHeight() / 2f);
             super.draw(canvas);
             canvas.restore();
 
