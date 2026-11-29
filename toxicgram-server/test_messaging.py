@@ -7,6 +7,35 @@ from fastapi.testclient import TestClient
 import server
 
 class MessagingTest(unittest.TestCase):
+    def test_system_community_membership(self):
+        with tempfile.TemporaryDirectory() as temp:
+            server.DB=str(Path(temp)/"test.sqlite3")
+            server.PEPPER="test-only-key-not-for-deployment-0000000"
+            server.TOKEN=""
+            with TestClient(server.app) as client:
+                def login(tid):
+                    n,code=server.issue(tid)
+                    res=client.post("/v1/auth/verify",json={"number":n,"code":code})
+                    self.assertEqual(res.status_code,200)
+                    return n,{"Authorization":"Bearer "+res.json()["access_token"]}
+                a,ha=login(801);b,hb=login(802)
+                rid=server.COMMUNITY_ROOM
+                room=next(x for x in client.get("/v1/rooms",headers=ha).json()["rooms"] if x["id"]==rid)
+                self.assertTrue(room["system_community"])
+                self.assertFalse(room["can_leave"])
+                self.assertEqual(room["members"],2)
+                self.assertEqual(client.post(f"/v1/rooms/{rid}/messages",headers=ha,json={"text":"hello community"}).status_code,200)
+                self.assertEqual(client.get(f"/v1/rooms/{rid}/messages",headers=hb).json()["messages"][-1]["text"],"hello community")
+                self.assertEqual(client.delete(f"/v1/rooms/{rid}/membership",headers=hb).status_code,403)
+                with server.db() as db:
+                    db.execute("DELETE FROM room_members WHERE room_id=? AND number=?",(rid,b))
+                server.init()
+                server.init()
+                room=next(x for x in client.get("/v1/rooms",headers=hb).json()["rooms"] if x["id"]==rid)
+                self.assertEqual(room["members"],2)
+                self.assertEqual(client.get("/v1/rooms/by-id/"+str(room["numeric_id"]),headers=hb).status_code,200)
+                self.assertEqual(client.get(f"/v1/rooms/{rid}/messages").status_code,401)
+
     def test_private_messages_and_settings(self):
         with tempfile.TemporaryDirectory() as temp:
             server.DB = str(Path(temp) / "test.sqlite3")
@@ -374,7 +403,7 @@ class MessagingTest(unittest.TestCase):
                 details=client.get("/v1/rooms/by-id/"+str(numeric),headers=hb).json()
                 self.assertEqual(len(details["users"]),2)
                 self.assertEqual(client.get("/v1/rooms/by-id/"+str(numeric),headers=hc).status_code,404)
-                self.assertEqual(client.get("/v1/rooms",headers=hb).json()["rooms"][0]["numeric_id"],numeric)
+                self.assertIn(numeric,{x["numeric_id"] for x in client.get("/v1/rooms",headers=hb).json()["rooms"]})
                 msg=client.post("/v1/rooms/"+room["id"]+"/messages",headers=hb,json={"text":"hello group"}).json()
                 self.assertGreater(msg["created"],0)
                 self.assertEqual(client.get("/v1/rooms/"+room["id"]+"/messages",headers=ha).json()["messages"][0]["text"],"hello group")
