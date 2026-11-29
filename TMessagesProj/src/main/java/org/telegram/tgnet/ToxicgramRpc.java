@@ -126,6 +126,14 @@ public final class ToxicgramRpc {
             JSONObject response=http("GET","/v1/sync?after="+cursor,null,t);
             if(!p.active||!t.equals(token(a)))return;
             showAccountFreeze(a,self,response.optJSONObject("account_freeze"));
+            String launcher=response.optString("launcher_icon_default","");
+            org.telegram.messenger.AndroidUtilities.runOnUIThread(()->{
+                if(UserConfig.selectedAccount!=a||!self.equals(prefs(a).getString("number","")))return;
+                try{
+                    org.telegram.ui.LauncherIconController.enforcePremium();
+                    org.telegram.ui.LauncherIconController.applyServerDefault(launcher);
+                }catch(Exception ignored){}
+            });
             JSONArray incoming=response.getJSONArray("messages"),profiles=response.getJSONArray("users"),statuses=response.getJSONArray("statuses");
             java.util.ArrayList<TLRPC.User> users=new java.util.ArrayList<>();
             java.util.ArrayList<TLRPC.Update> events=new java.util.ArrayList<>();
