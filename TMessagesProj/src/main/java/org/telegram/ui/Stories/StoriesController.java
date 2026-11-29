@@ -4524,12 +4524,13 @@ public class StoriesController {
             MessagesController.getInstance(currentAccount).storyExpiringLimitPremium :
             MessagesController.getInstance(currentAccount).storyExpiringLimitDefault;
 
-        if (getMyStoriesCount() >= countLimit) {
+        if (!org.telegram.tgnet.ToxicgramRpc.ENABLED && getMyStoriesCount() >= countLimit) {
             return new StoryLimit(StoryLimit.LIMIT_COUNT, 0, 0);
         }
 
         if (storyLimitFetched) {
-            return storyLimitCached;
+            if (!org.telegram.tgnet.ToxicgramRpc.ENABLED || storyLimitCached == null || storyLimitCached.active(currentAccount)) return storyLimitCached;
+            storyLimitFetched = false;
         }
 
         TL_stories.TL_stories_canSendStory tl_stories_canSendStory = new TL_stories.TL_stories_canSendStory();
