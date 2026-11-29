@@ -944,12 +944,12 @@ public final class ToxicgramRpc {
         }
         if(req instanceof TL_stories.TL_stories_deleteStories){
             TL_stories.TL_stories_deleteStories q=(TL_stories.TL_stories_deleteStories)req;if(!peer(a,q.peer).equals(self))throw new ApiError(403,"STORY_DELETE_FORBIDDEN");
-            Vector<Integer> result=new Vector<>();for(int id:q.id){http("DELETE","/v1/stories/"+id,null,token(a));result.objects.add(id);}return result;
+            Vector<Vector.Int> result=new Vector<>(Vector.Int::TLDeserialize);for(int id:q.id){http("DELETE","/v1/stories/"+id,null,token(a));result.objects.add(new Vector.Int(id));}return result;
         }
         if(req instanceof TL_stories.TL_stories_readStories){
             TL_stories.TL_stories_readStories q=(TL_stories.TL_stories_readStories)req;
             http("POST","/v1/stories/read",new JSONObject().put("owner",peer(a,q.peer)).put("max_id",q.max_id),token(a));
-            Vector<Integer> result=new Vector<>();result.objects.add(q.max_id);return result;
+            Vector<Vector.Int> result=new Vector<>(Vector.Int::TLDeserialize);result.objects.add(new Vector.Int(q.max_id));return result;
         }
         return null;
     }
