@@ -15,6 +15,7 @@ import org.telegram.messenger.R;
 import org.telegram.tgnet.ToxicgramRpc;
 import org.telegram.ui.ActionBar.*;
 import org.telegram.ui.Cells.TextCheckCell;
+import org.telegram.ui.Cells.TextSettingsCell;
 import org.telegram.ui.Components.EditTextBoldCursor;
 import org.telegram.ui.Stories.recorder.ButtonWithCounterView;
 import java.io.*;
@@ -55,7 +56,9 @@ public class ToxicPluginsActivity extends BaseFragment {
         installedTab.setOnClickListener(v->{catalog=false;render();});catalogTab.setOnClickListener(v->{catalog=true;render();});add(root,tabs,12);
         rows=column(c);add(root,rows,10);
         ButtonWithCounterView install=new ButtonWithCounterView(c,getResourceProvider()).setRound();install.setText("Установить из файла",false);install.setOnClickListener(v->pickFile());LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-1,dp(48));bp.topMargin=dp(16);root.addView(install,bp);
-        TextView info=label(c,"Файлы .plugin и .json в формате Toxicgram API. Python-плагины exteraGram пока не поддерживаются.",13,color(Theme.key_windowBackgroundWhiteGrayText2),false);info.setPadding(dp(12),dp(4),dp(12),0);add(root,info,8);
+        TextView info=label(c,"Файлы .plugin и .json в формате Toxicgram API. Для Python откройте отдельный раздел ниже. SDK exteraGram пока не поддерживается.",13,color(Theme.key_windowBackgroundWhiteGrayText2),false);info.setPadding(dp(12),dp(4),dp(12),0);add(root,info,8);
+        TextSettingsCell python=new TextSettingsCell(c);
+        python.setText("Python-плагины · экспериментально",false);python.setBackground(bg(color(Theme.key_windowBackgroundWhite),18));python.setOnClickListener(v->presentFragment(new ToxicPythonActivity()));add(root,python,12);
         render();return fragmentView;
     }
     @Override public void onResume(){super.onResume();if(engine!=null){engine.setChecked(ToxicgramRpc.pluginEngineEnabled(currentAccount));render();}}
