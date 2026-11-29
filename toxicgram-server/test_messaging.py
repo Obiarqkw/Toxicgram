@@ -7,6 +7,40 @@ from fastapi.testclient import TestClient
 import server
 
 class MessagingTest(unittest.TestCase):
+    def test_collectible_upgrade(self):
+        with tempfile.TemporaryDirectory() as temp:
+            server.DB=str(Path(temp)/"test.sqlite3")
+            server.PEPPER="test-only-key-not-for-deployment-0000000"
+            server.TOKEN=""
+            with TestClient(server.app) as client:
+                def login(tid):
+                    n,code=server.issue(tid)
+                    res=client.post("/v1/auth/verify",json={"number":n,"code":code})
+                    self.assertEqual(res.status_code,200)
+                    return n,{"Authorization":"Bearer "+res.json()["access_token"]}
+                n,h=login(851);other,ho=login(852)
+                self.assertEqual(client.post("/v1/gifts",headers=h,json={"recipient":n,"kind":"plush-pepe"}).status_code,200)
+                received=client.get("/v1/gifts",headers=h).json()
+                gid=received["received"][0]["id"]
+                path=f"/v1/gifts/{gid}/upgrade"
+                quote=client.get(path,headers=h).json()
+                self.assertEqual(quote["price"],250)
+                for symbol in quote["symbols"]:
+                    self.assertEqual(client.get("/v1/gift-art/"+symbol["asset"]).status_code,200)
+                self.assertEqual(client.post(path,headers=ho,json={"expected_price":250}).status_code,404)
+                self.assertEqual(client.post(path,headers=h,json={"expected_price":1}).status_code,412)
+                res=client.post(path,headers=h,json={"expected_price":250})
+                self.assertEqual(res.status_code,200,res.text)
+                data=res.json();self.assertEqual(data["balance"],250)
+                again=client.post(path,headers=h,json={"expected_price":250}).json()
+                self.assertEqual(data,again)
+                self.assertEqual(client.post(f"/v1/gifts/{gid}/sell",headers=h).status_code,400)
+                server.init()
+                after=client.get("/v1/users/"+n+"/gifts",headers=h).json()["received"][0]
+                self.assertEqual(after["collectible"],data["collectible"])
+                self.assertEqual(after["convert_stars"],0)
+                self.assertEqual(client.get("/v1/gifts",headers=h).json()["balance"],250)
+
     def test_system_community_membership(self):
         with tempfile.TemporaryDirectory() as temp:
             server.DB=str(Path(temp)/"test.sqlite3")
