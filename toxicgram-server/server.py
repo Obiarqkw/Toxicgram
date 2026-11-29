@@ -57,6 +57,9 @@ def init():
         CREATE INDEX IF NOT EXISTS msg_sender_recipient ON messages(sender,recipient,id);
         CREATE INDEX IF NOT EXISTS msg_recipient_sender ON messages(recipient,sender,id);
         CREATE TABLE IF NOT EXISTS chat_settings (owner TEXT NOT NULL, peer TEXT NOT NULL, pinned INTEGER NOT NULL DEFAULT 0, archived INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(owner,peer));
+        CREATE TABLE IF NOT EXISTS message_tombstones (id INTEGER PRIMARY KEY AUTOINCREMENT, message_id INTEGER NOT NULL, sender TEXT NOT NULL, recipient TEXT NOT NULL, deleted INTEGER NOT NULL);
+        CREATE INDEX IF NOT EXISTS message_tombstones_recipient ON message_tombstones(recipient,id);
+        CREATE TABLE IF NOT EXISTS profile_effects (number TEXT PRIMARY KEY, effect TEXT NOT NULL CHECK(effect IN ('none','aurora','gold','neon','ice')));
         CREATE TABLE IF NOT EXISTS hidden_messages (owner TEXT NOT NULL, message_id INTEGER NOT NULL, PRIMARY KEY(owner,message_id));
         CREATE TABLE IF NOT EXISTS read_state (owner TEXT NOT NULL, peer TEXT NOT NULL, last_id INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(owner,peer));
         CREATE TABLE IF NOT EXISTS message_edits (message_id INTEGER PRIMARY KEY, edited INTEGER NOT NULL);
@@ -150,7 +153,8 @@ def public_profile(n,own=False):
         verification=c.execute("SELECT title,description,symbol,color FROM user_verifications WHERE number=?",(n,)).fetchone()
         is_bot=bool(c.execute("SELECT 1 FROM bots WHERE number=?",(n,)).fetchone())
         rating=gift_rating(c,n)
-    return {"rating":rating,"is_bot":is_bot,"verification":dict(verification) if verification else None,"premium":premium,"first_name":names["first_name"] if names else (row["name"] if row else phone),"last_name":names["last_name"] if names else "","gift_count":gift_count,"avatar":avatar["media_id"] if avatar else "","number":n,"phone":phone,"name":row["name"] if row else phone,"username":(details["username"] or "") if details else "","bio":details["bio"] if details else ""}
+        effect=c.execute("SELECT effect FROM profile_effects WHERE number=?",(n,)).fetchone()
+    return {"profile_effect":effect["effect"] if effect else "none","rating":rating,"is_bot":is_bot,"verification":dict(verification) if verification else None,"premium":premium,"first_name":names["first_name"] if names else (row["name"] if row else phone),"last_name":names["last_name"] if names else "","gift_count":gift_count,"avatar":avatar["media_id"] if avatar else "","number":n,"phone":phone,"name":row["name"] if row else phone,"username":(details["username"] or "") if details else "","bio":details["bio"] if details else ""}
 
 def digest(s):
     return hmac.new(PEPPER.encode(), s.encode(), hashlib.sha256).hexdigest()
@@ -872,13 +876,16 @@ def visible_presence(c,viewer,peer):
     return {"last_seen":seen,"online_until":seen+25 if seen else 0}
 
 @app.get("/v1/sync")
-def sync_messages(request:Request,after:int=0):
+def sync_messages(request:Request,after:int=0,ghost:bool=False,deleted_after:int=0):
     _,n=session(request)
     if after<0:raise HTTPException(400,"Invalid cursor")
     now=int(time.time())
     with db() as c:
         c.execute("BEGIN IMMEDIATE")
-        c.execute("INSERT INTO presence VALUES (?,?) ON CONFLICT(number) DO UPDATE SET last_seen=excluded.last_seen",(n,now))
+        if ghost:
+            c.execute("UPDATE presence SET last_seen=MIN(last_seen,?) WHERE number=?",(now-26,n))
+        else:
+            c.execute("INSERT INTO presence VALUES (?,?) ON CONFLICT(number) DO UPDATE SET last_seen=excluded.last_seen",(n,now))
         rows=c.execute("""SELECT m.id,m.sender,m.recipient,m.body AS text,m.created,COALESCE(e.edited,0) AS edited
           FROM messages m LEFT JOIN message_edits e ON e.message_id=m.id
           WHERE m.recipient=? AND m.sender<>? AND m.id>?
@@ -915,7 +922,9 @@ def sync_messages(request:Request,after:int=0):
     with db() as c:
         freeze=freeze_status(c,n)
         launcher=c.execute("SELECT default_icon FROM launcher_config WHERE id=1").fetchone()[0]
-    return {"messages":delivered,"users":profiles,"statuses":statuses,"cursor":cursor,"more":len(rows)>100,"server_time":now,"account_freeze":freeze,"launcher_icon_default":launcher}
+        deleted=c.execute("SELECT id,message_id,sender FROM message_tombstones WHERE recipient=? AND id>? AND deleted>? ORDER BY id LIMIT 101",(n,max(0,deleted_after),now-2592000)).fetchall()
+    deletion_cursor=deleted[min(99,len(deleted)-1)]["id"] if deleted else max(0,deleted_after)
+    return {"deleted_messages":[dict(x) for x in deleted[:100]],"deleted_cursor":deletion_cursor,"messages":delivered,"users":profiles,"statuses":statuses,"cursor":cursor,"more":len(rows)>100 or len(deleted)>100,"server_time":now,"account_freeze":freeze,"launcher_icon_default":launcher}
 
 @app.get("/v1/chats/{number}/messages")
 def history(number:str,request:Request,after:int=0,before:int=0):
@@ -1005,6 +1014,7 @@ def delete_message(mid:int,request:Request,everyone:bool=False):
         row=own_message(c,n,mid)
         if everyone:
             if row["sender"]!=n: raise HTTPException(403,"Only sender can delete for everyone")
+            c.execute("INSERT INTO message_tombstones(message_id,sender,recipient,deleted) VALUES (?,?,?,?)",(mid,row["sender"],row["recipient"],int(time.time())))
             c.execute("DELETE FROM media WHERE id IN (SELECT media_id FROM message_media WHERE message_id=?)",(mid,))
             c.execute("DELETE FROM message_media WHERE message_id=?",(mid,))
             c.execute("DELETE FROM messages WHERE id=?",(mid,))
@@ -2187,6 +2197,7 @@ async def bot_api(method:str,request:Request):
                     if not old: return fail(404,"Message not found")
                     now=old["created"]
                     if method=="deleteMessage":
+                        c.execute("INSERT INTO message_tombstones(message_id,sender,recipient,deleted) VALUES (?,?,?,?)",(mid,old["sender"],old["recipient"],int(time.time())))
                         c.execute("DELETE FROM attachment_details WHERE media_id IN (SELECT media_id FROM message_media WHERE message_id=?)",(mid,))
                         c.execute("DELETE FROM media WHERE id IN (SELECT media_id FROM message_media WHERE message_id=?)",(mid,))
                         c.execute("DELETE FROM message_media WHERE message_id=?",(mid,))
@@ -2590,3 +2601,17 @@ def admin_launcher_set(body:AdminLauncherDefault,request:Request):
         c.execute("INSERT INTO admin_audit(action,kind,created) VALUES (?,?,?)",("launcher.default",body.icon,int(time.time())))
         c.commit()
     return {"icon":body.icon}
+
+
+class ProfileEffect(BaseModel):
+    effect:str=Field(pattern=r"^(none|aurora|gold|neon|ice)$")
+
+@app.put("/v1/profile/effect")
+def set_profile_effect(body:ProfileEffect,request:Request):
+    _,n=session(request)
+    with db() as c:
+        c.execute("BEGIN IMMEDIATE")
+        money_active(c,n)
+        c.execute("INSERT INTO profile_effects VALUES (?,?) ON CONFLICT(number) DO UPDATE SET effect=excluded.effect",(n,body.effect))
+        c.commit()
+    return {"effect":body.effect}
