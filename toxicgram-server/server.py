@@ -37,6 +37,8 @@ def init():
         CREATE TABLE IF NOT EXISTS bot_manager (id INTEGER PRIMARY KEY CHECK(id=1), number TEXT NOT NULL UNIQUE);
         CREATE TABLE IF NOT EXISTS bot_manager_state (owner TEXT PRIMARY KEY, stage TEXT NOT NULL, name TEXT NOT NULL DEFAULT '');
         CREATE TABLE IF NOT EXISTS bots (number TEXT PRIMARY KEY, owner TEXT NOT NULL, token_hash TEXT NOT NULL UNIQUE, active INTEGER NOT NULL DEFAULT 1);
+        CREATE TABLE IF NOT EXISTS registration_bot_payments (id TEXT PRIMARY KEY, telegram_id INTEGER NOT NULL, number TEXT NOT NULL, currency_kind TEXT NOT NULL, xtr INTEGER NOT NULL CHECK(xtr>0), toxic_stars INTEGER NOT NULL, gram_milli INTEGER NOT NULL, created INTEGER NOT NULL, checkout_at INTEGER NOT NULL DEFAULT 0, charge_id TEXT UNIQUE, paid_at INTEGER NOT NULL DEFAULT 0);
+        CREATE INDEX IF NOT EXISTS registration_bot_payments_owner ON registration_bot_payments(telegram_id,created);
         CREATE TABLE IF NOT EXISTS registration_bot_orders (id TEXT PRIMARY KEY, telegram_id INTEGER NOT NULL, action TEXT NOT NULL, value INTEGER NOT NULL, rate INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL, result TEXT NOT NULL DEFAULT '');
         CREATE TABLE IF NOT EXISTS registration_bot_daily (number TEXT NOT NULL, day INTEGER NOT NULL, reward INTEGER NOT NULL, PRIMARY KEY(number,day));
         CREATE TABLE IF NOT EXISTS accounts (telegram_id INTEGER PRIMARY KEY, number TEXT UNIQUE NOT NULL, code_hash TEXT, expires INTEGER DEFAULT 0, issued INTEGER DEFAULT 0, attempts INTEGER DEFAULT 0);
@@ -349,6 +351,68 @@ def registration_bot_daily(tid):
         c.commit()
         return f"🎉 Ваш бесплатный ежедневный бонус: {reward} Toxic Stars!\nБез ставок, оплаты и вывода денег."
 
+# Telegram XTR purchases are independent from the internal exchange rate.
+TOPUP_PACKS=(1,5,10,25,50,100)
+TOPUP_STARS_PER_XTR=500
+TOPUP_GRAM_MILLI_PER_XTR=5000
+
+def registration_topup_invoice(tid,kind,xtr):
+    if kind not in ("stars","gram") or type(xtr) is not int or xtr not in TOPUP_PACKS:raise HTTPException(400,"Invalid package")
+    with db() as c:
+        c.execute("BEGIN IMMEDIATE")
+        account=registration_bot_account(c,tid)
+        if not account:raise HTTPException(404,"Account not found")
+        n=account["number"];money_active(c,n)
+        stars=xtr*TOPUP_STARS_PER_XTR if kind=="stars" else 0
+        gram=xtr*TOPUP_GRAM_MILLI_PER_XTR if kind=="gram" else 0
+        invoice=secrets.token_hex(16)
+        c.execute("INSERT INTO registration_bot_payments(id,telegram_id,number,currency_kind,xtr,toxic_stars,gram_milli,created) VALUES (?,?,?,?,?,?,?,?)",(invoice,tid,n,kind,xtr,stars,gram,int(time.time())))
+        c.commit()
+    title=f"{stars} Toxic Stars" if stars else f"{gram//1000} Toxic Gram"
+    api("sendInvoice",{"chat_id":tid,"title":title,"description":f"Пополнение виртуального баланса Toxicgram ({n}). {xtr} Telegram Stars. Без вывода реальных денег.","payload":"topup:"+invoice,"provider_token":"","currency":"XTR","prices":[{"label":title,"amount":xtr}]})
+
+def registration_topup_match(c,tid,payment):
+    payload=payment.get("invoice_payload","")
+    if not isinstance(payload,str) or not re.fullmatch(r"topup:[a-f0-9]{32}",payload):raise HTTPException(400,"Invalid invoice")
+    row=c.execute("SELECT * FROM registration_bot_payments WHERE id=? AND telegram_id=?",(payload[6:],tid)).fetchone()
+    if not row or payment.get("currency")!="XTR" or type(payment.get("total_amount")) is not int or payment["total_amount"]!=row["xtr"]:raise HTTPException(400,"Invalid payment amount or owner")
+    return row
+
+def registration_topup_precheckout(tid,payment):
+    with db() as c:
+        c.execute("BEGIN IMMEDIATE")
+        row=registration_topup_match(c,tid,payment)
+        if row["paid_at"] or row["checkout_at"] or row["created"]+1800<int(time.time()):raise HTTPException(410,"Invoice expired or already used")
+        account=registration_bot_account(c,tid)
+        if not account or account["number"]!=row["number"]:raise HTTPException(403,"Account changed")
+        money_active(c,row["number"])
+        state=money_state(c,row["number"])
+        if state["stars"]+row["toxic_stars"]>1000000000 or state["gram_milli"]+row["gram_milli"]>MONEY_MAX:raise HTTPException(409,"Wallet limit")
+        c.execute("UPDATE registration_bot_payments SET checkout_at=? WHERE id=?",(int(time.time()),row["id"]))
+        c.commit()
+
+def registration_topup_success(tid,payment):
+    charge=payment.get("telegram_payment_charge_id")
+    if not isinstance(charge,str) or not 1<=len(charge)<=256:raise HTTPException(400,"Invalid charge")
+    with db() as c:
+        c.execute("BEGIN IMMEDIATE")
+        row=registration_topup_match(c,tid,payment)
+        if row["charge_id"]==charge and row["paid_at"]:return None
+        if row["paid_at"] or not row["checkout_at"]:raise HTTPException(409,"Payment needs review")
+        if c.execute("SELECT 1 FROM registration_bot_payments WHERE charge_id=?",(charge,)).fetchone():raise HTTPException(409,"Duplicate charge")
+        # A paid purchase must be honored even if frozen after checkout.
+        money_change(c,row["number"],row["gram_milli"],row["toxic_stars"],"telegram_xtr_topup")
+        c.execute("UPDATE registration_bot_payments SET charge_id=?,paid_at=? WHERE id=?",(charge,int(time.time()),row["id"]))
+        state=money_state(c,row["number"])
+        c.commit()
+        return f"✅ Оплата получена!\nНачислено: {row['toxic_stars']} Toxic Stars" if row["toxic_stars"] else f"✅ Оплата получена!\nНачислено: {row['gram_milli']//1000} Toxic Gram"
+
+def registration_payment_support(tid):
+    with db() as c:
+        rows=c.execute("SELECT id,xtr,toxic_stars,gram_milli,paid_at FROM registration_bot_payments WHERE telegram_id=? ORDER BY created DESC LIMIT 5",(tid,)).fetchall()
+    lines=[f"{r['id']} · {r['xtr']} XTR · "+("зачислено" if r["paid_at"] else "нет подтверждения") for r in rows]
+    registration_bot_send(tid,"Поддержка платежей Toxicgram\nПри проблеме передайте администратору номер заказа из списка ниже. Не отправляйте коды входа.\n\n"+("\n".join(lines) or "Заказов нет."),[[registration_bot_button("‹ Магазин","shop")]])
+
 def registration_bot_action(tid,action):
     b=registration_bot_button
     back=[[b("‹ Главное меню","menu")]]
@@ -366,7 +430,18 @@ def registration_bot_action(tid,action):
     if action=="about":
         registration_bot_send(tid,"Toxicgram — независимый мессенджер. Номера виртуальные, Stars и Gram — внутренние единицы без вывода реальных денег. Не передавайте коды входа.",back);return
     if action=="shop":
-        registration_bot_send(tid,"🛍 Магазин Toxicgram\n\nВсе операции используют внутренние Stars и Gram.",[[b("⭐ Stars","stars"),b("💎 Gram","gram")],[b("🌟 Toxic Premium","premium")],[b("NFT-имена","names"),b("Значки","badges")]]+back);return
+        registration_bot_send(tid,"🛍 Магазин Toxicgram\n\n1 Telegram Star = 500 Toxic Stars или 5 Toxic Gram.\nВнутренняя валюта без вывода реальных денег.",[[b("⭐ Купить Toxic Stars","topup:stars"),b("💎 Купить Toxic Gram","topup:gram")],[b("Обмен валют","exchange"),b("🌟 Toxic Premium","premium")],[b("NFT-имена","names"),b("Значки","badges")],[b("Поддержка платежей","paysupport")]]+back);return
+    if action=="paysupport":registration_payment_support(tid);return
+    if action=="exchange":
+        registration_bot_send(tid,"Обмен внутренних валют",[[b("Stars → Gram","gram"),b("Gram → Stars","stars")],[b("‹ Магазин","shop")]]);return
+    if action in ("topup:stars","topup:gram"):
+        kind=action.split(":")[1]
+        rows=[[b(f"{v*500:,} Toxic Stars · {v} ⭐ Telegram" if kind=="stars" else f"{v*5} Toxic Gram · {v} ⭐ Telegram",f"pay:{kind}:{v}")] for v in TOPUP_PACKS]
+        registration_bot_send(tid,"Выберите пакет. Оплата настоящими Telegram Stars. Начисление после подтверждения платежа.",rows+[[b("‹ Магазин","shop")]]);return
+    if action.startswith("pay:"):
+        parts=action.split(":")
+        if len(parts)!=3 or not parts[2].isdigit() or len(parts[2])>3:raise HTTPException(400,"Invalid package")
+        registration_topup_invoice(tid,parts[1],int(parts[2]));return
     if action in ("stars","gram"):
         direction="gram_to_stars" if action=="stars" else "stars_to_gram"
         with db() as c:rate=c.execute("SELECT rate FROM money_config WHERE id=1").fetchone()[0]
@@ -407,11 +482,33 @@ def registration_bot_action(tid,action):
 def poll(stop):
     offset=0
     try:
-        api("setMyCommands",{"commands":[{"command":"start","description":"Главное меню"},{"command":"code","description":"Получить код входа"},{"command":"number","description":"Мои номера"},{"command":"profile","description":"Мой профиль"},{"command":"shop","description":"Магазин"},{"command":"ref","description":"Пригласить друзей"}]})
+        api("setMyCommands",{"commands":[{"command":"start","description":"Главное меню"},{"command":"code","description":"Получить код входа"},{"command":"number","description":"Мои номера"},{"command":"profile","description":"Мой профиль"},{"command":"shop","description":"Магазин"},{"command":"ref","description":"Пригласить друзей"},{"command":"paysupport","description":"Поддержка платежей"}]})
     except Exception:pass
     while not stop.is_set():
         try:
-            for u in api("getUpdates",{"offset":offset,"timeout":25,"allowed_updates":["message","callback_query"]}):
+            for u in api("getUpdates",{"offset":offset,"timeout":25,"allowed_updates":["message","callback_query","pre_checkout_query"]}):
+                # Payment events are handled before the generic rate limiter. A
+                # failed DB transaction must not acknowledge a paid update.
+                pre=u.get("pre_checkout_query")
+                if pre:
+                    try:
+                        registration_topup_precheckout(pre["from"]["id"],pre)
+                    except HTTPException:
+                        api("answerPreCheckoutQuery",{"pre_checkout_query_id":pre["id"],"ok":False,"error_message":"Заказ недоступен. Создайте новый счёт в магазине."})
+                    else:
+                        api("answerPreCheckoutQuery",{"pre_checkout_query_id":pre["id"],"ok":True})
+                    offset=u["update_id"]+1
+                    continue
+                paid=u.get("message",{}).get("successful_payment")
+                if paid:
+                    msg=u["message"];payer=msg.get("from",{}).get("id")
+                    if not payer or msg.get("chat",{}).get("type")!="private" or msg["chat"].get("id")!=payer:raise RuntimeError("Unexpected payment sender")
+                    result=registration_topup_success(payer,paid)
+                    offset=u["update_id"]+1
+                    if result:
+                        try:registration_bot_send(payer,result,registration_bot_menu())
+                        except Exception:print("Topup receipt delivery failed.",flush=True)
+                    continue
                 offset=u["update_id"]+1
                 callback=u.get("callback_query")
                 m=callback.get("message",{}) if callback else u.get("message",{})
@@ -438,7 +535,7 @@ def poll(stop):
                     elif command=="/number" and len(cmd)==2 and cmd[1] in ("+7","+1","+388"):
                         registration_bot_action(tid,"prefix:"+cmd[1])
                     else:
-                        action={"/code":"code","/number":"numbers","/profile":"profile","/shop":"shop","/ref":"ref","/referral":"ref","/referrals":"ref","/invite":"ref","/id":"id","/link":"link","/daily":"daily"}.get(command,"menu")
+                        action={"/code":"code","/number":"numbers","/profile":"profile","/shop":"shop","/ref":"ref","/referral":"ref","/referrals":"ref","/invite":"ref","/id":"id","/link":"link","/daily":"daily","/paysupport":"paysupport"}.get(command,"menu")
                         registration_bot_action(tid,action)
                 except HTTPException as e:
                     message={403:"Операция недоступна: аккаунт ограничен.",404:"Сначала получите номер и войдите в Toxicgram.",409:"Недостаточно средств, либо Premium уже активен.",410:"Срок подтверждения истёк. Создайте новый заказ.",412:"Курс изменился. Создайте новый заказ."}.get(e.status_code,"Операция недоступна.")
