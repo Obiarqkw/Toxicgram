@@ -1872,6 +1872,7 @@ def catalog_item(row):
     d=dict(row)
     d["remaining"]=max(0,d["supply"]-d["issued"]) if d["supply"] else None
     d["gift_id"]=str(830000000000000000+d["id"]-1)
+    if d["kind"] in NON_UPGRADABLE_GIFTS:d["upgrade_enabled"]=0
     d["upgrade_price"]=max(1,(d["price"]+1)//2) if d["upgrade_enabled"] and d["supply"]>0 and d["asset"] and d["kind"] in UPGRADE_MODEL_KINDS and Path(__file__).with_name("upgrade_models.json").exists() else 0
     return d
 
@@ -2197,7 +2198,8 @@ async def upload_gift_art(request:Request):
 def gift_art(asset:str):
     if not re.fullmatch(r"[a-f0-9]{64}",asset): raise HTTPException(404)
     with db() as c:
-        row=c.execute("SELECT data FROM gift_art WHERE id=? AND EXISTS(SELECT 1 FROM catalog_gifts WHERE asset=?)",(asset,asset)).fetchone()
+        symbols={x["asset"] for x in upgrade_symbols()}
+        row=c.execute("SELECT data FROM gift_art WHERE id=? AND (EXISTS(SELECT 1 FROM catalog_gifts WHERE asset=?) OR EXISTS(SELECT 1 FROM upgrade_model_catalog WHERE asset=?) OR ?)",(asset,asset,asset,int(asset in symbols))).fetchone()
     if not row: raise HTTPException(404)
     return Response(row["data"],media_type="application/x-tgsticker",headers={"Cache-Control":"public,max-age=31536000,immutable","X-Content-Type-Options":"nosniff"})
 
@@ -2331,9 +2333,11 @@ def symbol_art(item):
     raw=gzip.compress(json.dumps(data,separators=(",",":")).encode(),mtime=0)
     return hashlib.sha256(raw).hexdigest(),raw
 
+NON_UPGRADABLE_GIFTS={"tecno-charger","ai-hoshino"}
 UPGRADE_MODEL_KINDS={"plush-pepe","durovs-cap","heart-locket","precious-peach"}
 
 def seed_upgrade_art(c):
+    c.execute("UPDATE catalog_gifts SET upgrade_enabled=0 WHERE kind IN ('tecno-charger','ai-hoshino')")
     manifest=Path(__file__).with_name("upgrade_models.json")
     if manifest.exists():
         data=json.loads(manifest.read_text())
@@ -2374,7 +2378,7 @@ def upgrade_spec(c,row):
 
 def upgrade_definition(c,kind):
     row=c.execute("SELECT * FROM catalog_gifts WHERE kind=?",(kind,)).fetchone()
-    if not row or not row["upgrade_enabled"] or row["supply"]<=0 or not row["asset"]:
+    if kind in NON_UPGRADABLE_GIFTS or not row or not row["upgrade_enabled"] or row["supply"]<=0 or not row["asset"]:
         raise HTTPException(400,"GIFT_UPGRADE_UNAVAILABLE")
     return row
 
