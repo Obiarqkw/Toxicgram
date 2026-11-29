@@ -3262,6 +3262,17 @@ public class ImageLoader {
                     }
                     img.addImageReceiver(imageReceiver, key, filter, type, guid);
 
+                    // Toxicgram gift documents are REST TGS assets, not Telegram CDN documents.
+                    if (org.telegram.tgnet.ToxicgramRpc.ENABLED && imageLocation.document != null) {
+                        String giftPath = org.telegram.tgnet.ToxicgramRpc.giftAnimationPath(imageLocation.document.id);
+                        if (giftPath != null) {
+                            File giftFile = new File(giftPath);
+                            if (giftFile.isFile() && giftFile.length() > 0) {
+                                cacheFile = giftFile;
+                                cacheFileExists = true;
+                            }
+                        }
+                    }
                     if (onlyCache || cacheFileExists || cacheFile.exists()) {
                         img.finalFilePath = cacheFile;
                         img.imageLocation = imageLocation;
