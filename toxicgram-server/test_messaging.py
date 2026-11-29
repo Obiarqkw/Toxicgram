@@ -820,5 +820,25 @@ class RegistrationModerationTests(unittest.TestCase):
                     self.assertFalse(server.registration_bot_banned(c,1203))
                     self.assertEqual(c.execute("SELECT COUNT(*) FROM registration_bot_moderation").fetchone()[0],2)
 
+class PythonCatalogTests(unittest.TestCase):
+    def test_catalog(self):
+        import hashlib
+        with tempfile.TemporaryDirectory() as temp:
+            server.DB=str(Path(temp)/"python-catalog.sqlite3")
+            server.PEPPER="test-only-key-not-for-deployment-0000000"
+            server.TOKEN=""
+            with TestClient(server.app) as client:
+                self.assertEqual(client.get("/v1/plugins/python").status_code,401)
+                n,code=server.issue(1901)
+                response=client.post("/v1/auth/verify",json={"number":n,"code":code})
+                self.assertEqual(response.status_code,200)
+                h={"Authorization":"Bearer "+response.json()["access_token"]}
+                data=client.get("/v1/plugins/python",headers=h).json()
+                self.assertEqual(data["sdk"],1)
+                self.assertTrue(data["plugins"])
+                for p in data["plugins"]:
+                    self.assertEqual(hashlib.sha256(p["source"].encode("utf-8")).hexdigest(),p["sha256"])
+                    compile(p["source"],"<catalog>","exec")
+
 if __name__=="__main__":
     unittest.main()
