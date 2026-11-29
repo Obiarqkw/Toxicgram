@@ -828,7 +828,7 @@ class ToxicShield:
         is_upload = method in ("POST","PUT","PATCH") and (
             is_bot or path.endswith("/attachments") or path == "/v1/avatar"
             or path == "/v1/stories/media" or path == "/v1/admin/art")
-        body_limit = (48 if is_bot else 24 if is_upload else 2)*1024*1024
+        body_limit = MAX_MEDIA*2 if is_bot else MAX_MEDIA if is_upload else 2*1024*1024
         if path == "/v1/avatar": body_limit=512*1024
         if path == "/v1/admin/art": body_limit=256*1024
         lengths = [v for k,v in headers if k==b"content-length"]
@@ -840,7 +840,7 @@ class ToxicShield:
         if lengths and any(k==b"transfer-encoding" for k,v in headers):
             return await reject(400,"Ambiguous request framing")
         # Preserve capacity for ordinary traffic while limiting expensive uploads.
-        if self.inflight>=64 or (is_upload and self.uploads>=4):
+        if self.inflight>=64 or (is_upload and self.uploads>=2):
             return await reject(503,"Server busy, try again")
         now=time.monotonic()
         self.global_tokens=min(600.0,self.global_tokens+(now-self.global_updated)*100)
@@ -1536,10 +1536,10 @@ def leave_room(rid:str,request:Request):
         c.commit()
     return {"ok":True}
 
-MAX_MEDIA=24*1024*1024
+MAX_MEDIA=50*1024*1024
 MAX_AVATAR=512*1024
-USER_STORAGE=64*1024*1024
-TOTAL_STORAGE=250*1024*1024
+USER_STORAGE=500*1024*1024
+TOTAL_STORAGE=5*1024*1024*1024
 
 async def read_limited(request,limit):
     chunks=bytearray()
@@ -1565,6 +1565,12 @@ def store_media(c,n,name,mime,raw):
     total=c.execute("SELECT COALESCE(SUM(size),0) FROM media").fetchone()[0]
     if own+len(raw)>USER_STORAGE or total+len(raw)>TOTAL_STORAGE:
         raise HTTPException(507,"Storage quota exceeded")
+    # Reserve room for SQLite WAL, account data and message writes.
+    import shutil
+    disk=shutil.disk_usage(Path(DB).parent)
+    reserve=max(128*1024*1024, disk.total//10)
+    if disk.free < reserve+3*len(raw):
+        raise HTTPException(507,"Insufficient disk space")
     mid=secrets.token_hex(16)
     c.execute("INSERT INTO media VALUES (?,?,?,?,?,?)",(mid,n,name,mime,raw,len(raw)))
     return mid
