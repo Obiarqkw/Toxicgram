@@ -1862,6 +1862,59 @@ def admin_security(request:Request):
     admin_auth(request)
     return {"workers":[s.snapshot() for s in shield_instances],"storage":"process-local"}
 
+
+# Separate read-only operations dashboard; credentials stay in browser memory.
+MONITOR_HTML="<!doctype html><html lang=\"ru\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>Toxicgram Monitor</title><link rel=\"stylesheet\" href=\"/monitor/style.css\"><body><main><header><div><small>TOXICGRAM INFRASTRUCTURE</small><h1>Server Monitor</h1></div><span id=\"status\">Нет подключения</span></header><form id=\"login\"><label for=\"key\">Ключ администратора</label><input id=\"key\" type=\"password\" autocomplete=\"off\" required><button>Подключить</button></form><section id=\"dashboard\" hidden><div class=\"toolbar\"><span id=\"updated\"></span><button id=\"refresh\">Обновить</button><button id=\"logout\">Выйти</button></div><div id=\"metrics\" class=\"grid\"></div><article><h2>Нагрузка API</h2><canvas id=\"graph\" width=\"720\" height=\"180\" aria-label=\"График запросов\"></canvas><p>Запросов в секунду · последние 60 измерений</p></article><article><h2>Toxic Shield</h2><div id=\"shield\"></div></article><p class=\"note\">Данные процесса сбрасываются при перезапуске. Отсутствие ответа не доказывает DDoS. Настройки сервера не изменяются.</p></section><p id=\"error\" role=\"alert\"></p></main><script src=\"/monitor/app.js\" defer></script></body></html>"
+MONITOR_CSS="*{box-sizing:border-box}body{margin:0;background:#10151e;color:#e9eff8;font:15px system-ui,sans-serif}main{max-width:1000px;margin:auto;padding:24px}header,.toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}small,.note,article p,#updated{color:#9caec4}h1{margin:6px 0 24px;font-size:32px}h2{font-size:18px}#status{background:#243247;padding:9px 14px;border-radius:20px}form{display:grid;gap:12px;max-width:420px;padding:24px;background:#192333;border-radius:16px}input,button{font:inherit;padding:12px;border:1px solid #435674;border-radius:9px;background:#202e42;color:#fff}button{cursor:pointer;background:#285ba2}button:disabled{opacity:.5}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:12px;margin:18px 0}article,.metric{background:#192333;border:1px solid #293b52;border-radius:14px;padding:16px;margin:12px 0}.metric{margin:0}.metric span{color:#a9bbd0;display:block}.metric strong{font-size:24px;display:block;margin-top:8px}canvas{width:100%;height:auto}#error{color:#ffacac}[hidden]{display:none!important}"
+MONITOR_JS="\"use strict\";\nconst $=id=>document.getElementById(id);let key=\"\",timer=null,busy=false,epoch=0,last=null,history=[];\nfunction text(id,value){$(id).textContent=value;}\nfunction metric(label,value){const d=document.createElement(\"div\");d.className=\"metric\";const s=document.createElement(\"span\"),v=document.createElement(\"strong\");s.textContent=label;v.textContent=value;d.append(s,v);$(\"metrics\").append(d);}\nfunction graph(){const c=$(\"graph\"),g=c.getContext(\"2d\"),w=c.width,h=c.height;g.clearRect(0,0,w,h);g.strokeStyle=\"#354960\";for(let i=0;i<5;i++){g.beginPath();g.moveTo(0,10+i*(h-20)/4);g.lineTo(w,10+i*(h-20)/4);g.stroke();}const max=Math.max(1,...history);g.strokeStyle=\"#65a9ff\";g.lineWidth=3;g.beginPath();history.forEach((v,i)=>{const x=i*w/59,y=h-10-v/max*(h-20);i?g.lineTo(x,y):g.moveTo(x,y);});g.stroke();g.fillStyle=\"#b9cce2\";g.font=\"13px system-ui\";g.fillText(max.toFixed(1)+\" req/s\",8,16);}\nasync function refresh(){if(!key||busy)return;busy=true;const generation=epoch;const abort=new AbortController();const timeout=setTimeout(()=>abort.abort(),8000);try{const started=performance.now();const r=await fetch(\"/v1/admin/monitor\",{headers:{Authorization:\"Bearer \"+key},cache:\"no-store\",signal:abort.signal});if(generation!==epoch)return;if(r.status===401){logout();throw Error(\"Неверный ключ администратора\");}if(!r.ok)throw Error(\"HTTP \"+r.status);const d=await r.json();if(generation!==epoch)return;const ms=Math.round(performance.now()-started),now=performance.now();const s=d.shield;const rate=last&&s.accepted>=last.count&&s.uptime_seconds>=last.uptime?(s.accepted-last.count)/Math.max(.1,(now-last.time)/1000):0;last={count:s.accepted,time:now,uptime:s.uptime_seconds};history.push(rate);if(history.length>60)history.shift();$(\"metrics\").replaceChildren();metric(\"API\",\"Доступен\");metric(\"Задержка\",ms+\" мс\");metric(\"CPU процесса\",d.cpu_percent==null?\"—\":d.cpu_percent+\"%\");metric(\"RAM процесса\",d.rss_mb==null?\"—\":d.rss_mb+\" МБ\");metric(\"Свободно на диске\",d.disk_free_mb+\" МБ\");metric(\"База данных\",d.db_ok?\"Доступна\":\"Ошибка\");metric(\"Запросы / сек\",rate.toFixed(1));metric(\"Активные запросы\",s.inflight);metric(\"Загрузки\",s.uploads);metric(\"Аптайм\",Math.floor(s.uptime_seconds/60)+\" мин\");metric(\"Запросы приняты\",s.accepted);metric(\"Отклонения\",Object.values(s.rejected).reduce((a,b)=>a+b,0));text(\"shield\",\"Версия \"+s.version+\" · \"+(s.pressure?\"Повышенная нагрузка\":\"Обычный режим\")+\" · HTTP: \"+(Object.entries(s.rejected).map(([k,v])=>k+\": \"+v).join(\", \")||\"нет отклонений\")+\" · Бот: \"+(d.bot_configured?\"настроен\":\"не настроен\"));graph();text(\"status\",\"ONLINE\");text(\"updated\",\"Обновлено \"+new Date().toLocaleTimeString());text(\"error\",\"\");$(\"login\").hidden=true;$(\"dashboard\").hidden=false;}catch(e){if(generation===epoch||!key){text(\"status\",\"Нет актуальных данных\");text(\"error\",e.message||\"Ошибка подключения\");}}finally{clearTimeout(timeout);busy=false;}}\nfunction logout(){epoch++;key=\"\";clearInterval(timer);timer=null;last=null;history=[];$(\"login\").hidden=false;$(\"dashboard\").hidden=true;$(\"key\").value=\"\";text(\"status\",\"Нет подключения\");text(\"error\",\"\");}\n$(\"login\").addEventListener(\"submit\",e=>{e.preventDefault();epoch++;key=$(\"key\").value;$(\"key\").value=\"\";clearInterval(timer);refresh();timer=setInterval(refresh,5000);});$(\"logout\").addEventListener(\"click\",logout);$(\"refresh\").addEventListener(\"click\",refresh);"
+@app.get("/monitor",response_class=HTMLResponse)
+def monitor_page():
+    return HTMLResponse(MONITOR_HTML,headers={"Cache-Control":"no-store","Content-Security-Policy":"default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'","Referrer-Policy":"no-referrer","X-Content-Type-Options":"nosniff"})
+
+@app.get("/monitor/style.css")
+def monitor_css():
+    return Response(MONITOR_CSS,media_type="text/css",headers={"X-Content-Type-Options":"nosniff"})
+
+@app.get("/monitor/app.js")
+def monitor_js():
+    return Response(MONITOR_JS,media_type="application/javascript",headers={"X-Content-Type-Options":"nosniff"})
+
+_monitor_cpu_sample=None
+_monitor_lock=threading.Lock()
+
+@app.get("/v1/admin/monitor")
+def monitor_stats(request:Request):
+    import shutil
+    from fastapi.responses import JSONResponse
+    admin_auth(request)
+    global _monitor_cpu_sample
+    with _monitor_lock:
+        now=time.monotonic()
+        cpu=time.process_time()
+        previous=_monitor_cpu_sample
+        percent=None
+        if previous and now-previous[0]>=1:
+            percent=round(100*(cpu-previous[1])/(now-previous[0]),1)
+        if previous is None or now-previous[0]>=1:
+            _monitor_cpu_sample=(now,cpu)
+    rss=None
+    try:
+        for line in Path("/proc/self/status").read_text().splitlines():
+            if line.startswith("VmRSS:"):
+                rss=round(int(line.split()[1])/1024,1)
+                break
+    except (OSError,ValueError):
+        pass
+    healthy=False
+    try:
+        with sqlite3.connect(DB,timeout=0.5) as conn:
+            healthy=conn.execute("SELECT 1").fetchone()[0]==1
+    except sqlite3.Error:
+        pass
+    disk=shutil.disk_usage(Path(DB).parent)
+    shield=shield_instances[0].snapshot() if shield_instances else {"version":"unknown","accepted":0,"rejected":{},"inflight":0,"uploads":0,"uptime_seconds":0,"pressure":False}
+    return JSONResponse({"cpu_percent":percent,"rss_mb":rss,"disk_free_mb":round(disk.free/1048576),"db_ok":healthy,"bot_configured":bool(TOKEN),"shield":shield},headers={"Cache-Control":"no-store"})
+
 @app.get("/v1/admin/catalog")
 def admin_catalog(request:Request):
     admin_auth(request)
