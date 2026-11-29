@@ -620,5 +620,36 @@ class StoryRatingTests(unittest.TestCase):
                 self.assertEqual(client.get("/v1/me",headers=ha).json()["rating"]["points"],0)
                 self.assertEqual(client.get("/v1/users/"+b+"/gifts",headers=hb).json()["received"],[])
 
+class RegistrationBotCenterTests(unittest.TestCase):
+    def test_owned_orders_and_daily_bonus(self):
+        with tempfile.TemporaryDirectory() as temp:
+            server.DB=str(Path(temp)/"bot-center.sqlite3")
+            server.PEPPER="test-only-key-not-for-deployment-0000000"
+            server.TOKEN=""
+            with TestClient(server.app) as client:
+                a,code=server.issue(701)
+                self.assertEqual(client.post("/v1/auth/verify",json={"number":a,"code":code}).status_code,200)
+                b,code=server.issue(702)
+                self.assertEqual(client.post("/v1/auth/verify",json={"number":b,"code":code}).status_code,200)
+                with server.db() as c:
+                    c.execute("INSERT INTO registration_bot_orders(id,telegram_id,action,value,rate,created) VALUES (?,?,?,?,?,?)",("test-order",701,"stars_to_gram",1,100,int(server.time.time())))
+                with self.assertRaises(server.HTTPException):
+                    server.registration_bot_confirm(702,"test-order")
+                result=server.registration_bot_confirm(701,"test-order")
+                self.assertEqual(server.registration_bot_confirm(701,"test-order"),result)
+                with server.db() as c:
+                    self.assertEqual(server.money_state(c,a)["gram_milli"],1000)
+                    self.assertEqual(server.money_state(c,a)["stars"],900)
+                server.registration_bot_daily(701)
+                with server.db() as c:
+                    balance=server.money_state(c,a)["stars"]
+                server.registration_bot_daily(701)
+                with server.db() as c:
+                    self.assertEqual(server.money_state(c,a)["stars"],balance)
+                    c.execute("INSERT INTO account_freezes VALUES (?,?,?)",(a,"test",int(server.time.time())))
+                with self.assertRaises(server.HTTPException):
+                    server.registration_bot_daily(701)
+                self.assertEqual(len(server.registration_bot_menu()),5)
+
 if __name__=="__main__":
     unittest.main()
