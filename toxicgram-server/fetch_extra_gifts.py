@@ -36,7 +36,7 @@ target.write_text(json.dumps(manifest, ensure_ascii=False, separators=(",", ":")
 print("Verified original TGS files:", len(manifest))
 
 # Collectible variants: the upstream repository contains some missing rarity metadata.
-# Preserve known weights, allocate the remaining probability among unlabelled models.
+# Do not issue models without source metadata; normalize verified weights.
 models_spec=json.loads((ROOT/"upgrade_models_sources.json").read_text())
 assert models_spec["source"]==spec["source"] and models_spec["commit"]==spec["commit"]
 def import_model(item):
@@ -46,7 +46,10 @@ def import_model(item):
 models={}
 with ThreadPoolExecutor(max_workers=8) as pool:
     for kind,items in models_spec["gifts"].items():
-        models[kind]=list(pool.map(import_model,items))
+        # Folder membership alone is not enough: require the source model metadata.
+        verified=[item for item in items if item["weight"] is not None and item["weight"]>0]
+        if not verified:raise ValueError("No verified models for "+kind)
+        models[kind]=list(pool.map(import_model,verified))
         known=sum(x["source_weight"] or 0 for x in models[kind])
         missing=sum(x["source_weight"] is None for x in models[kind])
         weights=[(x["source_weight"] or max(1,(1000-known)/max(1,missing))) for x in models[kind]]
