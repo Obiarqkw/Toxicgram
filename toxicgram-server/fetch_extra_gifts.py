@@ -1,0 +1,36 @@
+"""Build-time import of pinned original TGS files; no runtime network requests."""
+import base64, gzip, hashlib, io, json, time
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from urllib.request import urlopen
+
+ROOT = Path(__file__).resolve().parent
+spec = json.loads((ROOT / "extra_gifts_sources.json").read_text())
+assert spec["source"] == "ssamy2/TelegramGiftsAssests"
+
+def download(item):
+    url = "https://raw.githubusercontent.com/" + spec["source"] + "/" + spec["commit"] + "/" + item["path"]
+    for attempt in range(3):
+        try:
+            with urlopen(url, timeout=30) as response:
+                data = response.read(256 * 1024 + 1)
+            if len(data) != item["size"] or hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest() != item["sha"]:
+                raise ValueError("Git blob checksum mismatch")
+            with gzip.GzipFile(fileobj=io.BytesIO(data)) as stream:
+                raw = stream.read(4 * 1024 * 1024 + 1)
+            if len(raw) > 4 * 1024 * 1024:
+                raise ValueError("Oversized animation")
+            art = json.loads(raw)
+            if art.get("w") != 512 or art.get("h") != 512 or not isinstance(art.get("layers"), list) or not art["layers"]:
+                raise ValueError("Invalid TGS dimensions/layers")
+            return item["kind"], {"source": url, "blob": item["sha"], "tgs": base64.b64encode(data).decode("ascii"), "catalog": {"name": item["name"], "emoji": item["emoji"], "price": item["price"], "supply": 0, "rarity": "rare"}}
+        except Exception as exc:
+            if attempt == 2:
+                raise RuntimeError("Cannot import " + item["kind"]) from exc
+            time.sleep(1 + attempt)
+
+with ThreadPoolExecutor(max_workers=8) as pool:
+    manifest = dict(pool.map(download, spec["gifts"]))
+target = ROOT / "extra_gifts.json"
+target.write_text(json.dumps(manifest, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+print("Verified original TGS files:", len(manifest))
