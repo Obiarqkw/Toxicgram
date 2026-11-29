@@ -43,6 +43,12 @@ def init():
         CREATE INDEX IF NOT EXISTS registration_bot_payments_owner ON registration_bot_payments(telegram_id,created);
         CREATE TABLE IF NOT EXISTS launcher_config (id INTEGER PRIMARY KEY CHECK(id=1), default_icon TEXT NOT NULL CHECK(default_icon IN ('DEFAULT','VINTAGE','AQUA')));
         INSERT OR IGNORE INTO launcher_config VALUES (1,'DEFAULT');
+        CREATE TABLE IF NOT EXISTS ideas_config (id INTEGER PRIMARY KEY CHECK(id=1), owner_id INTEGER NOT NULL DEFAULT 0, link_hash TEXT NOT NULL DEFAULT '', link_expires INTEGER NOT NULL DEFAULT 0);
+        INSERT OR IGNORE INTO ideas_config(id) VALUES (1);
+        CREATE TABLE IF NOT EXISTS ideas_drafts (telegram_id INTEGER PRIMARY KEY, expires INTEGER NOT NULL);
+        CREATE TABLE IF NOT EXISTS ideas_inbox (id INTEGER PRIMARY KEY AUTOINCREMENT, telegram_id INTEGER NOT NULL, update_id INTEGER NOT NULL UNIQUE, username TEXT NOT NULL, author TEXT NOT NULL, body TEXT NOT NULL, created INTEGER NOT NULL, delivered INTEGER NOT NULL DEFAULT 0, retry_at INTEGER NOT NULL DEFAULT 0);
+        CREATE INDEX IF NOT EXISTS ideas_pending ON ideas_inbox(delivered,retry_at,id);
+        CREATE INDEX IF NOT EXISTS ideas_author ON ideas_inbox(telegram_id,created);
         CREATE TABLE IF NOT EXISTS registration_bot_orders (id TEXT PRIMARY KEY, telegram_id INTEGER NOT NULL, action TEXT NOT NULL, value INTEGER NOT NULL, rate INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL, result TEXT NOT NULL DEFAULT '');
         CREATE TABLE IF NOT EXISTS registration_bot_daily (number TEXT NOT NULL, day INTEGER NOT NULL, reward INTEGER NOT NULL, PRIMARY KEY(number,day));
         CREATE TABLE IF NOT EXISTS accounts (telegram_id INTEGER PRIMARY KEY, number TEXT UNIQUE NOT NULL, code_hash TEXT, expires INTEGER DEFAULT 0, issued INTEGER DEFAULT 0, attempts INTEGER DEFAULT 0);
@@ -267,7 +273,7 @@ def registration_bot_menu():
             [b("🔐 Мои номера","numbers"),b("✉️ Получить код","code")],
             [b("🎁 Бесплатная рулетка","daily"),b("🔔 Узнать ID","id")],
             [b("🔗 Привязать ID","link"),b("ℹ️ О боте","about")],
-            [b("👥 Пригласить друзей","ref")]]
+            [b("👥 Пригласить друзей","ref")],[b("💡 Предложить идею","idea")]]
 
 def registration_bot_send(tid,text,buttons=None,protect=True):
     payload={"chat_id":tid,"text":text,"protect_content":protect}
@@ -425,9 +431,84 @@ def registration_payment_support(tid):
     lines=[f"{r['id']} · {r['xtr']} XTR · "+("зачислено" if r["paid_at"] else "нет подтверждения") for r in rows]
     registration_bot_send(tid,"Поддержка платежей Toxicgram\nПри проблеме передайте администратору номер заказа из списка ниже. Не отправляйте коды входа.\n\n"+("\n".join(lines) or "Заказов нет."),[[registration_bot_button("‹ Магазин","shop")]])
 
+def ideas_create_link(c):
+    token=secrets.token_urlsafe(24)
+    c.execute("UPDATE ideas_config SET link_hash=?,link_expires=? WHERE id=1",(digest("ideas:"+token),int(time.time())+600))
+    return token
+
+def ideas_link(tid,token):
+    if not re.fullmatch(r"[A-Za-z0-9_-]{32}",token):return False
+    with db() as c:
+        c.execute("BEGIN IMMEDIATE")
+        cfg=c.execute("SELECT * FROM ideas_config WHERE id=1").fetchone()
+        if not cfg["link_hash"] or cfg["link_expires"]<int(time.time()) or not hmac.compare_digest(cfg["link_hash"],digest("ideas:"+token)):
+            return False
+        c.execute("UPDATE ideas_config SET owner_id=?,link_hash='',link_expires=0 WHERE id=1",(tid,))
+        c.commit()
+        return True
+
+def ideas_begin(tid):
+    with db() as c:
+        c.execute("INSERT INTO ideas_drafts VALUES (?,?) ON CONFLICT(telegram_id) DO UPDATE SET expires=excluded.expires",(tid,int(time.time())+900))
+    registration_bot_send(tid,"💡 Предложить идею\n\nНапишите, что стоит добавить или улучшить в Toxicgram. Ваш текст, имя, username и Telegram ID будут переданы владельцу проекта.\nНе отправляйте пароли, коды входа и личные данные. До 2000 символов.",[[registration_bot_button("Отмена","idea_cancel")]])
+
+def ideas_cancel(tid):
+    with db() as c:c.execute("DELETE FROM ideas_drafts WHERE telegram_id=?",(tid,))
+
+def ideas_submit(tid,sender,update_id,value):
+    now=int(time.time());value=value.strip()
+    with db() as c:
+        c.execute("BEGIN IMMEDIATE")
+        old=c.execute("SELECT id FROM ideas_inbox WHERE update_id=? AND telegram_id=?",(update_id,tid)).fetchone()
+        if old:return "✅ Предложение уже принято."
+        draft=c.execute("SELECT expires FROM ideas_drafts WHERE telegram_id=?",(tid,)).fetchone()
+        if not draft:return None
+        if draft["expires"]<now:
+            c.execute("DELETE FROM ideas_drafts WHERE telegram_id=?",(tid,));c.commit()
+            return "Время ожидания истекло. Нажмите «Предложить идею» снова."
+        if not value or len(value)>2000:return "Напишите текстовое предложение длиной от 1 до 2000 символов или нажмите «Отмена»."
+        if c.execute("SELECT COUNT(*) FROM ideas_inbox WHERE telegram_id=? AND created>?",(tid,now-86400)).fetchone()[0]>=5:
+            return "Можно отправить не более 5 предложений за 24 часа."
+        if c.execute("SELECT COUNT(*) FROM ideas_inbox WHERE delivered=0").fetchone()[0]>=5000:
+            return "Предложка временно переполнена. Попробуйте позже."
+        name=" ".join(str(sender.get(k,"")) for k in ("first_name","last_name")).strip()[:150]
+        username=str(sender.get("username",""))[:64]
+        cur=c.execute("INSERT INTO ideas_inbox(telegram_id,update_id,username,author,body,created) VALUES (?,?,?,?,?,?)",(tid,update_id,username,name,value,now))
+        number=cur.lastrowid
+        c.execute("DELETE FROM ideas_drafts WHERE telegram_id=?",(tid,));c.commit()
+        return f"✅ Предложение №{number} принято и поставлено в очередь доставки владельцу. Спасибо за идею!"
+
+def ideas_deliver_once():
+    with db() as c:
+        owner=c.execute("SELECT owner_id FROM ideas_config WHERE id=1").fetchone()[0]
+        if not owner:return False
+        row=c.execute("SELECT * FROM ideas_inbox WHERE delivered=0 AND retry_at<=? ORDER BY id LIMIT 1",(int(time.time()),)).fetchone()
+    if not row:return False
+    name=row["author"] or "Без имени"
+    username="@"+row["username"] if row["username"] else "не указан"
+    message=f"💡 Новое предложение #{row['id']}\n\nАвтор: {name}\nUsername: {username}\nTelegram ID: {row['telegram_id']}\n\n{row['body']}"
+    try:
+        registration_bot_send(owner,message)
+    except Exception:
+        with db() as c:c.execute("UPDATE ideas_inbox SET retry_at=? WHERE id=? AND delivered=0",(int(time.time())+60,row["id"]))
+        return False
+    with db() as c:c.execute("UPDATE ideas_inbox SET delivered=? WHERE id=?",(int(time.time()),row["id"]))
+    return True
+
+def ideas_worker(stop):
+    while not stop.is_set():
+        try:
+            sent=ideas_deliver_once()
+            stop.wait(1 if sent else 5)
+        except Exception:
+            print("Ideas delivery check failed",flush=True)
+            stop.wait(10)
+
 def registration_bot_action(tid,action):
     b=registration_bot_button
     back=[[b("‹ Главное меню","menu")]]
+    if action=="idea":ideas_begin(tid);return
+    if action=="idea_cancel":ideas_cancel(tid);registration_bot_send(tid,"Отправка отменена.",registration_bot_menu());return
     if action=="menu":
         registration_bot_send(tid,"✨ Toxicgram\n\nДобро пожаловать в центр аккаунта.\n\n🛍 Магазин — Stars, Gram и Toxic Premium\n🔐 Мои номера — доступ к регистрации\n👤 Профиль — баланс, подписка и история операций",registration_bot_menu());return
     if action=="code":registration_bot_code(tid);return
@@ -494,7 +575,7 @@ def registration_bot_action(tid,action):
 def poll(stop):
     offset=0
     try:
-        api("setMyCommands",{"commands":[{"command":"start","description":"Главное меню"},{"command":"code","description":"Получить код входа"},{"command":"number","description":"Мои номера"},{"command":"profile","description":"Мой профиль"},{"command":"shop","description":"Магазин"},{"command":"ref","description":"Пригласить друзей"},{"command":"paysupport","description":"Поддержка платежей"}]})
+        api("setMyCommands",{"commands":[{"command":"start","description":"Главное меню"},{"command":"code","description":"Получить код входа"},{"command":"number","description":"Мои номера"},{"command":"profile","description":"Мой профиль"},{"command":"shop","description":"Магазин"},{"command":"ref","description":"Пригласить друзей"},{"command":"paysupport","description":"Поддержка платежей"},{"command":"idea","description":"Предложить идею"}]})
     except Exception:pass
     while not stop.is_set():
         try:
@@ -543,10 +624,23 @@ def poll(stop):
                 try:
                     if callback:
                         data=callback.get("data","")
-                        if data.startswith("tg:"):registration_bot_action(tid,data[3:])
+                        if data.startswith("tg:"):
+                            if data[3:]!="idea":ideas_cancel(tid)
+                            registration_bot_action(tid,data[3:])
                         continue
                     cmd=m.get("text","").strip().split(maxsplit=1)
                     command=cmd[0].split("@")[0].lower() if cmd else ""
+                    if command=="/ideas_link":
+                        ideas_cancel(tid)
+                        ok=len(cmd)==2 and ideas_link(tid,cmd[1])
+                        registration_bot_send(tid,"✅ Этот чат привязан для получения предложений." if ok else "Код недействителен или истёк.",registration_bot_menu());continue
+                    if command=="/cancel":
+                        ideas_cancel(tid);registration_bot_send(tid,"Отправка отменена.",registration_bot_menu());continue
+                    if not command.startswith("/"):
+                        result=ideas_submit(tid,sender,u["update_id"],m.get("text",""))
+                        if result is not None:
+                            registration_bot_send(tid,result,registration_bot_menu() if result.startswith("✅") else [[registration_bot_button("Отмена","idea_cancel")]]);continue
+                    else:ideas_cancel(tid)
                     if command=="/start":
                         ref=cmd[1][4:] if len(cmd)==2 and cmd[1].startswith("ref_") else None
                         with db() as c:exists=registration_bot_account(c,tid)
@@ -555,7 +649,7 @@ def poll(stop):
                     elif command=="/number" and len(cmd)==2 and cmd[1] in ("+7","+1","+388"):
                         registration_bot_action(tid,"prefix:"+cmd[1])
                     else:
-                        action={"/code":"code","/number":"numbers","/profile":"profile","/shop":"shop","/ref":"ref","/referral":"ref","/referrals":"ref","/invite":"ref","/id":"id","/link":"link","/daily":"daily","/paysupport":"paysupport"}.get(command,"menu")
+                        action={"/code":"code","/number":"numbers","/profile":"profile","/shop":"shop","/ref":"ref","/referral":"ref","/referrals":"ref","/invite":"ref","/id":"id","/link":"link","/daily":"daily","/paysupport":"paysupport","/idea":"idea"}.get(command,"menu")
                         registration_bot_action(tid,action)
                 except HTTPException as e:
                     message={403:"Операция недоступна: аккаунт ограничен.",404:"Сначала получите номер и войдите в Toxicgram.",409:"Недостаточно средств, либо Premium уже активен.",410:"Срок подтверждения истёк. Создайте новый заказ.",412:"Курс изменился. Создайте новый заказ."}.get(e.status_code,"Операция недоступна.")
@@ -575,6 +669,7 @@ async def lifespan(app):
     threading.Thread(target=premium_worker,args=(stop,),daemon=True).start()
     if TOKEN:
         threading.Thread(target=poll,args=(stop,),daemon=True).start()
+        threading.Thread(target=ideas_worker,args=(stop,),daemon=True).start()
     yield
     stop.set()
 
@@ -2615,3 +2710,21 @@ def set_profile_effect(body:ProfileEffect,request:Request):
         c.execute("INSERT INTO profile_effects VALUES (?,?) ON CONFLICT(number) DO UPDATE SET effect=excluded.effect",(n,body.effect))
         c.commit()
     return {"effect":body.effect}
+
+
+@app.get("/v1/admin/ideas")
+def admin_ideas_status(request:Request):
+    admin_auth(request)
+    with db() as c:
+        owner=c.execute("SELECT owner_id FROM ideas_config WHERE id=1").fetchone()[0]
+        pending=c.execute("SELECT COUNT(*) FROM ideas_inbox WHERE delivered=0").fetchone()[0]
+    return {"owner_id":owner,"pending":pending}
+
+@app.post("/v1/admin/ideas/link")
+def admin_ideas_link(request:Request):
+    admin_auth(request)
+    with db() as c:
+        c.execute("BEGIN IMMEDIATE")
+        token=ideas_create_link(c)
+        c.commit()
+    return {"command":"/ideas_link "+token,"expires_in":600}
