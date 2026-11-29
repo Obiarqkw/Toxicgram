@@ -1,0 +1,726 @@
+{
+  "source": "ssamy2/TelegramGiftsAssests",
+  "commit": "1eb0666fff81b63f9002004084ff0ee3a9eed10f",
+  "gifts": [
+    {
+      "kind": "electric-skull",
+      "name": "Electric Skull",
+      "price": 2313,
+      "emoji": "💀",
+      "path": "tgs/by_name/electric_skull.tgs",
+      "sha": "18a7a5f3f2f6901c4429465c0d975e939f35a8f8",
+      "size": 30535
+    },
+    {
+      "kind": "bling-binky",
+      "name": "Bling Binky",
+      "price": 2137,
+      "emoji": "🍼",
+      "path": "tgs/by_name/bling_binky.tgs",
+      "sha": "162b8f183f55875d207ec0599e926fbaafe67f6b",
+      "size": 32618
+    },
+    {
+      "kind": "low-rider",
+      "name": "Low Rider",
+      "price": 6221,
+      "emoji": "🚙",
+      "path": "tgs/by_name/low_rider.tgs",
+      "sha": "5c40be4b8f765264962dc9a17905613cb18f5245",
+      "size": 34790
+    },
+    {
+      "kind": "sharp-tongue",
+      "name": "Sharp Tongue",
+      "price": 3771,
+      "emoji": "👄",
+      "path": "tgs/by_name/sharp_tongue.tgs",
+      "sha": "dccd2649f20b041dd0f6954ad12aa6fbfeadfd71",
+      "size": 21301
+    },
+    {
+      "kind": "ion-gem",
+      "name": "Ion Gem",
+      "price": 5967,
+      "emoji": "💎",
+      "path": "tgs/by_name/ion_gem.tgs",
+      "sha": "51de6608790af22b6a511cca411df06d1cd77d51",
+      "size": 25875
+    },
+    {
+      "kind": "westside-sign",
+      "name": "Westside Sign",
+      "price": 10055,
+      "emoji": "🤟",
+      "path": "tgs/by_name/westside_sign.tgs",
+      "sha": "67801e9837f2ef75b30ada72cac19b3274bcd290",
+      "size": 61085
+    },
+    {
+      "kind": "bonded-ring",
+      "name": "Bonded Ring",
+      "price": 3519,
+      "emoji": "💍",
+      "path": "tgs/by_name/bonded_ring.tgs",
+      "sha": "a11ade7f39eacaaa5f9c622dd22ca891e0451c5e",
+      "size": 30422
+    },
+    {
+      "kind": "genie-lamp",
+      "name": "Genie Lamp",
+      "price": 440,
+      "emoji": "🪔",
+      "path": "tgs/by_name/genie_lamp.tgs",
+      "sha": "4e77bc97504b3a6f02f6ef54f8276402670c1ea2",
+      "size": 24578
+    },
+    {
+      "kind": "scared-cat",
+      "name": "Scared Cat",
+      "price": 440,
+      "emoji": "🐈‍⬛",
+      "path": "tgs/by_name/scared_cat.tgs",
+      "sha": "997e89ac730c7bf745fa7c1f2e3dda2c3c85fb42",
+      "size": 21216
+    },
+    {
+      "kind": "nail-bracelet",
+      "name": "Nail Bracelet",
+      "price": 440,
+      "emoji": "📿",
+      "path": "tgs/by_name/nail_bracelet.tgs",
+      "sha": "63b8059b3f10835e948f13cf4851cf6b53315a79",
+      "size": 18606
+    },
+    {
+      "kind": "trapped-heart",
+      "name": "Trapped Heart",
+      "price": 1445,
+      "emoji": "💝",
+      "path": "tgs/by_name/trapped_heart.tgs",
+      "sha": "5d9effbf2604c70c0cc776de0bfbe829eed3544c",
+      "size": 14763
+    },
+    {
+      "kind": "ionic-dryer",
+      "name": "Ionic Dryer",
+      "price": 1256,
+      "emoji": "💨",
+      "path": "tgs/by_name/ionic_dryer.tgs",
+      "sha": "337e784a8bb224e8595c059eada1e9d69757f5ce",
+      "size": 15185
+    },
+    {
+      "kind": "mad-pumpkin",
+      "name": "Mad Pumpkin",
+      "price": 939,
+      "emoji": "🎃",
+      "path": "tgs/by_name/mad_pumpkin.tgs",
+      "sha": "05c699a8bf7021a193c177a5e743ade77133644a",
+      "size": 18644
+    },
+    {
+      "kind": "skull-flower",
+      "name": "Skull Flower",
+      "price": 1005,
+      "emoji": "🌸",
+      "path": "tgs/by_name/skull_flower.tgs",
+      "sha": "1410de76c39b7993f48a54994ffa21c9548e9abd",
+      "size": 28325
+    },
+    {
+      "kind": "love-candle",
+      "name": "Love Candle",
+      "price": 879,
+      "emoji": "🕯️",
+      "path": "tgs/by_name/love_candle.tgs",
+      "sha": "29fb89973c29708bccb0fd19b9ed10d8277bd26c",
+      "size": 16221
+    },
+    {
+      "kind": "rare-bird",
+      "name": "Rare Bird",
+      "price": 2259,
+      "emoji": "🕊️",
+      "path": "tgs/by_name/rare_bird.tgs",
+      "sha": "d0b330169d8d0af7b710675e7e68ce6a004dee8f",
+      "size": 54349
+    },
+    {
+      "kind": "sleigh-bell",
+      "name": "Sleigh Bell",
+      "price": 727,
+      "emoji": "🔔",
+      "path": "tgs/by_name/sleigh_bell.tgs",
+      "sha": "5431584a6ebada17cd0bb4f09eba3f483f7ccf23",
+      "size": 34233
+    },
+    {
+      "kind": "flying-broom",
+      "name": "Flying Broom",
+      "price": 970,
+      "emoji": "🧹",
+      "path": "tgs/by_name/flying_broom.tgs",
+      "sha": "fb41f568235c58dfdad870e08b62cd2f0f117434",
+      "size": 22519
+    },
+    {
+      "kind": "record-player",
+      "name": "Record Player",
+      "price": 1005,
+      "emoji": "🎶",
+      "path": "tgs/by_name/record_player.tgs",
+      "sha": "b9cdacabebfa8fa695977aba1a192eb76c21b4e6",
+      "size": 28242
+    },
+    {
+      "kind": "vintage-cigar",
+      "name": "Vintage Cigar",
+      "price": 3268,
+      "emoji": "💨",
+      "path": "tgs/by_name/vintage_cigar.tgs",
+      "sha": "799d959bcd2852787b3c358d40d558c700a922d0",
+      "size": 19940
+    },
+    {
+      "kind": "signet-ring",
+      "name": "Signet Ring",
+      "price": 2701,
+      "emoji": "💍",
+      "path": "tgs/by_name/signet_ring.tgs",
+      "sha": "90339e1bf03e5a17bcf77d992e7a74a6fbfb4e19",
+      "size": 32641
+    },
+    {
+      "kind": "voodoo-doll",
+      "name": "Voodoo Doll",
+      "price": 440,
+      "emoji": "🧸",
+      "path": "tgs/by_name/voodoo_doll.tgs",
+      "sha": "c9d036d14a7d52d3b07afd809c3ad24e96cbb7a9",
+      "size": 38148
+    },
+    {
+      "kind": "neko-helmet",
+      "name": "Neko Helmet",
+      "price": 440,
+      "emoji": "🐱",
+      "path": "tgs/by_name/neko_helmet.tgs",
+      "sha": "761efc8245e650ee207663fa205cc6f3e166e2a6",
+      "size": 34375
+    },
+    {
+      "kind": "witch-hat",
+      "name": "Witch Hat",
+      "price": 470,
+      "emoji": "🧙",
+      "path": "tgs/by_name/witch_hat.tgs",
+      "sha": "268d102d6fb7a5d3732a5cc41c1f80d8f6c8acbd",
+      "size": 23864
+    },
+    {
+      "kind": "hex-pot",
+      "name": "Hex Pot",
+      "price": 440,
+      "emoji": "🧪",
+      "path": "tgs/by_name/hex_pot.tgs",
+      "sha": "6c87434d4d7129671bd43b32a60b78c936775d25",
+      "size": 43081
+    },
+    {
+      "kind": "bunny-muffin",
+      "name": "Bunny Muffin",
+      "price": 698,
+      "emoji": "🧁",
+      "path": "tgs/by_name/bunny_muffin.tgs",
+      "sha": "cc2d4add42c9a91e1932292a15d197deaafd4477",
+      "size": 18167
+    },
+    {
+      "kind": "berry-box",
+      "name": "Berry Box",
+      "price": 720,
+      "emoji": "🍓",
+      "path": "tgs/by_name/berry_box.tgs",
+      "sha": "191e0ad8592f703adb981233e0c64e6d766fc22e",
+      "size": 25499
+    },
+    {
+      "kind": "trojan-horse",
+      "name": "Trojan Horse",
+      "price": 10620,
+      "emoji": "🐴",
+      "path": "tgs/by_name/trojan_horse.tgs",
+      "sha": "3dd16024155abae08d9f6388cf40cdddd6eea7e2",
+      "size": 37945
+    },
+    {
+      "kind": "eternal-candle",
+      "name": "Eternal Candle",
+      "price": 440,
+      "emoji": "🕯️",
+      "path": "tgs/by_name/eternal_candle.tgs",
+      "sha": "2cf3a77e13143f15f0185127080b65bfda4b0155",
+      "size": 24509
+    },
+    {
+      "kind": "jingle-bells",
+      "name": "Jingle Bells",
+      "price": 811,
+      "emoji": "🔔",
+      "path": "tgs/by_name/jingle_bells.tgs",
+      "sha": "c55e9d92bce1b4a58e2280c39783bbaef37775b5",
+      "size": 35963
+    },
+    {
+      "kind": "khabibs-papakha",
+      "name": "Khabib’s Papakha",
+      "price": 2199,
+      "emoji": "🧢",
+      "path": "tgs/by_name/khabibs_papakha.tgs",
+      "sha": "7fe5b81f288e8652cc9aa6bca6d620e555b473ef",
+      "size": 26416
+    },
+    {
+      "kind": "crystal-ball",
+      "name": "Crystal Ball",
+      "price": 1056,
+      "emoji": "🔮",
+      "path": "tgs/by_name/crystal_ball.tgs",
+      "sha": "57774623a7ba2f7e198a11f70e12889eebb6c0d4",
+      "size": 31490
+    },
+    {
+      "kind": "top-hat",
+      "name": "Top Hat",
+      "price": 785,
+      "emoji": "🎩",
+      "path": "tgs/by_name/top_hat.tgs",
+      "sha": "9441db4d56e8a99985cc8861a237bdb402174a9f",
+      "size": 8014
+    },
+    {
+      "kind": "valentine-box",
+      "name": "Valentine Box",
+      "price": 962,
+      "emoji": "💝",
+      "path": "tgs/by_name/valentine_box.tgs",
+      "sha": "485973b3483f92a365d0e85be0bc1838ab27c10e",
+      "size": 16157
+    },
+    {
+      "kind": "sky-stilettos",
+      "name": "Sky Stilettos",
+      "price": 440,
+      "emoji": "👠",
+      "path": "tgs/by_name/sky_stilettos.tgs",
+      "sha": "1bcd6e286f564c52cae21f7db7906a43f554adf0",
+      "size": 34021
+    },
+    {
+      "kind": "love-potion",
+      "name": "Love Potion",
+      "price": 440,
+      "emoji": "💗",
+      "path": "tgs/by_name/love_potion.tgs",
+      "sha": "aca6611166818a083979d31a4e982d08420aee90",
+      "size": 16628
+    },
+    {
+      "kind": "joyful-bundle",
+      "name": "Joyful Bundle",
+      "price": 686,
+      "emoji": "💐",
+      "path": "tgs/by_name/joyful_bundle.tgs",
+      "sha": "79fd6211257142500803474a5585b5f8d0d54285",
+      "size": 37645
+    },
+    {
+      "kind": "evil-eye",
+      "name": "Evil Eye",
+      "price": 691,
+      "emoji": "🧿",
+      "path": "tgs/by_name/evil_eye.tgs",
+      "sha": "aed61304c3dc570217507833de3de4dcc96de22c",
+      "size": 11750
+    },
+    {
+      "kind": "triple-meow",
+      "name": "Triple Meow",
+      "price": 1068,
+      "emoji": "🐱",
+      "path": "tgs/by_name/triple_meow.tgs",
+      "sha": "ae1dbab40a3e8ea572a7fcab6810707c5dab6b9f",
+      "size": 39768
+    },
+    {
+      "kind": "spiced-wine",
+      "name": "Spiced Wine",
+      "price": 440,
+      "emoji": "🍷",
+      "path": "tgs/by_name/spiced_wine.tgs",
+      "sha": "9cf9c374a2d3a5348c5a631d785e0016fccb619e",
+      "size": 27394
+    },
+    {
+      "kind": "ufc-strike",
+      "name": "UFC Strike",
+      "price": 1401,
+      "emoji": "🥊",
+      "path": "tgs/by_name/ufc_strike.tgs",
+      "sha": "3f619fc7c2bbfce1f6bba6d2454bd858d844beb9",
+      "size": 33484
+    },
+    {
+      "kind": "big-year",
+      "name": "Big Year",
+      "price": 440,
+      "emoji": "🎉",
+      "path": "tgs/by_name/big_year.tgs",
+      "sha": "d7d4ea11932f1a09f45af429ac056f96bd156d38",
+      "size": 47718
+    },
+    {
+      "kind": "money-pot",
+      "name": "Money Pot",
+      "price": 440,
+      "emoji": "💰",
+      "path": "tgs/by_name/money_pot.tgs",
+      "sha": "09ae750ffef07f68a3ae5509eb47154a622d75fa",
+      "size": 41951
+    },
+    {
+      "kind": "easter-egg",
+      "name": "Easter Egg",
+      "price": 440,
+      "emoji": "🥚",
+      "path": "tgs/by_name/easter_egg.tgs",
+      "sha": "e269c8b9957d63e8a82c148d169c532fa3935fcc",
+      "size": 60018
+    },
+    {
+      "kind": "holiday-drink",
+      "name": "Holiday Drink",
+      "price": 440,
+      "emoji": "☕",
+      "path": "tgs/by_name/holiday_drink.tgs",
+      "sha": "1c9ba210a59dd2f7f903f2978f14379ef199160b",
+      "size": 46064
+    },
+    {
+      "kind": "hypno-lollipop",
+      "name": "Hypno Lollipop",
+      "price": 440,
+      "emoji": "🍭",
+      "path": "tgs/by_name/hypno_lollipop.tgs",
+      "sha": "339c0b2eab9985de71b89fb2e9b9f7342d235e83",
+      "size": 6607
+    },
+    {
+      "kind": "star-notepad",
+      "name": "Star Notepad",
+      "price": 440,
+      "emoji": "📓",
+      "path": "tgs/by_name/star_notepad.tgs",
+      "sha": "5ae27feee29ab4df9aabd31a65b22087b5ad0b2a",
+      "size": 13969
+    },
+    {
+      "kind": "party-sparkler",
+      "name": "Party Sparkler",
+      "price": 440,
+      "emoji": "🎇",
+      "path": "tgs/by_name/party_sparkler.tgs",
+      "sha": "531825c496d304b988a963944c71dc761dcd7167",
+      "size": 35862
+    },
+    {
+      "kind": "snoop-cigar",
+      "name": "Snoop Cigar",
+      "price": 1188,
+      "emoji": "💨",
+      "path": "tgs/by_name/snoop_cigar.tgs",
+      "sha": "7992ce5b0d6f4ddf94d57f99ab40d5d7c4670f74",
+      "size": 35686
+    },
+    {
+      "kind": "input-key",
+      "name": "Input Key",
+      "price": 503,
+      "emoji": "⌨️",
+      "path": "tgs/by_name/input_key.tgs",
+      "sha": "abeb68dff1b621ec07b8df6de68a4fc5f7f67181",
+      "size": 6855
+    },
+    {
+      "kind": "victory-medal",
+      "name": "Victory Medal",
+      "price": 440,
+      "emoji": "🏅",
+      "path": "tgs/by_name/victory_medal.tgs",
+      "sha": "04effc4c809d75ad32444a9739b6da5dae7a6e81",
+      "size": 45220
+    },
+    {
+      "kind": "homemade-cake",
+      "name": "Homemade Cake",
+      "price": 440,
+      "emoji": "🎂",
+      "path": "tgs/by_name/homemade_cake.tgs",
+      "sha": "7cf52a6d3d774e53af13234cdef0f300136ae3db",
+      "size": 16899
+    },
+    {
+      "kind": "timeless-book",
+      "name": "Timeless Book",
+      "price": 440,
+      "emoji": "📕",
+      "path": "tgs/by_name/timeless_book.tgs",
+      "sha": "8ec08108a9dec5f5506bb5f6a05719dc14ae04af",
+      "size": 41594
+    },
+    {
+      "kind": "moon-pendant",
+      "name": "Moon Pendant",
+      "price": 515,
+      "emoji": "🌙",
+      "path": "tgs/by_name/moon_pendant.tgs",
+      "sha": "2e41e9fa6f7aabd5f06d82f0cf8c9e1645853bd5",
+      "size": 42092
+    },
+    {
+      "kind": "stellar-rocket",
+      "name": "Stellar Rocket",
+      "price": 440,
+      "emoji": "🚀",
+      "path": "tgs/by_name/stellar_rocket.tgs",
+      "sha": "181020eb5f2b65a94c3485b9f2bdea5c305ae4d8",
+      "size": 38897
+    },
+    {
+      "kind": "ginger-cookie",
+      "name": "Ginger Cookie",
+      "price": 440,
+      "emoji": "🍪",
+      "path": "tgs/by_name/ginger_cookie.tgs",
+      "sha": "d2da623006f646eaf527673d1b6375e629dd9fea",
+      "size": 29309
+    },
+    {
+      "kind": "pretty-posy",
+      "name": "Pretty Posy",
+      "price": 440,
+      "emoji": "💐",
+      "path": "tgs/by_name/pretty_posy.tgs",
+      "sha": "bb95c29816a0e68555fafe5e12860f3258076a6c",
+      "size": 46798
+    },
+    {
+      "kind": "spy-agaric",
+      "name": "Spy Agaric",
+      "price": 440,
+      "emoji": "🍄",
+      "path": "tgs/by_name/spy_agaric.tgs",
+      "sha": "3cf355008d5d9cb36a66a56065f58eede90099cc",
+      "size": 25004
+    },
+    {
+      "kind": "jolly-chimp",
+      "name": "Jolly Chimp",
+      "price": 440,
+      "emoji": "🐒",
+      "path": "tgs/by_name/jolly_chimp.tgs",
+      "sha": "c2d1734238e10239e00678d761cdcfc1f750aa64",
+      "size": 30040
+    },
+    {
+      "kind": "tama-gadget",
+      "name": "Tama Gadget",
+      "price": 440,
+      "emoji": "🎮",
+      "path": "tgs/by_name/tama_gadget.tgs",
+      "sha": "29969a153614b74a454ca7348809288353c5a03c",
+      "size": 13892
+    },
+    {
+      "kind": "eight-roses",
+      "name": "Eight Roses",
+      "price": 440,
+      "emoji": "🌷",
+      "path": "tgs/by_name/eight_roses.tgs",
+      "sha": "3e755fba332af3bac0f7360cab1c78efa2cf6a31",
+      "size": 61149
+    },
+    {
+      "kind": "lunar-snake",
+      "name": "Lunar Snake",
+      "price": 420,
+      "emoji": "🐍",
+      "path": "tgs/by_name/lunar_snake.tgs",
+      "sha": "3e81503d5f3c13b388f373382c18a7936d859d9e",
+      "size": 63485
+    },
+    {
+      "kind": "xmas-stocking",
+      "name": "Xmas Stocking",
+      "price": 440,
+      "emoji": "🧦",
+      "path": "tgs/by_name/xmas_stocking.tgs",
+      "sha": "da6f5b9e6c111186ac35d757b078115385d5799a",
+      "size": 48548
+    },
+    {
+      "kind": "candy-cane",
+      "name": "Candy Cane",
+      "price": 440,
+      "emoji": "🍬",
+      "path": "tgs/by_name/candy_cane.tgs",
+      "sha": "df49766d936bddcfc58c0016ebfc2b95bae226e6",
+      "size": 53729
+    },
+    {
+      "kind": "clover-pin",
+      "name": "Clover Pin",
+      "price": 440,
+      "emoji": "🍀",
+      "path": "tgs/by_name/clover_pin.tgs",
+      "sha": "c5cb7418006deb9323b64d9839a0a76933c098e6",
+      "size": 65276
+    },
+    {
+      "kind": "snake-box",
+      "name": "Snake Box",
+      "price": 400,
+      "emoji": "🎁",
+      "path": "tgs/by_name/snake_box.tgs",
+      "sha": "9f2836cdabe680e7c0b9ee4a550b7d5c6f977bf9",
+      "size": 56814
+    },
+    {
+      "kind": "fresh-socks",
+      "name": "Fresh Socks",
+      "price": 440,
+      "emoji": "🧦",
+      "path": "tgs/by_name/fresh_socks.tgs",
+      "sha": "b6e8ba339f6f7efb37244e6fe2649f362025c86c",
+      "size": 23619
+    },
+    {
+      "kind": "pet-snake",
+      "name": "Pet Snake",
+      "price": 440,
+      "emoji": "🐍",
+      "path": "tgs/by_name/pet_snake.tgs",
+      "sha": "6453289b6b0be5e705e1c2a50b995d27da1e6d5d",
+      "size": 33336
+    },
+    {
+      "kind": "mousse-cake",
+      "name": "Mousse Cake",
+      "price": 440,
+      "emoji": "🍰",
+      "path": "tgs/by_name/mousse_cake.tgs",
+      "sha": "13fede59eada96757bcb66ee51814b4d39488cc8",
+      "size": 21315
+    },
+    {
+      "kind": "cookie-heart",
+      "name": "Cookie Heart",
+      "price": 440,
+      "emoji": "💝",
+      "path": "tgs/by_name/cookie_heart.tgs",
+      "sha": "ed48f58ade6cd071b3fbc8314930f0f3cfac35c5",
+      "size": 31806
+    },
+    {
+      "kind": "spring-basket",
+      "name": "Spring Basket",
+      "price": 458,
+      "emoji": "🐰",
+      "path": "tgs/by_name/spring_basket.tgs",
+      "sha": "7c7afd5bc513df8c6db5ab08a1c9f1b776d665ae",
+      "size": 64438
+    },
+    {
+      "kind": "light-sword",
+      "name": "Light Sword",
+      "price": 440,
+      "emoji": "⚔️",
+      "path": "tgs/by_name/light_sword.tgs",
+      "sha": "c98502de47139d65fbe6c27a2539c9afcbfabd35",
+      "size": 12879
+    },
+    {
+      "kind": "jester-hat",
+      "name": "Jester Hat",
+      "price": 440,
+      "emoji": "🃏",
+      "path": "tgs/by_name/jester_hat.tgs",
+      "sha": "7a94d67805ae617b3ef5808bfde2a9cf7e0e4349",
+      "size": 28679
+    },
+    {
+      "kind": "liberty-figure",
+      "name": "Liberty Figure",
+      "price": 471,
+      "emoji": "🗽",
+      "path": "tgs/by_name/liberty_figure.tgs",
+      "sha": "8751f486ac9aa438c94a14b4a2d0c897113b72eb",
+      "size": 36974
+    },
+    {
+      "kind": "snoop-dogg",
+      "name": "Snoop Dogg",
+      "price": 488,
+      "emoji": "🐶",
+      "path": "tgs/by_name/snoop_dogg.tgs",
+      "sha": "adc3c5ac2885d442ba22fccbda6717d70e437192",
+      "size": 65364
+    },
+    {
+      "kind": "instant-ramen",
+      "name": "Instant Ramen",
+      "price": 440,
+      "emoji": "🍜",
+      "path": "tgs/by_name/instant_ramen.tgs",
+      "sha": "f5109a16b017381f1860372dd5099330b03c9b67",
+      "size": 28643
+    },
+    {
+      "kind": "pool-float",
+      "name": "Pool Float",
+      "price": 440,
+      "emoji": "🦩",
+      "path": "tgs/by_name/pool_float.tgs",
+      "sha": "ed3170ee65776da77441a3eb0a5de4b8c9fbc57a",
+      "size": 26216
+    },
+    {
+      "kind": "ice-cream",
+      "name": "Ice Cream",
+      "price": 440,
+      "emoji": "🍦",
+      "path": "tgs/by_name/ice_cream.tgs",
+      "sha": "245efef4408e52bf8c07ad45bcddebff87d3d548",
+      "size": 59226
+    },
+    {
+      "kind": "restless-jar",
+      "name": "Restless Jar",
+      "price": 440,
+      "emoji": "🫙",
+      "path": "tgs/by_name/restless_jar.tgs",
+      "sha": "cf518e1175ee8d5077f5bd1e2fdc3dd3cc561471",
+      "size": 18098
+    },
+    {
+      "kind": "swag-bag",
+      "name": "Swag Bag",
+      "price": 10366,
+      "emoji": "👜",
+      "path": "tgs/by_name/swag_bag.tgs",
+      "sha": "3e19d24072a15caf54cbfd06cf915e0b5db6c6af",
+      "size": 59820
+    }
+  ]
+}
