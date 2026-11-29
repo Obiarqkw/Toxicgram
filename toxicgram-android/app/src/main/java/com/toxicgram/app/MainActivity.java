@@ -336,22 +336,65 @@ public class MainActivity extends Activity {
         call("GET","/v1/profile",null,d->{ownName=d.optString("name",account);ownPhone=d.optString("phone",account);phones.put(account,ownPhone);avatarIds.put(account,d.optString("avatar",""));},null,null);
         render.run();load.run();timer.postDelayed(new Runnable(){public void run(){if(isDestroyed()||page!=current)return;if(foreground)load.run();timer.postDelayed(this,5000);}},5000);
     }
+    // Only server-confirmed collectibles receive the diamond treatment.
+    Drawable collectibleDiamond(){
+        return new Drawable(){
+            final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
+            @Override public void draw(Canvas canvas){
+                Rect b=getBounds();canvas.save();canvas.translate(b.left,b.top);canvas.scale(b.width()/24f,b.height()/24f);
+                p.setStyle(Paint.Style.FILL);p.setColor(0xff58a9ef);Path outer=new Path();outer.moveTo(5,3);outer.lineTo(19,3);outer.lineTo(23,9);outer.lineTo(12,22);outer.lineTo(1,9);outer.close();canvas.drawPath(outer,p);
+                p.setColor(0xffb5e6ff);Path facet=new Path();facet.moveTo(5,3);facet.lineTo(12,9);facet.lineTo(19,3);facet.close();canvas.drawPath(facet,p);
+                p.setColor(0xffd5f2ff);p.setStrokeWidth(1);canvas.drawLine(1,9,23,9,p);canvas.drawLine(12,9,12,22,p);canvas.restore();
+            }
+            @Override public void setAlpha(int alpha){p.setAlpha(alpha);}
+            @Override public void setColorFilter(ColorFilter filter){p.setColorFilter(filter);}
+            @Override public int getOpacity(){return PixelFormat.TRANSLUCENT;}
+        };
+    }
+    String collectiblePhone(String phone){
+        if(phone.matches("[+]888[0-9]{10}"))return phone.substring(0,4)+" "+phone.substring(4,7)+" "+phone.substring(7,10)+" "+phone.substring(10);
+        return phone;
+    }
+    void collectibleRow(LinearLayout parent,String value,String description,String raw){
+        LinearLayout row=horizontal();row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(dp(16),dp(12),dp(16),dp(12));
+        LinearLayout values=column();TextView primary=label(value,17,light?0xff1685c9:0xff70b9f5,false);
+        Drawable diamond=collectibleDiamond();diamond.setBounds(0,0,dp(20),dp(20));primary.setCompoundDrawables(null,null,diamond,null);primary.setCompoundDrawablePadding(dp(7));values.addView(primary);
+        TextView sub=label(description,13,MUTED,false);sub.setPadding(0,dp(4),0,0);values.addView(sub);row.addView(values,new LinearLayout.LayoutParams(0,-2,1));parent.addView(row,new LinearLayout.LayoutParams(-1,-2));
+        row.setOnClickListener(v->new android.app.AlertDialog.Builder(this).setTitle(description).setMessage(value+"\n\nКоллекционный актив Toxicgram. Принадлежность подтверждена сервером.").setNegativeButton("Закрыть",null).setPositiveButton("Копировать",(d,w)->{((ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText(description,raw));notice("Скопировано");}).show());
+    }
+    void renderCollectibles(LinearLayout card,JSONObject profile){
+        card.removeAllViews();
+        boolean hasPhone=profile.optBoolean("collectible_number"),hasName=profile.optBoolean("collectible_username");
+        card.setVisibility(hasPhone||hasName?View.VISIBLE:View.GONE);
+        if(hasPhone){String phone=profile.optString("phone");collectibleRow(card,collectiblePhone(phone),"Коллекционный номер",phone);}
+        if(hasPhone&&hasName)line(card,16);
+        if(hasName){String name="@"+profile.optString("username");collectibleRow(card,name,"Коллекционное имя пользователя",name);}
+    }
+    void showPeerCollectibles(String peer,String name){
+        final int current=page;
+        call("GET","/v1/users/"+peer,null,d->{if(page!=current)return;LinearLayout details=column();details.setPadding(dp(12),dp(12),dp(12),dp(12));TextView header=label(d.optString("name",name),20,INK,true);details.addView(header);LinearLayout card=column();details.addView(card);renderCollectibles(card,d);
+        if(!d.optBoolean("collectible_number"))details.addView(label(d.optString("phone"),16,MUTED,false));
+        if(!d.optBoolean("collectible_username")&&!d.optString("username").isEmpty())details.addView(label("@"+d.optString("username"),16,PURPLE,false));
+        new android.app.AlertDialog.Builder(this).setTitle("Информация").setView(details).setPositiveButton("Закрыть",null).show();},null,null);
+    }
     void showProfile(){
         LinearLayout layout=pageLayout();LinearLayout bar=toolbar(layout,"Профиль",null,()->showAccount());line(layout,0);
         LinearLayout main=column();main.setPadding(dp(22),dp(32),dp(22),dp(20));main.setGravity(Gravity.CENTER_HORIZONTAL);ScrollView profileScroll=new ScrollView(this);profileScroll.addView(main,new ScrollView.LayoutParams(-1,-2));layout.addView(profileScroll,new LinearLayout.LayoutParams(-1,0,1));
         FrameLayout photo=photoAvatar(ownName.isEmpty()?account:ownName,account,42);main.addView(photo,new LinearLayout.LayoutParams(dp(100),dp(100)));photo.setOnClickListener(v->pickAvatar());
         TextView title=label(ownName.isEmpty()?account:ownName,23,INK,true);title.setPadding(0,dp(16),0,dp(8));main.addView(title);
         TextView id=label(displayNumber(account),16,PURPLE,false);id.setOnClickListener(v->copyId());main.addView(id);TextView changePhoto=label("Изменить фото",15,PURPLE,true);changePhoto.setPadding(0,dp(12),0,0);main.addView(changePhoto);changePhoto.setOnClickListener(v->pickAvatar());
+        LinearLayout collectibleCard=column();collectibleCard.setBackground(shape(CARD,12));collectibleCard.setVisibility(View.GONE);LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);cp.topMargin=dp(18);main.addView(collectibleCard,cp);
+        final boolean[] lockedName={false};
         root=main;TextView hint=text("Имя пользователя",13,MUTED,false,8);hint.setPadding(0,dp(30),0,0);
         EditText name=field("Имя",InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_CAP_SENTENCES,64);name.setText(ownName);EditText username=field("@username",InputType.TYPE_CLASS_TEXT,32);EditText bio=field("О себе",InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_CAP_SENTENCES,160);TextView info=text("",14,MUTED,false,8);
-        Button save=button("Сохранить");call("GET","/v1/profile",null,d->{name.setText(d.getString("name"));username.setText(d.optString("username"));bio.setText(d.optString("bio"));phones.put(account,d.optString("phone",account));id.setText(displayNumber(account));avatarIds.put(account,d.optString("avatar",""));},info,save);
-        save.setOnClickListener(v->{String value=name.getText().toString().trim();if(value.isEmpty()){name.setError("Введите имя");return;}String u=username.getText().toString().trim().replaceFirst("^@","");if(!u.isEmpty()&&!u.matches("[A-Za-z0-9_]{5,32}")){username.setError("От 5 до 32 латинских букв, цифр или _");return;}JSONObject payload=data("name",value);try{payload.put("username",u);payload.put("bio",bio.getText().toString().trim());}catch(Exception ignored){}call("PUT","/v1/profile",payload,d->{ownName=d.optString("name",value);hideKeyboard();showAccount();},info,save);});
+        Button save=button("Сохранить");call("GET","/v1/profile",null,d->{name.setText(d.getString("name"));username.setText(d.optString("username"));bio.setText(d.optString("bio"));phones.put(account,d.optString("phone",account));id.setText(displayNumber(account));lockedName[0]=d.optBoolean("collectible_username");username.setEnabled(!lockedName[0]);renderCollectibles(collectibleCard,d);if(d.optBoolean("collectible_number"))id.setVisibility(View.GONE);avatarIds.put(account,d.optString("avatar",""));},info,save);
+        save.setOnClickListener(v->{String value=name.getText().toString().trim();if(value.isEmpty()){name.setError("Введите имя");return;}String u=username.getText().toString().trim().replaceFirst("^@","");if(!u.isEmpty()&&!u.matches("[A-Za-z0-9_]{5,32}")){username.setError("От 5 до 32 латинских букв, цифр или _");return;}JSONObject payload=data("name",value);try{if(!lockedName[0])payload.put("username",u);payload.put("bio",bio.getText().toString().trim());}catch(Exception ignored){}call("PUT","/v1/profile",payload,d->{ownName=d.optString("name",value);hideKeyboard();showAccount();},info,save);});
     }
     void showChat(String peer,String name){
         LinearLayout layout=pageLayout();final int current=page;
         LinearLayout bar=horizontal();bar.addView(icon("back","Назад",()->{hideKeyboard();showAccount();}),new LinearLayout.LayoutParams(dp(48),dp(56)));
         bar.addView(photoAvatar(name,peer,19),new LinearLayout.LayoutParams(dp(40),dp(40)));
-        LinearLayout titles=column();titles.setPadding(dp(12),0,0,0);TextView heading=label(name,18,INK,true);heading.setSingleLine();heading.setEllipsize(TextUtils.TruncateAt.END);titles.addView(heading);titles.addView(label(displayNumber(peer),12,MUTED,false));bar.addView(titles,new LinearLayout.LayoutParams(0,-2,1));
+        LinearLayout titles=column();titles.setPadding(dp(12),0,0,0);TextView heading=label(name,18,INK,true);heading.setSingleLine();heading.setEllipsize(TextUtils.TruncateAt.END);titles.addView(heading);titles.addView(label(displayNumber(peer),12,MUTED,false));titles.setOnClickListener(v->showPeerCollectibles(peer,name));bar.addView(titles,new LinearLayout.LayoutParams(0,-2,1));
         ImageButton more=icon("more","Меню чата",()->{});more.setOnClickListener(v->{PopupMenu popup=new PopupMenu(this,more);popup.getMenu().add("Скопировать номер");if(!peer.equals(account)){popup.getMenu().add("Заблокировать");popup.getMenu().add("Разблокировать");}popup.setOnMenuItemClickListener(item->{if(!item.getTitle().equals("Скопировать номер")){boolean block=item.getTitle().equals("Заблокировать");JSONObject data=new JSONObject();try{data.put("blocked",block);}catch(Exception ignored){}call("PUT","/v1/users/"+peer+"/block",data,x->notice(block?"Пользователь заблокирован":"Пользователь разблокирован"),null,null);return true;}((ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("Toxicgram ID",displayNumber(peer)));notice("Номер скопирован");return true;});popup.show();});bar.addView(more,new LinearLayout.LayoutParams(dp(48),dp(56)));layout.addView(bar,new LinearLayout.LayoutParams(-1,dp(56)));line(layout,0);
         FrameLayout backdrop=new FrameLayout(this);backdrop.setBackgroundColor(CHAT);layout.addView(backdrop,new LinearLayout.LayoutParams(-1,0,1));
         View pattern=new View(this){final Paint p=new Paint(3);@Override protected void onDraw(Canvas canvas){super.onDraw(canvas);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(dp(1));p.setColor(light?0x177250c8:0x163c6c95);for(int y=dp(25);y<getHeight();y+=dp(72))for(int x=dp(22);x<getWidth();x+=dp(76)){int shift=(y/dp(72)%2)*dp(20);canvas.drawCircle(x+shift,y,dp(10),p);canvas.drawLine(x+shift-dp(5),y,x+shift+dp(5),y,p);}}};backdrop.addView(pattern,new FrameLayout.LayoutParams(-1,-1));
