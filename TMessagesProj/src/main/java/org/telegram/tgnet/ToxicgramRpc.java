@@ -615,13 +615,16 @@ public final class ToxicgramRpc {
         }
         artPrefs().edit().putString(Long.toString(id),asset).apply();
     }
-    private static TL_stars.TL_starGift gift(JSONObject row)throws Exception{
+    private static TL_stars.TL_starGift gift(JSONObject row)throws Exception{return gift(row,false);}
+    private static TL_stars.TL_starGift gift(JSONObject row,boolean profile)throws Exception{
         TL_stars.TL_starGift g=new TL_stars.TL_starGift();g.id=catalogId(row);g.stars=row.getLong("price");
         g.convert_stars=0;g.upgrade_stars=row.optLong("upgrade_price");g.can_upgrade=g.upgrade_stars>0;
         int supply=row.optInt("supply");
         if(supply>0){g.limited=true;g.availability_total=supply;g.availability_remains=row.optInt("remaining");g.sold_out=g.availability_remains<=0;}
         String asset=row.optString("asset","");
-        if(!asset.isEmpty())downloadGiftArt(g.id,asset);
+        if(!asset.isEmpty()){
+            try{downloadGiftArt(g.id,asset);}catch(Exception e){if(!profile)throw e;org.telegram.messenger.FileLog.e("Toxicgram profile gift art: "+e.getClass().getSimpleName());}
+        }
         TLRPC.TL_document d=new TLRPC.TL_document();
         d.id=g.id;d.access_hash=g.id;d.file_reference=asset.getBytes(StandardCharsets.UTF_8);d.date=1;d.mime_type="application/x-tgsticker";d.dc_id=1;
         String local=giftAnimationPath(d.id);
@@ -754,7 +757,9 @@ public final class ToxicgramRpc {
             TL_stars.getSavedStarGifts query=(TL_stars.getSavedStarGifts)req;
             String owner=peer(a,query.peer),t=token(a);
             TL_stars.TL_payments_savedStarGifts result=new TL_stars.TL_payments_savedStarGifts();
-            if(query.offset!=null&&!query.offset.isEmpty())return result;
+            int offset=0;
+            if(query.offset!=null&&!query.offset.isEmpty()){try{offset=Math.max(0,Integer.parseInt(query.offset));}catch(NumberFormatException e){throw new ApiError(400,"OFFSET_INVALID");}}
+            int limit=Math.max(1,Math.min(30,query.limit>0?query.limit:15)), matched=0;
             JSONArray received=http("GET","/v1/users/"+owner+"/gifts",null,t).getJSONArray("received");
             JSONArray catalog=http("GET","/v1/gifts?dynamic=true",null,t).getJSONArray("catalog");
             for(int i=0;i<received.length();i++){
@@ -762,13 +767,15 @@ public final class ToxicgramRpc {
                 JSONObject item=findGift(catalog,row.getString("kind"));
                 JSONObject collectible=row.optJSONObject("collectible");boolean canUpgrade=collectible==null&&item.optLong("upgrade_price")>0;
                 if((query.exclude_unsaved&&!visible)||(query.exclude_saved&&visible)||(query.exclude_unlimited&&item.optInt("supply")==0)||(query.exclude_upgradable&&canUpgrade)||(query.exclude_unupgradable&&!canUpgrade)||(query.exclude_unique&&collectible!=null))continue;
-                TL_stars.TL_savedStarGift g=new TL_stars.TL_savedStarGift();try{g.gift=collectible==null?gift(item):uniqueGift(collectible,item,owner);}catch(Exception ignored){continue;}g.date=row.getInt("created");g.can_upgrade=canUpgrade;
+                int index=matched++;
+                if(index<offset||index>=offset+limit)continue;
+                TL_stars.TL_savedStarGift g=new TL_stars.TL_savedStarGift();try{g.gift=collectible==null?gift(item,true):uniqueGift(collectible,item,owner);}catch(Exception e){org.telegram.messenger.FileLog.e("Toxicgram saved gift decode: "+e.getClass().getSimpleName());throw e;}g.date=row.getInt("created");g.can_upgrade=canUpgrade;
                 g.msg_id=Math.toIntExact(row.getLong("id"));g.flags=8;g.convert_stars=row.optLong("convert_stars");if(g.convert_stars>0)g.flags|=16;g.unsaved=!visible;g.name_hidden=row.optInt("anonymous")!=0;
                 String sender=row.optString("sender");if(sender.matches("TG-[0-9]{4}-[0-9]{4}")){g.from_id=peerObject(sender);g.flags|=2;try{result.users.add(user(a,http("GET","/v1/users/"+sender,null,t),sender.equals(prefs(a).getString("number",""))));}catch(Exception ignored){}}
                 String message=row.optString("message");if(!message.isEmpty()){g.message=new TLRPC.TL_textWithEntities();g.message.text=message;g.flags|=4;}
                 result.gifts.add(g);
             }
-            result.count=result.gifts.size();return result;
+            result.count=matched;if(offset+limit<matched){result.flags|=1;result.next_offset=Integer.toString(offset+limit);}return result;
         }
         if(req instanceof TL_stars.convertStarGift){
             TL_stars.convertStarGift q=(TL_stars.convertStarGift)req;
