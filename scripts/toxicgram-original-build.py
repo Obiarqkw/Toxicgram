@@ -5,6 +5,15 @@ from pathlib import Path
 import re
 
 root=Path("TMessagesProj")
+# Recolor the approved artwork, retaining the white emblem and shading.
+from PIL import Image
+icon_dir=root/"src/main/res/drawable-nodpi"
+source=Image.open(icon_dir/"toxicgram_launcher_image.webp").convert("RGB")
+hsv=source.convert("HSV")
+for name,shift,dim in [("vintage",100,1),("aqua",46,1),("premium",148,1),("turbo",190,1),("nox",0,0.43)]:
+    pixels=[((h+shift)%256,s,int(v*dim)) if s>35 else (h,s,v) for h,s,v in hsv.getdata()]
+    image=Image.new("HSV",hsv.size);image.putdata(pixels)
+    image.convert("RGB").save(icon_dir/("toxicgram_icon_"+name+".png"))
 english={
     "AppName":"Toxicgram","AppNameBeta":"Toxicgram Dev",
     "YourPhone":"Your Toxicgram number","StartText":"Enter the virtual number issued by your Toxicgram bot.",
@@ -30,7 +39,18 @@ for f in root.glob("src/main/res/values*/strings.xml"):
 for f in [root/"config/release/AndroidManifest_standalone.xml",root/"src/main/AndroidManifest.xml"]:
     if not f.exists():continue
     s=f.read_text(encoding="utf-8")
-    s=re.sub(r'android:(icon|roundIcon)="@mipmap/[^"]+"',r'android:\1="@drawable/toxicgram_launcher"',s)
+    s=re.sub(r'android:(icon|roundIcon)="@mipmap/[^"]+"',r'android:\1="@drawable/toxicgram_launcher_image"',s)
+    # Keep distinct launchers for the six existing activity aliases.
+    def icon_alias(m):
+        block=m.group(0)
+        names={"DefaultIcon":"toxicgram_launcher_image","VintageIcon":"toxicgram_icon_vintage","AquaIcon":"toxicgram_icon_aqua","PremiumIcon":"toxicgram_icon_premium","TurboIcon":"toxicgram_icon_turbo","NoxIcon":"toxicgram_icon_nox"}
+        for key,asset in names.items():
+            if 'org.telegram.messenger.'+key+'"' in block:
+                block=re.sub(r'\s+android:(?:icon|roundIcon)="[^"]+"','',block)
+                block=block.replace("<activity-alias",f'<activity-alias android:icon="@drawable/{asset}" android:roundIcon="@drawable/{asset}"',1)
+                break
+        return block
+    s=re.sub(r'<activity-alias\b.*?</activity-alias>',icon_alias,s,flags=re.S)
     s=re.sub(r'(<meta-data\s+android:name="com.google.android.maps.v2.API_KEY"\s+android:value=")[^"]*(")',r'\1\2',s)
     if "firebase_messaging_auto_init_enabled" not in s:
         s=re.sub(r'(<application\b[^>]*>)',r'\1\n        <meta-data android:name="firebase_messaging_auto_init_enabled" android:value="false" />\n        <meta-data android:name="firebase_analytics_collection_enabled" android:value="false" />',s,count=1,flags=re.S)
