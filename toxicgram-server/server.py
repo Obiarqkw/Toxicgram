@@ -95,10 +95,17 @@ def init():
         CREATE INDEX IF NOT EXISTS admin_user_action_number ON admin_user_actions(number,id);
         CREATE TABLE IF NOT EXISTS admin_user_requests (request_id TEXT PRIMARY KEY, signature TEXT NOT NULL, result TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS admin_audit (id INTEGER PRIMARY KEY AUTOINCREMENT, action TEXT NOT NULL, kind TEXT NOT NULL, created INTEGER NOT NULL);
+        CREATE TABLE IF NOT EXISTS story_publications (id INTEGER PRIMARY KEY, owner TEXT NOT NULL, created INTEGER NOT NULL);
+        CREATE INDEX IF NOT EXISTS story_publications_owner ON story_publications(owner,created);
+        CREATE TABLE IF NOT EXISTS story_assets (story_id INTEGER PRIMARY KEY, media_id TEXT NOT NULL, kind TEXT NOT NULL, width INTEGER NOT NULL, height INTEGER NOT NULL, duration INTEGER NOT NULL, audience TEXT NOT NULL, expires INTEGER NOT NULL);
+        CREATE TABLE IF NOT EXISTS story_orders (owner TEXT NOT NULL, request_id TEXT NOT NULL, signature TEXT NOT NULL, story_id INTEGER NOT NULL, PRIMARY KEY(owner,request_id));
+        CREATE TABLE IF NOT EXISTS story_reads (viewer TEXT NOT NULL, owner TEXT NOT NULL, max_id INTEGER NOT NULL, PRIMARY KEY(viewer,owner));
+        CREATE TABLE IF NOT EXISTS gift_sales (gift_id INTEGER PRIMARY KEY, owner TEXT NOT NULL, sender TEXT NOT NULL, price INTEGER NOT NULL, proceeds INTEGER NOT NULL, created INTEGER NOT NULL);
         CREATE TABLE IF NOT EXISTS stories (id INTEGER PRIMARY KEY AUTOINCREMENT, owner TEXT NOT NULL, text TEXT NOT NULL, created INTEGER NOT NULL);
         CREATE INDEX IF NOT EXISTS story_owner ON stories(owner,created);
         """)
         c.execute("INSERT OR IGNORE INTO room_meta(room_id,mode) SELECT id,CASE WHEN kind='channel' THEN 'channel' ELSE 'basic' END FROM rooms ORDER BY rowid")
+        c.execute("INSERT OR IGNORE INTO story_publications SELECT id,owner,created FROM stories")
         seed_catalog(c)
         seed_bot_manager(c)
         seed_account_notice_sender(c)
@@ -130,11 +137,12 @@ def public_profile(n,own=False):
         details=c.execute("SELECT username,bio FROM profile_details WHERE number=?",(n,)).fetchone()
         avatar=c.execute("SELECT media_id FROM avatars WHERE number=?",(n,)).fetchone()
         names=c.execute("SELECT first_name,last_name FROM profile_names WHERE number=?",(n,)).fetchone()
-        gift_count=c.execute("SELECT COUNT(*) FROM gifts g LEFT JOIN gift_details d ON g.id=d.gift_id WHERE g.recipient=? AND (?=1 OR d.visible=1)",(n,int(own))).fetchone()[0]
+        gift_count=c.execute("SELECT COUNT(*) FROM gifts g LEFT JOIN gift_details d ON g.id=d.gift_id WHERE g.recipient=? AND NOT EXISTS(SELECT 1 FROM gift_sales sale WHERE sale.gift_id=g.id) AND (?=1 OR d.visible=1)",(n,int(own))).fetchone()[0]
         premium=c.execute("SELECT 1 FROM premium_subscriptions WHERE number=? AND paid_until>?",(n,int(time.time()))).fetchone() is not None
         verification=c.execute("SELECT title,description,symbol,color FROM user_verifications WHERE number=?",(n,)).fetchone()
         is_bot=bool(c.execute("SELECT 1 FROM bots WHERE number=?",(n,)).fetchone())
-    return {"is_bot":is_bot,"verification":dict(verification) if verification else None,"premium":premium,"first_name":names["first_name"] if names else (row["name"] if row else phone),"last_name":names["last_name"] if names else "","gift_count":gift_count,"avatar":avatar["media_id"] if avatar else "","number":n,"phone":phone,"name":row["name"] if row else phone,"username":(details["username"] or "") if details else "","bio":details["bio"] if details else ""}
+        rating=gift_rating(c,n)
+    return {"rating":rating,"is_bot":is_bot,"verification":dict(verification) if verification else None,"premium":premium,"first_name":names["first_name"] if names else (row["name"] if row else phone),"last_name":names["last_name"] if names else "","gift_count":gift_count,"avatar":avatar["media_id"] if avatar else "","number":n,"phone":phone,"name":row["name"] if row else phone,"username":(details["username"] or "") if details else "","bio":details["bio"] if details else ""}
 
 def digest(s):
     return hmac.new(PEPPER.encode(), s.encode(), hashlib.sha256).hexdigest()
@@ -1077,6 +1085,9 @@ def get_media(mid:str,request:Request):
          AND NOT EXISTS(SELECT 1 FROM hidden_messages h WHERE h.owner=? AND h.message_id=t.id)) OR EXISTS(
          SELECT 1 FROM room_message_media a JOIN room_messages r ON r.id=a.message_id
          JOIN room_members member ON member.room_id=r.room_id WHERE a.media_id=m.id AND member.number=?))""",(mid,n,n,n,n)).fetchone()
+        if not row:
+            item=c.execute("SELECT s.owner,a.audience,a.expires,m.* FROM story_assets a JOIN stories s ON s.id=a.story_id JOIN media m ON m.id=a.media_id WHERE m.id=? AND a.expires>?",(mid,int(time.time()))).fetchone()
+            if item and story_visible(c,n,item["owner"],item["audience"]): row=item
         if not row: raise HTTPException(404,"File not found")
         return Response(content=row["content"],media_type=row["mime"],headers={"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff","Content-Disposition":"attachment"})
 
@@ -1517,8 +1528,8 @@ def profile_gifts(number:str,request:Request):
         require_peer(c,peer)
         if peer!=n and c.execute("SELECT 1 FROM blocks WHERE (owner=? AND peer=?) OR (owner=? AND peer=?)",(n,peer,peer,n)).fetchone(): raise HTTPException(403,"Gift collection unavailable")
         rows=c.execute("""SELECT g.id,g.kind,g.serial,g.created,g.sender,COALESCE(d.visible,0) AS visible,
-        COALESCE(d.anonymous,0) AS anonymous,COALESCE(d.message,'') AS message,gn.num AS num FROM gifts g LEFT JOIN gift_numbers gn ON gn.gift_id=g.id
-        LEFT JOIN gift_details d ON d.gift_id=g.id WHERE g.recipient=? AND (?=1 OR d.visible=1)
+        COALESCE(d.anonymous,0) AS anonymous,COALESCE(d.message,'') AS message,gn.num AS num,COALESCE((SELECT MAX(price) FROM gift_receipts WHERE gift_id=g.id),0)/2 AS convert_stars FROM gifts g LEFT JOIN gift_numbers gn ON gn.gift_id=g.id
+        LEFT JOIN gift_details d ON d.gift_id=g.id WHERE g.recipient=? AND NOT EXISTS(SELECT 1 FROM gift_sales sale WHERE sale.gift_id=g.id) AND (?=1 OR d.visible=1)
         ORDER BY g.id DESC LIMIT 100""",(peer,int(peer==n))).fetchall()
     return {"received":[gift_row(x,peer==n) for x in rows]}
 
@@ -1530,7 +1541,7 @@ def gift_visibility(gid:int,body:GiftVisibility,request:Request):
     _,n=session(request)
     with db() as c:
         c.execute("BEGIN IMMEDIATE")
-        if not c.execute("SELECT 1 FROM gifts WHERE id=? AND recipient=?",(gid,n)).fetchone(): raise HTTPException(404,"Gift not found")
+        if not c.execute("SELECT 1 FROM gifts WHERE id=? AND recipient=? AND NOT EXISTS(SELECT 1 FROM gift_sales sale WHERE sale.gift_id=gifts.id)",(gid,n)).fetchone(): raise HTTPException(404,"Gift not found")
         c.execute("INSERT INTO gift_details(gift_id,visible) VALUES (?,?) ON CONFLICT(gift_id) DO UPDATE SET visible=excluded.visible",(gid,int(body.visible)))
         c.commit()
     return {"ok":True}
@@ -1541,7 +1552,7 @@ def gift_catalog(request:Request,dynamic:bool=False):
     with db() as c:
         c.execute("INSERT OR IGNORE INTO wallets(number) VALUES (?)",(n,))
         balance=c.execute("SELECT balance FROM wallets WHERE number=?",(n,)).fetchone()[0]
-        rows=c.execute("SELECT id,kind,serial,created FROM gifts WHERE recipient=? ORDER BY id DESC LIMIT 100",(n,)).fetchall()
+        rows=c.execute("SELECT id,kind,serial,created FROM gifts WHERE recipient=? AND NOT EXISTS(SELECT 1 FROM gift_sales sale WHERE sale.gift_id=gifts.id) ORDER BY id DESC LIMIT 100",(n,)).fetchall()
         catalog=catalog_rows(c,dynamic)
     return {"balance":balance,"catalog":catalog,"received":[dict(x) for x in rows]}
 
@@ -1590,41 +1601,155 @@ def send_gift(body:GiftSend,request:Request):
         c.commit()
     return {"serial":serial}
 
+
+def gift_rating(c,n):
+    # Count actual paid gifts once, excluding gifts to oneself and admin grants.
+    points=c.execute("""SELECT COALESCE(SUM(p.price),0) FROM gifts g JOIN
+       (SELECT gift_id,MAX(price) AS price FROM gift_receipts GROUP BY gift_id) p ON p.gift_id=g.id
+       WHERE g.sender=? AND g.recipient<>g.sender AND NOT EXISTS(SELECT 1 FROM gift_sales sale WHERE sale.gift_id=g.id)""",(n,)).fetchone()[0]
+    return {"points":points,"level":1+points//1000,"next_level_points":(points//1000+1)*1000}
+
+@app.post("/v1/gifts/{gid}/sell")
+def sell_gift(gid:int,request:Request):
+    _,n=session(request)
+    with db() as c:
+        c.execute("BEGIN IMMEDIATE")
+        money_active(c,n)
+        prior=c.execute("SELECT owner,proceeds FROM gift_sales WHERE gift_id=?",(gid,)).fetchone()
+        if prior:
+            if prior["owner"]!=n:raise HTTPException(404,"Gift not found")
+            return {"ok":True,"proceeds":prior["proceeds"]}
+        row=c.execute("SELECT g.sender,MAX(r.price) AS price FROM gifts g JOIN gift_receipts r ON r.gift_id=g.id WHERE g.id=? AND g.recipient=? GROUP BY g.id",(gid,n)).fetchone()
+        if not row or row["price"]<2:raise HTTPException(404,"Gift not convertible")
+        proceeds=row["price"]//2
+        money_change(c,n,0,proceeds,"gift_sale")
+        c.execute("INSERT INTO gift_sales VALUES (?,?,?,?,?,?)",(gid,n,row["sender"],row["price"],proceeds,int(time.time())))
+        c.execute("UPDATE gift_details SET visible=0 WHERE gift_id=?",(gid,))
+        c.commit()
+        return {"ok":True,"proceeds":proceeds}
+
 class StoryCreate(BaseModel):
     text:str=Field(min_length=1,max_length=280)
 
-@app.get("/v1/stories")
-def get_stories(request:Request):
+def story_quota(c,n,now):
+    premium=premium_status(c,n)["active"]
+    used=c.execute("SELECT COUNT(*) FROM story_publications WHERE owner=? AND created>?",(n,now-604800)).fetchone()[0]
+    return {"premium":premium,"used":used,"limit":None if premium else 100,"remaining":None if premium else max(0,100-used)}
+
+def story_check(c,n,now):
+    money_active(c,n)
+    quota=story_quota(c,n,now)
+    if quota["remaining"]==0:raise HTTPException(429,"STORY_SEND_FLOOD_WEEKLY")
+
+def story_visible(c,n,owner,audience):
+    if owner==n:return True
+    if c.execute("SELECT 1 FROM blocks WHERE (owner=? AND peer=?) OR (owner=? AND peer=?)",(n,owner,owner,n)).fetchone():return False
+    if audience=="public":return True
+    return bool(c.execute("SELECT 1 FROM messages WHERE (sender=? AND recipient=?) OR (sender=? AND recipient=?) LIMIT 1",(n,owner,owner,n)).fetchone())
+
+def story_cleanup(c,now):
+    c.execute("DELETE FROM media WHERE id IN (SELECT media_id FROM story_assets WHERE expires<=?)",(now,))
+    c.execute("DELETE FROM stories WHERE id IN (SELECT story_id FROM story_assets WHERE expires<=?) OR (created<=? AND NOT EXISTS(SELECT 1 FROM story_assets WHERE story_id=stories.id))",(now,now-86400))
+    c.execute("DELETE FROM story_assets WHERE expires<=?",(now,))
+    c.execute("DELETE FROM story_publications WHERE created<=?",(now-604800,))
+
+@app.get("/v1/stories/quota")
+def stories_quota(request:Request):
     _,n=session(request)
+    with db() as c:return story_quota(c,n,int(time.time()))
+
+@app.get("/v1/stories")
+def get_stories(request:Request,owner:str="",before:int=0):
+    _,n=session(request)
+    if owner:owner=normalize_number(owner)
     with db() as c:
-        c.execute("DELETE FROM stories WHERE created<=?",(int(time.time())-86400,))
-        rows=c.execute("""SELECT s.*,COALESCE(p.name,s.owner) AS name FROM stories s LEFT JOIN profiles p ON p.number=s.owner
-          WHERE s.owner=? OR (EXISTS(SELECT 1 FROM messages m WHERE (m.sender=s.owner AND m.recipient=?) OR (m.sender=? AND m.recipient=s.owner))
-          AND NOT EXISTS(SELECT 1 FROM blocks b WHERE (b.owner=? AND b.peer=s.owner) OR (b.owner=s.owner AND b.peer=?)))
-          ORDER BY s.id DESC LIMIT 100""",(n,n,n,n,n)).fetchall()
-    return {"stories":[dict(x) for x in rows]}
+        now=int(time.time())
+        rows=c.execute("""SELECT s.*,COALESCE(p.name,s.owner) AS name,COALESCE(a.audience,'contacts') AS audience,
+          COALESCE(a.expires,s.created+86400) AS expires,a.media_id,a.kind,a.width,a.height,a.duration,m.name AS file_name,m.mime,m.size,
+          COALESCE(r.max_id,0) AS max_read_id
+          FROM stories s LEFT JOIN profiles p ON p.number=s.owner LEFT JOIN story_assets a ON a.story_id=s.id
+          LEFT JOIN media m ON m.id=a.media_id LEFT JOIN story_reads r ON r.owner=s.owner AND r.viewer=?
+          WHERE COALESCE(a.expires,s.created+86400)>? AND (?='' OR s.owner=?) AND (?=0 OR s.id<?)
+          AND (s.owner=? OR ((a.audience='public' OR EXISTS(SELECT 1 FROM messages m WHERE (m.sender=s.owner AND m.recipient=?) OR (m.sender=? AND m.recipient=s.owner)))
+          AND NOT EXISTS(SELECT 1 FROM blocks b WHERE (b.owner=? AND b.peer=s.owner) OR (b.owner=s.owner AND b.peer=?))))
+          ORDER BY s.id DESC LIMIT 100""",(n,now,owner,owner,before,before,n,n,n,n,n)).fetchall()
+        items=[]
+        for row in rows:
+            item=dict(row)
+            if item["media_id"]:item["attachment"]={"id":item["media_id"],"kind":item["kind"],"name":item["file_name"],"mime":item["mime"],"size":item["size"],"width":item["width"],"height":item["height"],"duration":item["duration"]}
+            items.append(item)
+    return {"stories":items,"users":[public_profile(p) for p in sorted({x["owner"] for x in items})]}
 
 @app.post("/v1/stories")
 def new_story(body:StoryCreate,request:Request):
     _,n=session(request)
-    if not allow("story:"+n): raise HTTPException(429,"Too many requests")
+    if not allow("story:"+n,60):raise HTTPException(429,"Too many requests")
     value=body.text.strip()
-    if not value: raise HTTPException(400,"Empty story")
+    if not value:raise HTTPException(400,"Empty story")
+    now=int(time.time())
     with db() as c:
         c.execute("BEGIN IMMEDIATE")
-        c.execute("DELETE FROM stories WHERE created<=?",(int(time.time())-86400,))
-        if c.execute("SELECT COUNT(*) FROM stories WHERE owner=?",(n,)).fetchone()[0]>=10: raise HTTPException(429,"Story limit")
-        mid=c.execute("INSERT INTO stories(owner,text,created) VALUES (?,?,?)",(n,value,int(time.time()))).lastrowid
+        story_cleanup(c,now);story_check(c,n,now)
+        mid=c.execute("INSERT INTO stories(owner,text,created) VALUES (?,?,?)",(n,value,now)).lastrowid
+        c.execute("INSERT INTO story_publications VALUES (?,?,?)",(mid,n,now));c.commit()
+        return {"id":mid}
+
+@app.post("/v1/stories/media")
+async def publish_story_media(request:Request,caption:str="",kind:str="photo",audience:str="contacts",width:int=0,height:int=0,duration:int=0,period:int=86400,request_id:str=""):
+    _,n=session(request)
+    if not allow("story:"+n,60):raise HTTPException(429,"Too many requests")
+    if len(caption)>2048 or kind not in ("photo","video") or audience not in ("public","contacts") or period not in (21600,43200,86400,172800) or not re.fullmatch(r"[A-Za-z0-9_-]{1,80}",request_id) or not 0<=width<=8192 or not 0<=height<=8192 or not 0<=duration<=60:raise HTTPException(400,"Invalid story")
+    raw=await read_limited(request,MAX_MEDIA)
+    mime=file_mime(raw,"")
+    if kind=="photo" and mime not in ("image/jpeg","image/png","image/webp") or kind=="video" and mime!="video/mp4":raise HTTPException(400,"Invalid media")
+    sig=hashlib.sha256(raw+json.dumps([caption,kind,audience,width,height,duration,period]).encode()).hexdigest()
+    now=int(time.time())
+    with db() as c:
+        c.execute("BEGIN IMMEDIATE")
+        money_active(c,n)
+        prior=c.execute("SELECT signature,story_id FROM story_orders WHERE owner=? AND request_id=?",(n,request_id)).fetchone()
+        if prior:
+            if prior["signature"]!=sig:raise HTTPException(409,"Order mismatch")
+            existing=c.execute("SELECT s.id,s.created,a.expires,a.media_id,m.name,m.mime,m.size,a.kind,a.width,a.height,a.duration FROM stories s JOIN story_assets a ON a.story_id=s.id JOIN media m ON m.id=a.media_id WHERE s.id=?",(prior["story_id"],)).fetchone()
+            if not existing:raise HTTPException(410,"Story expired")
+            result=dict(existing)
+        else:
+            story_cleanup(c,now);story_check(c,n,now)
+            if period!=86400 and not premium_status(c,n)["active"]:raise HTTPException(403,"PREMIUM_REQUIRED")
+            aid=store_media(c,n,"story.mp4" if kind=="video" else "story.jpg",mime,raw)
+            mid=c.execute("INSERT INTO stories(owner,text,created) VALUES (?,?,?)",(n,caption,now)).lastrowid
+            c.execute("INSERT INTO story_publications VALUES (?,?,?)",(mid,n,now))
+            c.execute("INSERT INTO story_assets VALUES (?,?,?,?,?,?,?,?)",(mid,aid,kind,width,height,duration,audience,now+period))
+            c.execute("INSERT INTO story_orders VALUES (?,?,?,?)",(n,request_id,sig,mid))
+            result={"id":mid,"created":now,"expires":now+period,"media_id":aid,"name":"story.mp4" if kind=="video" else "story.jpg","mime":mime,"size":len(raw),"kind":kind,"width":width,"height":height,"duration":duration}
         c.commit()
-    return {"id":mid}
+    result["owner"]=n;result["text"]=caption;result["audience"]=audience
+    result["attachment"]={**{k:result[k] for k in ("name","mime","size","kind","width","height","duration")},"id":result["media_id"]}
+    return result
+
+class StoryRead(BaseModel):
+    owner:str
+    max_id:int=Field(ge=0)
+
+@app.post("/v1/stories/read")
+def read_story(body:StoryRead,request:Request):
+    _,n=session(request);owner=normalize_number(body.owner)
+    with db() as c:
+        row=c.execute("SELECT s.owner,COALESCE(a.audience,'contacts') AS audience FROM stories s LEFT JOIN story_assets a ON a.story_id=s.id WHERE s.id=? AND s.owner=? AND COALESCE(a.expires,s.created+86400)>?",(body.max_id,owner,int(time.time()))).fetchone()
+        if not row or not story_visible(c,n,owner,row["audience"]):raise HTTPException(404,"Story not found")
+        c.execute("INSERT INTO story_reads VALUES (?,?,?) ON CONFLICT(viewer,owner) DO UPDATE SET max_id=MAX(max_id,excluded.max_id)",(n,owner,body.max_id))
+    return {"ok":True}
 
 @app.delete("/v1/stories/{mid}")
 def delete_story(mid:int,request:Request):
     _,n=session(request)
     with db() as c:
-        if not c.execute("DELETE FROM stories WHERE id=? AND owner=?",(mid,n)).rowcount: raise HTTPException(404,"Story not found")
+        c.execute("BEGIN IMMEDIATE")
+        if not c.execute("DELETE FROM stories WHERE id=? AND owner=?",(mid,n)).rowcount:raise HTTPException(404,"Story not found")
+        c.execute("DELETE FROM media WHERE id IN (SELECT media_id FROM story_assets WHERE story_id=?)",(mid,))
+        c.execute("DELETE FROM story_assets WHERE story_id=?",(mid,))
+        c.commit()
     return {"ok":True}
-
 
 # Independent Toxicgram Bot API. Tokens are never stored in plaintext.
 class BotCreate(BaseModel):
