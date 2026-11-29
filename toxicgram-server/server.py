@@ -143,6 +143,7 @@ def init():
         seed_bot_manager(c)
         seed_account_notice_sender(c)
         seed_community(c)
+        seed_upgrade_art(c)
 
 # Stable system room: membership is provisioned on startup and first login.
 COMMUNITY_ROOM="000000000000000000000888"
@@ -2318,7 +2319,24 @@ UPGRADE_BACKDROPS=(
     {"name":"Amethyst","id":2,"permille":350,"center":0x976BBF,"edge":0x513375,"pattern":0xD9B8F4,"text":0xF8EEFF},
     {"name":"Emerald","id":3,"permille":150,"center":0x459D87,"edge":0x1B554C,"pattern":0xA6EBD5,"text":0xECFFF8},
 )
-UPGRADE_SYMBOLS=({"name":"Star","permille":700},{"name":"Diamond","permille":300})
+UPGRADE_SYMBOLS=({"name":"Star","permille":700,"id":1},{"name":"Diamond","permille":300,"id":2})
+
+def symbol_art(item):
+    import math
+    vertices=([[256,64],[448,256],[256,448],[64,256]] if item["id"]==2 else
+              [[round(256+(190 if i%2==0 else 82)*math.sin(i*math.pi/5),3),round(256-(190 if i%2==0 else 82)*math.cos(i*math.pi/5),3)] for i in range(10)])
+    p=lambda v:{"a":0,"k":v}
+    data={"v":"5.7.4","fr":30,"ip":0,"op":30,"w":512,"h":512,"nm":item["name"],"ddd":0,"assets":[],"layers":[{"ddd":0,"ind":1,"ty":4,"nm":"Symbol","sr":1,"ks":{"o":p(100),"r":p(0),"p":p([0,0,0]),"a":p([0,0,0]),"s":p([100,100,100])},"ao":0,"shapes":[{"ty":"sh","ks":p({"i":[[0,0]]*len(vertices),"o":[[0,0]]*len(vertices),"v":vertices,"c":True})},{"ty":"fl","c":p([1,1,1,1]),"o":p(100),"r":1}],"ip":0,"op":30,"st":0,"bm":0}]}
+    raw=gzip.compress(json.dumps(data,separators=(",",":")).encode(),mtime=0)
+    return hashlib.sha256(raw).hexdigest(),raw
+
+def seed_upgrade_art(c):
+    for item in UPGRADE_SYMBOLS:
+        asset,raw=symbol_art(item)
+        c.execute("INSERT OR IGNORE INTO gift_art VALUES (?,?)",(asset,raw))
+
+def upgrade_symbols():
+    return [dict(item,asset=symbol_art(item)[0]) for item in UPGRADE_SYMBOLS]
 
 def upgrade_price(row):
     return max(1,(int(row["price"])+1)//2)
@@ -2332,7 +2350,7 @@ def upgrade_choice(items):
 
 def upgrade_spec(row):
     return {"price":upgrade_price(row),"model":{"name":"Original","asset":row["asset"],"permille":1000},
-            "backdrops":UPGRADE_BACKDROPS,"symbols":UPGRADE_SYMBOLS}
+            "backdrops":UPGRADE_BACKDROPS,"symbols":upgrade_symbols()}
 
 def upgrade_definition(c,kind):
     row=c.execute("SELECT * FROM catalog_gifts WHERE kind=?",(kind,)).fetchone()
@@ -2381,7 +2399,7 @@ def gift_upgrade(gid:int,body:GiftUpgrade,request:Request):
         spec=upgrade_spec(definition)
         if body.expected_price!=spec["price"]:raise HTTPException(412,"GIFT_UPGRADE_PRICE_CHANGED")
         number=c.execute("SELECT COALESCE(MAX(num),0)+1 FROM gift_upgrades WHERE kind=?",(row["kind"],)).fetchone()[0]
-        data={"id":gid,"kind":row["kind"],"title":definition["name"],"num":number,"slug":row["kind"]+"-"+str(number),"model":spec["model"],"backdrop":upgrade_choice(UPGRADE_BACKDROPS),"symbol":upgrade_choice(UPGRADE_SYMBOLS),"price":spec["price"],"created":int(time.time()),"supply":definition["supply"],"keep_original_details":body.keep_original_details}
+        data={"id":gid,"kind":row["kind"],"title":definition["name"],"num":number,"slug":row["kind"]+"-"+str(number),"model":spec["model"],"backdrop":upgrade_choice(UPGRADE_BACKDROPS),"symbol":upgrade_choice(upgrade_symbols()),"price":spec["price"],"created":int(time.time()),"supply":definition["supply"],"keep_original_details":body.keep_original_details}
         money_change(c,n,0,-spec["price"],"gift_upgrade",str(gid))
         c.execute("INSERT INTO gift_upgrades(gift_id,kind,num,attributes) VALUES (?,?,?,?)",(gid,row["kind"],number,json.dumps(data,ensure_ascii=False)))
         if not body.keep_original_details:
