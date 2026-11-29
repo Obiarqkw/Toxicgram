@@ -352,7 +352,7 @@ def session(request):
         raise HTTPException(401,"Unauthorized")
     if row["frozen_since"] is not None:
         path=request.url.path
-        readable=path in ("/v1/me","/v1/profile","/v1/sync","/v1/chats","/v1/rooms","/v1/rooms/sync","/v1/premium","/v1/account/status","/v1/money","/v1/money/history") or path.startswith(("/v1/users/","/v1/chats/","/v1/media/","/v1/rooms/"))
+        readable=path in ("/v1/me","/v1/profile","/v1/sync","/v1/chats","/v1/rooms","/v1/rooms/sync","/v1/premium","/v1/account/status","/v1/money","/v1/money/history","/v1/stories","/v1/stories/quota") or path.startswith(("/v1/users/","/v1/chats/","/v1/media/","/v1/rooms/"))
         if not (request.method=="GET" and readable) and not (request.method=="POST" and path=="/v1/auth/logout"):
             raise HTTPException(403,"ACCOUNT_FROZEN")
     return key,row["number"]
@@ -1634,12 +1634,13 @@ class StoryCreate(BaseModel):
 def story_quota(c,n,now):
     premium=premium_status(c,n)["active"]
     used=c.execute("SELECT COUNT(*) FROM story_publications WHERE owner=? AND created>?",(n,now-604800)).fetchone()[0]
-    return {"premium":premium,"used":used,"limit":None if premium else 100,"remaining":None if premium else max(0,100-used)}
+    next_slot=c.execute("SELECT created FROM story_publications WHERE owner=? AND created>? ORDER BY created DESC LIMIT 1 OFFSET 99",(n,now-604800)).fetchone()
+    return {"premium":premium,"used":used,"limit":None if premium else 100,"remaining":None if premium else max(0,100-used),"retry_at":next_slot[0]+604800 if next_slot and not premium else 0}
 
 def story_check(c,n,now):
     money_active(c,n)
     quota=story_quota(c,n,now)
-    if quota["remaining"]==0:raise HTTPException(429,"STORY_SEND_FLOOD_WEEKLY")
+    if quota["remaining"]==0:raise HTTPException(429,"STORY_SEND_FLOOD_WEEKLY_"+str(quota["retry_at"]))
 
 def story_visible(c,n,owner,audience):
     if owner==n:return True
@@ -1715,7 +1716,7 @@ async def publish_story_media(request:Request,caption:str="",kind:str="photo",au
             result=dict(existing)
         else:
             story_cleanup(c,now);story_check(c,n,now)
-            if period!=86400 and not premium_status(c,n)["active"]:raise HTTPException(403,"PREMIUM_REQUIRED")
+            if not premium_status(c,n)["active"] and (period!=86400 or len(caption)>200):raise HTTPException(403,"PREMIUM_REQUIRED")
             aid=store_media(c,n,"story.mp4" if kind=="video" else "story.jpg",mime,raw)
             mid=c.execute("INSERT INTO stories(owner,text,created) VALUES (?,?,?)",(n,caption,now)).lastrowid
             c.execute("INSERT INTO story_publications VALUES (?,?,?)",(mid,n,now))
