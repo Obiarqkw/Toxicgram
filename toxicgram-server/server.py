@@ -74,6 +74,17 @@ def init():
         CREATE TABLE IF NOT EXISTS message_edits (message_id INTEGER PRIMARY KEY, edited INTEGER NOT NULL);
         CREATE TABLE IF NOT EXISTS phone_aliases (number TEXT PRIMARY KEY, phone TEXT UNIQUE NOT NULL);
         CREATE TABLE IF NOT EXISTS used_phones (phone TEXT PRIMARY KEY);
+        CREATE TABLE IF NOT EXISTS collectible_names (username TEXT PRIMARY KEY COLLATE NOCASE, owner TEXT UNIQUE NOT NULL, created INTEGER NOT NULL);
+        CREATE TABLE IF NOT EXISTS collectible_numbers (phone TEXT PRIMARY KEY, owner TEXT UNIQUE NOT NULL, created INTEGER NOT NULL);
+        CREATE TABLE IF NOT EXISTS collectible_orders (id TEXT PRIMARY KEY, owner TEXT NOT NULL, kind TEXT NOT NULL, asset TEXT NOT NULL, stars INTEGER NOT NULL, rate INTEGER NOT NULL, expires INTEGER NOT NULL, result TEXT NOT NULL DEFAULT '');
+        CREATE INDEX IF NOT EXISTS collectible_orders_owner ON collectible_orders(owner,expires);
+        CREATE TRIGGER IF NOT EXISTS collectible_name_update BEFORE UPDATE OF username ON profile_details
+        WHEN EXISTS(SELECT 1 FROM collectible_names WHERE owner=OLD.number AND username IS NOT NEW.username COLLATE NOCASE)
+          OR EXISTS(SELECT 1 FROM collectible_names WHERE username=NEW.username COLLATE NOCASE AND owner<>NEW.number)
+        BEGIN SELECT RAISE(ABORT,'Collectible username reserved'); END;
+        CREATE TRIGGER IF NOT EXISTS collectible_name_insert BEFORE INSERT ON profile_details
+        WHEN EXISTS(SELECT 1 FROM collectible_names WHERE username=NEW.username COLLATE NOCASE AND owner<>NEW.number)
+        BEGIN SELECT RAISE(ABORT,'Collectible username reserved'); END;
         CREATE TABLE IF NOT EXISTS presence (number TEXT PRIMARY KEY, last_seen INTEGER NOT NULL);
         CREATE INDEX IF NOT EXISTS msg_incoming_cursor ON messages(recipient,id);
         CREATE TABLE IF NOT EXISTS profile_names (number TEXT PRIMARY KEY, first_name TEXT NOT NULL, last_name TEXT NOT NULL DEFAULT '');
@@ -134,7 +145,7 @@ def phone_for(n, prefix=None):
     with db() as c:
         c.execute("BEGIN IMMEDIATE")
         row=c.execute("SELECT phone FROM phone_aliases WHERE number=?",(n,)).fetchone()
-        if row and (prefix is None or row["phone"].startswith(prefix+"000")):
+        if row and (prefix is None or row["phone"].startswith("+888") or row["phone"].startswith(prefix+"000")):
             c.commit()
             return row["phone"]
         prefix=prefix or "+388"
@@ -163,7 +174,9 @@ def public_profile(n,own=False):
         is_bot=bool(c.execute("SELECT 1 FROM bots WHERE number=?",(n,)).fetchone())
         rating=gift_rating(c,n)
         effect=c.execute("SELECT effect FROM profile_effects WHERE number=?",(n,)).fetchone()
-    return {"profile_effect":effect["effect"] if effect else "none","rating":rating,"is_bot":is_bot,"verification":dict(verification) if verification else None,"premium":premium,"first_name":names["first_name"] if names else (row["name"] if row else phone),"last_name":names["last_name"] if names else "","gift_count":gift_count,"avatar":avatar["media_id"] if avatar else "","number":n,"phone":phone,"name":row["name"] if row else phone,"username":(details["username"] or "") if details else "","bio":details["bio"] if details else ""}
+        nft_name=bool(c.execute("SELECT 1 FROM collectible_names WHERE owner=?",(n,)).fetchone())
+        nft_phone=bool(c.execute("SELECT 1 FROM collectible_numbers WHERE owner=?",(n,)).fetchone())
+    return {"collectible_username":nft_name,"collectible_number":nft_phone,"profile_effect":effect["effect"] if effect else "none","rating":rating,"is_bot":is_bot,"verification":dict(verification) if verification else None,"premium":premium,"first_name":names["first_name"] if names else (row["name"] if row else phone),"last_name":names["last_name"] if names else "","gift_count":gift_count,"avatar":avatar["media_id"] if avatar else "","number":n,"phone":phone,"name":row["name"] if row else phone,"username":(details["username"] or "") if details else "","bio":details["bio"] if details else ""}
 
 def digest(s):
     return hmac.new(PEPPER.encode(), s.encode(), hashlib.sha256).hexdigest()
@@ -1066,7 +1079,7 @@ def normalize_number(value):
             row=c.execute("SELECT number FROM profile_details WHERE username=? COLLATE NOCASE",(value[1:],)).fetchone()
         else:
             compact=re.sub(r"[\s()-]","",value)
-            if not re.fullmatch(r"\+(?:7|1|388)000[0-9]{7}",compact):
+            if not re.fullmatch(r"\+(?:7|1|388|888)000[0-9]{7}",compact):
                 raise HTTPException(400,"Invalid Toxicgram number")
             row=c.execute("SELECT number FROM phone_aliases WHERE phone=?",(compact,)).fetchone()
     if not row: raise HTTPException(404,"Account not found")
@@ -2667,13 +2680,91 @@ def manager_reply(owner,manager,value):
     with db() as c:
         c.execute("INSERT INTO messages(sender,recipient,body,created) VALUES (?,?,?,?)",(manager,owner,reply,int(time.time())))
 
+# Internal collectibles only: no blockchain, SIM or Telegram ownership.
+COLLECTIBLE_NAME_PRICE=10000
+COLLECTIBLE_NUMBER_PRICE=25000
+
+def collectible_command(owner,command,args):
+    now=int(time.time())
+    with db() as c:
+        c.execute("BEGIN IMMEDIATE")
+        money_active(c,owner)
+        state=money_state(c,owner)
+        rate=state["stars_per_gram"]
+        def gram_price(stars):
+            return (stars*1000+rate-1)//rate
+        if command=="/nft":
+            return (f"💎 Toxic Collectibles\n1 Gram = {rate} Stars\n"
+                    f"NFT-имя: {COLLECTIBLE_NAME_PRICE} Stars / {gram_price(COLLECTIBLE_NAME_PRICE)/1000:g} Gram\n"
+                    f"NFT-номер +888: {COLLECTIBLE_NUMBER_PRICE} Stars / {gram_price(COLLECTIBLE_NUMBER_PRICE)/1000:g} Gram\n"
+                    "/nftname @username — выбрать имя\n/nftnumber — случайный номер\n"
+                    "/mynft — моя коллекция\nВнутренние коллекционные предметы, не блокчейн и не SIM.")
+        if command=="/mynft":
+            name=c.execute("SELECT username FROM collectible_names WHERE owner=?",(owner,)).fetchone()
+            phone=c.execute("SELECT phone FROM collectible_numbers WHERE owner=?",(owner,)).fetchone()
+            return "💎 Моя коллекция\nИмя: "+("@"+name[0] if name else "нет")+"\nНомер: "+(phone[0] if phone else "нет")
+        if command in ("/nftname","/nftnumber"):
+            kind="name" if command=="/nftname" else "number"
+            table="collectible_names" if kind=="name" else "collectible_numbers"
+            if c.execute("SELECT 1 FROM "+table+" WHERE owner=?",(owner,)).fetchone():
+                return "У вас уже есть предмет этого типа. /mynft"
+            if kind=="name":
+                asset=args.lstrip("@").lower()
+                if not re.fullmatch(r"[a-z0-9_]{5,32}",asset):
+                    return "Используйте /nftname @username (5–32 символа: a-z, 0-9, _)."
+                if c.execute("SELECT 1 FROM profile_details WHERE username=? COLLATE NOCASE AND number<>?",(asset,owner)).fetchone() or c.execute("SELECT 1 FROM collectible_names WHERE username=?",(asset,)).fetchone():
+                    return "Имя занято."
+                stars=COLLECTIBLE_NAME_PRICE
+            else:
+                if args: return "Используйте /nftnumber без параметров."
+                asset="+888000"+f"{secrets.randbelow(10000000):07d}"
+                while c.execute("SELECT 1 FROM used_phones WHERE phone=? UNION SELECT 1 FROM phone_aliases WHERE phone=?",(asset,asset)).fetchone():
+                    asset="+888000"+f"{secrets.randbelow(10000000):07d}"
+                stars=COLLECTIBLE_NUMBER_PRICE
+            c.execute("DELETE FROM collectible_orders WHERE owner=? AND result='' ",(owner,))
+            order=secrets.token_hex(12)
+            c.execute("INSERT INTO collectible_orders VALUES (?,?,?,?,?,?,?,'')",(order,owner,kind,asset,stars,rate,now+300))
+            c.commit()
+            return (f"💎 {asset}\nЦена: {stars} Stars или {gram_price(stars)/1000:g} Gram.\n"
+                    f"Подтвердите покупку одной командой (5 минут):\n/nftbuy {order} stars\n/nftbuy {order} gram")
+        order,_,currency=args.partition(" ")
+        if currency not in ("stars","gram") or not re.fullmatch(r"[0-9a-f]{24}",order):
+            return "Используйте команду подтверждения из предложения."
+        row=c.execute("SELECT * FROM collectible_orders WHERE id=? AND owner=?",(order,owner)).fetchone()
+        if not row: return "Предложение не найдено."
+        if row["result"]: return row["result"]
+        if row["expires"]<=now or row["rate"]!=rate: return "Предложение истекло или курс изменился. Создайте новое."
+        asset=row["asset"]
+        if row["kind"]=="name":
+            if c.execute("SELECT 1 FROM collectible_names WHERE owner=? OR username=?",(owner,asset)).fetchone() or c.execute("SELECT 1 FROM profile_details WHERE username=? COLLATE NOCASE AND number<>?",(asset,owner)).fetchone():
+                return "Имя уже занято или коллекционное имя уже куплено."
+            c.execute("INSERT INTO profile_details(number,username) VALUES (?,?) ON CONFLICT(number) DO UPDATE SET username=excluded.username",(owner,asset))
+            c.execute("INSERT INTO collectible_names VALUES (?,?,?)",(asset,owner,now))
+        else:
+            if c.execute("SELECT 1 FROM collectible_numbers WHERE owner=? OR phone=?",(owner,asset)).fetchone() or c.execute("SELECT 1 FROM used_phones WHERE phone=? UNION SELECT 1 FROM phone_aliases WHERE phone=?",(asset,asset)).fetchone():
+                return "Номер уже занят или коллекционный номер уже куплен."
+            old=c.execute("SELECT phone FROM phone_aliases WHERE number=?",(owner,)).fetchone()
+            if old: c.execute("INSERT OR IGNORE INTO used_phones VALUES (?)",(old[0],))
+            c.execute("INSERT INTO used_phones VALUES (?)",(asset,))
+            c.execute("INSERT INTO phone_aliases VALUES (?,?) ON CONFLICT(number) DO UPDATE SET phone=excluded.phone",(owner,asset))
+            c.execute("INSERT INTO collectible_numbers VALUES (?,?,?)",(asset,owner,now))
+        stars=row["stars"]
+        grams=gram_price(stars)
+        money_change(c,owner,-grams if currency=="gram" else 0,-stars if currency=="stars" else 0,"collectible_"+row["kind"])
+        result=f"✅ Куплено: {asset}\nСписано: "+(f"{grams/1000:g} Gram" if currency=="gram" else f"{stars} Stars")+"\nПредмет активирован в профиле."
+        c.execute("UPDATE collectible_orders SET result=? WHERE id=?",(result,order))
+        c.commit()
+        return result
+
 def manager_command(owner,value):
     command,_,args=value.strip().partition(" ")
     command=command.lower()
     args=args.strip()
+    if command in ("/nft","/nftname","/nftnumber","/nftbuy","/mynft"):
+        return collectible_command(owner,command,args)
     help_text=("BotFather — Toxicgram\n/newbot — create a bot\n/mybots — list your bots\n"
                "/token @username — issue a new token\n/revoke @username — invalidate token\n"
-               "/setname @username New name\n/setdescription @username Description\n/cancel — cancel")
+               "/setname @username New name\n/setdescription @username Description\n/nft — коллекционные имена и номера +888\n/mynft — коллекция\n/cancel — cancel")
     with db() as c:
         if command in ("/start","/help","/cancel"):
             c.execute("DELETE FROM bot_manager_state WHERE owner=?",(owner,))
