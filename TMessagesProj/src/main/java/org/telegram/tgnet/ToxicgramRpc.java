@@ -264,6 +264,8 @@ public final class ToxicgramRpc {
     public static String extraPlugins(int a){return prefs(a).getString("extra_plugins","[]");}
     public static void setExtraPlugins(int a,String value){prefs(a).edit().putString("extra_plugins",value).apply();}
     public static String profileEffect(int a,long user){return prefs(a).getString("effect_"+user,"none");}
+    public static boolean collectibleName(int a,long user){return prefs(a).getBoolean("collectible_name_"+user,false);}
+    public static boolean collectibleNumber(int a,long user){return prefs(a).getBoolean("collectible_number_"+user,false);}
     public static void setProfileEffect(int a,String effect,MoneyCallback callback){
         IO.execute(()->{
             JSONObject result=null;String error=null;
@@ -450,6 +452,7 @@ public final class ToxicgramRpc {
         u.phone=p.optString("phone","").replace("+","");u.username=p.optString("username","");
         self=p.getString("number").equals(prefs(a).getString("number","")) || self;
         if(p.has("profile_effect"))prefs(a).edit().putString("effect_"+u.id,p.optString("profile_effect","none")).apply();
+        if(p.has("collectible_username")||p.has("collectible_number")){android.content.SharedPreferences.Editor e=prefs(a).edit();if(p.has("collectible_username"))e.putBoolean("collectible_name_"+u.id,p.optBoolean("collectible_username"));if(p.has("collectible_number"))e.putBoolean("collectible_number_"+u.id,p.optBoolean("collectible_number"));e.apply();}
         u.premium=p.optBoolean("premium",false);
         u.bot=p.optBoolean("is_bot",false);
         u.self=self;u.flags=2|4|(u.bot?0:16)|(u.username.isEmpty()?0:8)|(self?1024:0)|(u.bot?16384:0);
