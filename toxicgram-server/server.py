@@ -84,6 +84,7 @@ def init():
         CREATE TABLE IF NOT EXISTS activity_reward_optin (number TEXT PRIMARY KEY);
         CREATE TABLE IF NOT EXISTS activity_reward_days (number TEXT NOT NULL,day INTEGER NOT NULL,seconds INTEGER NOT NULL DEFAULT 0,last_seen INTEGER NOT NULL DEFAULT 0,claimed INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(number,day));
         CREATE TABLE IF NOT EXISTS official_posts (request_id TEXT PRIMARY KEY,body TEXT NOT NULL,message_id INTEGER NOT NULL);
+        CREATE TABLE IF NOT EXISTS official_draws (request_id TEXT PRIMARY KEY,day INTEGER NOT NULL,kind TEXT NOT NULL,winner TEXT NOT NULL,gift_id INTEGER NOT NULL,UNIQUE(day,winner));
         CREATE INDEX IF NOT EXISTS msg_incoming_cursor ON messages(recipient,id);
         CREATE TABLE IF NOT EXISTS profile_names (number TEXT PRIMARY KEY, first_name TEXT NOT NULL, last_name TEXT NOT NULL DEFAULT '');
         CREATE TABLE IF NOT EXISTS room_meta (numeric_id INTEGER PRIMARY KEY AUTOINCREMENT, room_id TEXT UNIQUE NOT NULL, about TEXT NOT NULL DEFAULT '', mode TEXT NOT NULL DEFAULT 'basic', created INTEGER NOT NULL DEFAULT 0);
@@ -1394,9 +1395,10 @@ def sync_messages(request:Request,after:int=0,ghost:bool=False,deleted_after:int
     with db() as c:
         freeze=freeze_status(c,n)
         launcher=c.execute("SELECT default_icon FROM launcher_config WHERE id=1").fetchone()[0]
+        active_premium=premium_status(c,n)["active"]
         deleted=c.execute("SELECT id,message_id,sender FROM message_tombstones WHERE recipient=? AND id>? AND deleted>? ORDER BY id LIMIT 101",(n,max(0,deleted_after),now-2592000)).fetchall()
     deletion_cursor=deleted[min(99,len(deleted)-1)]["id"] if deleted else max(0,deleted_after)
-    return {"deleted_messages":[dict(x) for x in deleted[:100]],"deleted_cursor":deletion_cursor,"messages":delivered,"users":profiles,"statuses":statuses,"cursor":cursor,"more":len(rows)>100 or len(deleted)>100,"server_time":now,"account_freeze":freeze,"launcher_icon_default":launcher}
+    return {"deleted_messages":[dict(x) for x in deleted[:100]],"deleted_cursor":deletion_cursor,"messages":delivered,"users":profiles,"statuses":statuses,"cursor":cursor,"more":len(rows)>100 or len(deleted)>100,"server_time":now,"account_freeze":freeze,"launcher_icon_default":launcher,"premium_active":active_premium}
 
 @app.get("/v1/chats/{number}/messages")
 def history(number:str,request:Request,after:int=0,before:int=0):
@@ -1631,9 +1633,9 @@ def sync_rooms(request:Request,after:int=0):
             "cursor":cursor,"more":len(rows)>100}
 
 @app.get("/v1/rooms/by-id/{numeric}")
-def room_by_id(numeric:int,request:Request,offset:int=0,limit:int=0):
+def room_by_id(numeric:int,request:Request,offset:int=0,limit:int=0,member_filter:str="recent",q:str=""):
     _,n=session(request)
-    if offset<0 or limit<0 or limit>1000: raise HTTPException(400,"Invalid member page")
+    if offset<0 or limit<0 or limit>1000 or len(q)>100 or member_filter not in ("recent","search","admins","bots","contacts","empty"): raise HTTPException(400,"Invalid member page")
     with db() as c:
         ensure_community_membership(c,n)
         row=c.execute("SELECT r.*,meta.numeric_id,meta.mode,meta.about,meta.created,(SELECT COUNT(*) FROM room_members x WHERE x.room_id=r.id) AS members FROM rooms r JOIN room_meta meta ON meta.room_id=r.id JOIN room_members m ON m.room_id=r.id WHERE meta.numeric_id=? AND m.number=?",(numeric,n)).fetchone()
@@ -1641,9 +1643,52 @@ def room_by_id(numeric:int,request:Request,offset:int=0,limit:int=0):
         # Legacy Android clients do not request pages; return the complete
         # community roster by default. Other rooms keep their old page size.
         page_size=limit or (-1 if row["id"] in (COMMUNITY_ROOM,OFFICIAL_ROOM) else 100)
-        members=c.execute("SELECT number FROM room_members WHERE room_id=? ORDER BY number LIMIT ? OFFSET ?",(row["id"],page_size,offset)).fetchall()
+        query="""FROM room_members m LEFT JOIN profiles p ON p.number=m.number LEFT JOIN profile_details d ON d.number=m.number
+            LEFT JOIN phone_aliases a ON a.number=m.number WHERE m.room_id=?"""
+        args=[row["id"]]
+        if member_filter=="admins":query+=" AND m.number=?";args.append(row["owner"])
+        if member_filter=="bots":query+=" AND EXISTS(SELECT 1 FROM bots b WHERE b.number=m.number AND b.active=1)"
+        if member_filter=="contacts":query+=" AND EXISTS(SELECT 1 FROM messages z WHERE (z.sender=? AND z.recipient=m.number) OR (z.recipient=? AND z.sender=m.number))";args.extend((n,n))
+        if member_filter=="empty":query+=" AND 0"
+        if q:
+            query+=" AND (instr(lower(COALESCE(p.name,'')),lower(?))>0 OR instr(lower(COALESCE(d.username,'')),lower(?))>0 OR instr(COALESCE(a.phone,''),?)>0)"
+            args.extend((q,q.lstrip("@"),q))
+        count=c.execute("SELECT COUNT(*) "+query,args).fetchone()[0]
+        members=c.execute("SELECT m.number "+query+" ORDER BY m.number LIMIT ? OFFSET ?",args+[page_size,offset]).fetchall()
     next_offset=offset+len(members)
-    return {"room":dict(row,system_community=row["id"]==COMMUNITY_ROOM,can_leave=row["id"] not in (COMMUNITY_ROOM,OFFICIAL_ROOM) and row["owner"]!=n),"users":[public_profile(x["number"]) for x in members],"next_offset":next_offset if next_offset<row["members"] else None}
+    return {"room":dict(row,system_community=row["id"]==COMMUNITY_ROOM,can_leave=row["id"] not in (COMMUNITY_ROOM,OFFICIAL_ROOM) and row["owner"]!=n),"users":[public_profile(x["number"]) for x in members],"next_offset":next_offset if next_offset<count else None,"filtered_count":count}
+
+class RoomPatch(BaseModel):
+    title:str|None=Field(default=None,min_length=1,max_length=80)
+    about:str|None=Field(default=None,max_length=255)
+
+@app.put("/v1/rooms/{rid}")
+def edit_room(rid:str,body:RoomPatch,request:Request):
+    _,n=session(request)
+    with db() as c:
+        c.execute("BEGIN IMMEDIATE")
+        row=get_room(c,rid,n)
+        if row["owner"]!=n:raise HTTPException(403,"Only owner can edit")
+        if body.title is not None:
+            title=body.title.strip()
+            if not title:raise HTTPException(400,"Empty title")
+            c.execute("UPDATE rooms SET title=? WHERE id=?",(title,rid))
+        if body.about is not None:c.execute("UPDATE room_meta SET about=? WHERE room_id=?",(body.about.strip(),rid))
+        c.commit()
+    return {"ok":True}
+
+@app.delete("/v1/rooms/{rid}/members/{number}")
+def remove_room_member(rid:str,number:str,request:Request):
+    _,n=session(request)
+    peer=normalize_number(number)
+    with db() as c:
+        c.execute("BEGIN IMMEDIATE")
+        row=get_room(c,rid,n)
+        if rid in (COMMUNITY_ROOM,OFFICIAL_ROOM) or peer==row["owner"] or (row["owner"]!=n and peer!=n):
+            raise HTTPException(403,"Membership protected")
+        c.execute("DELETE FROM room_members WHERE room_id=? AND number=?",(rid,peer))
+        c.commit()
+    return {"ok":True}
 
 @app.post("/v1/rooms/{rid}/invite")
 def invite_room(rid:str,body:RoomInvite,request:Request):
@@ -2045,6 +2090,56 @@ def official_post(body:OfficialPost,request:Request):
         c.execute("INSERT INTO official_posts VALUES (?,?,?)",(body.request_id,text,mid))
         c.commit()
         return {"id":mid}
+
+class OfficialOwner(BaseModel):
+    number:str=Field(max_length=40)
+
+@app.put("/v1/admin/official/owner")
+def official_owner(body:OfficialOwner,request:Request):
+    admin_auth(request)
+    n=normalize_number(body.number)
+    with db() as c:
+        c.execute("BEGIN IMMEDIATE")
+        money_active(c,n)
+        c.execute("UPDATE rooms SET owner=? WHERE id=?",(n,OFFICIAL_ROOM))
+        c.execute("INSERT OR IGNORE INTO room_members VALUES (?,?)",(OFFICIAL_ROOM,n))
+        c.commit()
+    return {"ok":True,"owner":n}
+
+class OfficialDraw(BaseModel):
+    kind:str=Field(min_length=1,max_length=24)
+    request_id:str=Field(min_length=16,max_length=80)
+
+@app.post("/v1/admin/official/draw")
+def official_draw(body:OfficialDraw,request:Request):
+    admin_auth(request)
+    now=int(time.time())
+    with db() as c:
+        c.execute("BEGIN IMMEDIATE")
+        old=c.execute("SELECT kind,winner,gift_id FROM official_draws WHERE request_id=?",(body.request_id,)).fetchone()
+        if old:
+            if old["kind"]!=body.kind:raise HTTPException(409,"Order mismatch")
+            return dict(old)
+        item=c.execute("SELECT * FROM catalog_gifts WHERE kind=? AND active=1",(body.kind,)).fetchone()
+        if not item or body.kind=="bananchik":raise HTTPException(404,"Gift unavailable")
+        if item["supply"] and item["issued"]>=item["supply"]:raise HTTPException(410,"Sold out")
+        eligible=c.execute("""SELECT d.number FROM activity_reward_days d JOIN activity_reward_optin o ON o.number=d.number
+            JOIN registrations r ON r.number=d.number WHERE d.day=? AND d.seconds>=?
+            AND NOT EXISTS(SELECT 1 FROM account_freezes f WHERE f.number=d.number)
+            AND NOT EXISTS(SELECT 1 FROM official_draws w WHERE w.day=d.day AND w.winner=d.number)
+            ORDER BY d.number""",(now//86400,REWARD_STEP)).fetchall()
+        if not eligible:raise HTTPException(409,"No eligible participants")
+        winner=secrets.choice(eligible)["number"]
+        sender=c.execute("SELECT number FROM account_notice_sender WHERE id=1").fetchone()[0]
+        gid=c.execute("INSERT INTO gifts(sender,recipient,kind,created,serial) VALUES (?,?,?,?,?)",(sender,winner,body.kind,now,secrets.token_hex(8))).lastrowid
+        c.execute("UPDATE catalog_gifts SET issued=issued+1 WHERE id=?",(item["id"],))
+        c.execute("INSERT INTO gift_numbers VALUES (?,?)",(gid,item["issued"]+1))
+        c.execute("INSERT INTO gift_details(gift_id,visible,anonymous,message) VALUES (?,0,0,?)",(gid,"Приз бесплатного розыгрыша Toxicgram"))
+        c.execute("INSERT INTO official_draws VALUES (?,?,?,?,?)",(body.request_id,now//86400,body.kind,winner,gid))
+        c.execute("INSERT INTO room_messages(room_id,sender,body,created) VALUES (?,?,?,?)",(OFFICIAL_ROOM,sender,"Бесплатный розыгрыш завершён: "+item["name"]+". Победитель получил личное уведомление.",now))
+        account_notice(c,winner,"Поздравляем! Вы выиграли подарок "+item["name"]+" в бесплатном розыгрыше Toxicgram.",now)
+        c.commit()
+    return {"kind":body.kind,"winner":winner,"gift_id":gid}
 
 @app.get("/v1/admin/official/status")
 def official_status(request:Request):

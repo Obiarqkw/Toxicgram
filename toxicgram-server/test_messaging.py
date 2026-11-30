@@ -188,6 +188,44 @@ class MessagingTest(unittest.TestCase):
                 self.assertFalse({x["number"] for x in first["users"]}&{x["number"] for x in last["users"]})
                 self.assertEqual(client.get(f"/v1/rooms/{rid}/messages").status_code,401)
 
+    def test_official_channel_and_activity_rewards(self):
+        with tempfile.TemporaryDirectory() as temp:
+            server.DB=str(Path(temp)/"test.sqlite3")
+            server.PEPPER="test-only-key-not-for-deployment-0000000"
+            server.TOKEN=""
+            old_key=server.ADMIN_KEY
+            server.ADMIN_KEY="test-admin-key-not-for-production-12345"
+            try:
+                with TestClient(server.app) as client:
+                    n,code=server.issue(991)
+                    res=client.post("/v1/auth/verify",json={"number":n,"code":code})
+                    self.assertEqual(res.status_code,200)
+                    h={"Authorization":"Bearer "+res.json()["access_token"]}
+                    admin={"Authorization":"Bearer "+server.ADMIN_KEY}
+                    pending,_=server.issue(992)
+                    rooms=client.get("/v1/rooms",headers=h).json()["rooms"]
+                    channel=next(x for x in rooms if x["id"]==server.OFFICIAL_ROOM)
+                    self.assertEqual(channel["members"],2)
+                    self.assertEqual(channel["kind"],"channel")
+                    self.assertEqual(client.post(f"/v1/rooms/{server.OFFICIAL_ROOM}/messages",headers=h,json={"text":"forbidden"}).status_code,403)
+                    data={"text":"News","request_id":"official-test-post-1"}
+                    self.assertEqual(client.post("/v1/admin/official/posts",headers=h,json=data).status_code,401)
+                    first=client.post("/v1/admin/official/posts",headers=admin,json=data)
+                    self.assertEqual(first.status_code,200,first.text)
+                    self.assertEqual(first.json(),client.post("/v1/admin/official/posts",headers=admin,json=data).json())
+                    self.assertEqual(client.get(f"/v1/rooms/{server.OFFICIAL_ROOM}/messages",headers=h).json()["messages"][-1]["text"],"News")
+                    self.assertEqual(client.put("/v1/rewards",headers=h,json={"enabled":True}).status_code,200)
+                    now=int(server.time.time())
+                    with server.db() as db:
+                        db.execute("INSERT OR REPLACE INTO activity_reward_days VALUES (?,?,?,?,?)",(n,now//86400,600,now,0))
+                    self.assertEqual(client.post("/v1/rewards/claim",headers=h).json()["credited"],10)
+                    self.assertEqual(client.post("/v1/rewards/claim",headers=h).json()["credited"],0)
+                    self.assertEqual(client.get("/v1/gifts",headers=h).json()["balance"],1010)
+                    self.assertEqual(client.put("/v1/admin/official/owner",headers=admin,json={"number":n}).status_code,200)
+                    self.assertEqual(client.post(f"/v1/rooms/{server.OFFICIAL_ROOM}/messages",headers=h,json={"text":"Owner"}).status_code,200)
+            finally:
+                server.ADMIN_KEY=old_key
+
     def test_private_messages_and_settings(self):
         with tempfile.TemporaryDirectory() as temp:
             server.DB = str(Path(temp) / "test.sqlite3")
