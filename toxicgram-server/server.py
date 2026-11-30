@@ -2230,7 +2230,7 @@ def gift_art(asset:str):
     if not re.fullmatch(r"[a-f0-9]{64}",asset): raise HTTPException(404)
     with db() as c:
         symbols={x["asset"] for x in upgrade_symbols()}
-        row=c.execute("SELECT data FROM gift_art WHERE id=? AND (EXISTS(SELECT 1 FROM catalog_gifts WHERE asset=?) OR EXISTS(SELECT 1 FROM upgrade_model_catalog WHERE asset=?) OR ?)",(asset,asset,asset,int(asset in symbols))).fetchone()
+        row=c.execute("SELECT data FROM gift_art WHERE id=? AND (EXISTS(SELECT 1 FROM catalog_gifts WHERE asset=?) OR EXISTS(SELECT 1 FROM upgrade_model_catalog WHERE asset=?) OR ? OR EXISTS(SELECT 1 FROM gift_upgrades WHERE json_extract(attributes,\'$.symbol.asset\')=?))",(asset,asset,asset,int(asset in symbols),asset)).fetchone()
     if not row: raise HTTPException(404)
     return Response(row["data"],media_type="application/x-tgsticker",headers={"Cache-Control":"public,max-age=31536000,immutable","X-Content-Type-Options":"nosniff"})
 
@@ -2445,11 +2445,32 @@ def upgrade_price(row):
     return max(1,(int(row["price"])+1)//2)
 
 def upgrade_choice(items):
-    draw=secrets.randbelow(1000)
+    total=sum(item["permille"] for item in items)
+    if total<=0:raise RuntimeError("Invalid upgrade weights")
+    draw=secrets.randbelow(total)
     for item in items:
         draw-=item["permille"]
         if draw<0:return dict(item)
     raise RuntimeError("Invalid upgrade weights")
+
+def diverse_upgrade(c,owner,kind,spec):
+    # Prefer fresh attributes for the same owner and gift family, but do not
+    # promise globally unique combinations or mutate previously issued gifts.
+    recent=[json.loads(row[0]) for row in c.execute(
+        "SELECT u.attributes FROM gift_upgrades u JOIN gifts g ON g.id=u.gift_id WHERE g.recipient=? AND u.kind=? ORDER BY u.num DESC LIMIT 8",(owner,kind))]
+    def key(attr,field):
+        return attr.get(field,{}).get("id" if field=="backdrop" else "asset")
+    combo={}
+    for field,pool in (("model",spec["models"]),("backdrop",spec["backdrops"]),("symbol",spec["symbols"])):
+        # Relax the oldest exclusion first if a particular family has few variants.
+        for window in range(min(3,len(recent)),-1,-1):
+            excluded={key(old,field) for old in recent[:window]}
+            eligible=[x for x in pool if x["permille"]>0 and x.get("id" if field=="backdrop" else "asset") not in excluded]
+            if eligible:
+                combo[field]=upgrade_choice(eligible)
+                break
+        if field not in combo:raise RuntimeError("No available collectible attribute")
+    return combo
 
 def upgrade_spec(c,row):
     models=[dict(x) for x in c.execute("SELECT name,asset,permille,id+100000 AS document_index FROM upgrade_model_catalog WHERE kind=? AND active=1 ORDER BY id",(row["kind"],))]
@@ -2503,7 +2524,7 @@ def gift_upgrade(gid:int,body:GiftUpgrade,request:Request):
         spec=upgrade_spec(c,definition)
         if body.expected_price!=spec["price"]:raise HTTPException(412,"GIFT_UPGRADE_PRICE_CHANGED")
         number=c.execute("SELECT COALESCE(MAX(num),0)+1 FROM gift_upgrades WHERE kind=?",(row["kind"],)).fetchone()[0]
-        data={"id":gid,"kind":row["kind"],"title":definition["name"],"num":number,"slug":row["kind"]+"-"+str(number),"model":upgrade_choice(spec["models"]),"backdrop":upgrade_choice(UPGRADE_BACKDROPS),"symbol":upgrade_choice(upgrade_symbols()),"price":spec["price"],"created":int(time.time()),"supply":definition["supply"],"keep_original_details":body.keep_original_details}
+        data={"id":gid,"kind":row["kind"],"title":definition["name"],"num":number,"slug":row["kind"]+"-"+str(number),**diverse_upgrade(c,n,row["kind"],spec),"price":spec["price"],"created":int(time.time()),"supply":definition["supply"],"keep_original_details":body.keep_original_details}
         money_change(c,n,0,-spec["price"],"gift_upgrade",str(gid))
         c.execute("INSERT INTO gift_upgrades(gift_id,kind,num,attributes) VALUES (?,?,?,?)",(gid,row["kind"],number,json.dumps(data,ensure_ascii=False)))
         if not body.keep_original_details:
