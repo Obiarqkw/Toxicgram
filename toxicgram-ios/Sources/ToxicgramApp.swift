@@ -295,8 +295,8 @@ struct GiftsScreen: View {
         do { let q: Quote = try await session.api.get("/v1/gifts/\(g.id)/upgrade"); quote = q; selected = g }
         catch { self.error = error.localizedDescription }
     }
-    func upgrade() async {
-        guard let g = selected, let q = quote, !processing, q.price > 0 else { return }
+    func upgrade(_ g: Gift, _ q: Quote) async {
+        guard !processing, q.price > 0 else { return }
         processing = true; defer { processing = false; selected = nil; quote = nil }
         do { let _: Upgraded = try await session.api.post("/v1/gifts/\(g.id)/upgrade", ["expected_price": q.price, "keep_original_details": true]); await reload() }
         catch { self.error = error.localizedDescription }
@@ -322,7 +322,7 @@ struct GiftsScreen: View {
                 }
             }.navigationTitle("Подарки").task { await reload() }.refreshable { await reload() }
             .confirmationDialog("Улучшить за \(quote?.price ?? 0) звёзд?", isPresented: Binding(get: { selected != nil }, set: { if !$0 && !processing { selected = nil } }), titleVisibility: .visible) {
-                Button("Подтвердить") { Task { await upgrade() } }
+                if let g = selected, let q = quote { Button("Подтвердить") { Task { await upgrade(g, q) } } }
                 Button("Отмена", role: .cancel) { selected = nil; quote = nil }
             }
         }
