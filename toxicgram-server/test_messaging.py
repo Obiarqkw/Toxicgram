@@ -7,6 +7,44 @@ from fastapi.testclient import TestClient
 import server
 
 class MessagingTest(unittest.TestCase):
+    def test_collectible_number_login(self):
+        with tempfile.TemporaryDirectory() as temp:
+            server.DB=str(Path(temp)/"test.sqlite3")
+            server.PEPPER="test-only-key-not-for-deployment-0000000"
+            server.TOKEN=""
+            with TestClient(server.app) as client:
+                n,code=server.issue(901)
+                initial=client.post("/v1/auth/verify",json={"number":n,"code":code})
+                self.assertEqual(initial.status_code,200)
+                nft="+8880001234567"
+                with server.db() as db:
+                    db.execute("INSERT INTO used_phones VALUES (?)",(nft,))
+                    db.execute("INSERT INTO collectible_numbers VALUES (?,?,?)",(nft,n,1))
+                    db.execute("UPDATE phone_aliases SET phone=? WHERE number=?",(nft,n))
+                    db.execute("UPDATE accounts SET issued=0 WHERE number=?",(n,))
+                _,code=server.issue(901)
+                direct=client.post("/v1/auth/verify",json={"number":nft,"code":code})
+                self.assertEqual(direct.status_code,200)
+                self.assertEqual(direct.json()["number"],n)
+                self.assertEqual(direct.json()["phone"],nft)
+                alias=server.collectible_login_alias(n)
+                self.assertTrue(alias.startswith("+7000"))
+                self.assertEqual(server.collectible_login_alias(n),alias)
+                self.assertEqual(server.phone_for(n,"+7"),nft)
+                with server.db() as db:
+                    db.execute("UPDATE accounts SET issued=0 WHERE number=?",(n,))
+                _,code=server.issue(901)
+                wrong="000000" if code!="000000" else "111111"
+                self.assertEqual(client.post("/v1/auth/verify",json={"number":alias,"code":wrong}).status_code,401)
+                legacy=client.post("/v1/auth/verify",json={"number":alias,"code":code})
+                self.assertEqual(legacy.status_code,200)
+                self.assertEqual(legacy.json()["number"],n)
+                self.assertEqual(legacy.json()["phone"],nft)
+                self.assertEqual(client.post("/v1/auth/verify",json={"number":alias,"code":code}).status_code,401)
+                h={"Authorization":"Bearer "+legacy.json()["access_token"]}
+                self.assertEqual(client.get("/v1/me",headers=h).json()["phone"],nft)
+                self.assertEqual(client.get("/v1/users/"+alias,headers=h).status_code,404)
+
     def test_collectible_upgrade(self):
         with tempfile.TemporaryDirectory() as temp:
             server.DB=str(Path(temp)/"test.sqlite3")
