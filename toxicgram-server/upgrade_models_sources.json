@@ -6122,6 +6122,1960 @@
         "size": 52617,
         "weight": 15
       }
+    ],
+    "sakura-flower": [
+      {
+        "name": "savanna",
+        "path": "models/sakura_flower/savanna.tgs",
+        "sha": "e0243d781bbafed16707b59f560e37b91fa6e6b7",
+        "size": 65037,
+        "weight": 7
+      },
+      {
+        "name": "azure",
+        "path": "models/sakura_flower/azure.tgs",
+        "sha": "72669e596a139a2b2b6ef6fba5e800a3f1f0a1ac",
+        "size": 19484,
+        "weight": 15
+      },
+      {
+        "name": "spotty_leo",
+        "path": "models/sakura_flower/spotty_leo.tgs",
+        "sha": "e7f854c0b1d432d60c2b8defa5b484f90a878b79",
+        "size": 65426,
+        "weight": 7
+      },
+      {
+        "name": "myrtella",
+        "path": "models/sakura_flower/myrtella.tgs",
+        "sha": "ddd8e083c5a039bc23b3ab39eff080c754452e34",
+        "size": 25405,
+        "weight": 5
+      },
+      {
+        "name": "party_bloom",
+        "path": "models/sakura_flower/party_bloom.tgs",
+        "sha": "98e95295598f850e17f45d73c18640f7176641e0",
+        "size": 30014,
+        "weight": 8
+      },
+      {
+        "name": "aetheris",
+        "path": "models/sakura_flower/aetheris.tgs",
+        "sha": "49b3d13bed6973ef97af8837dc26e594ebce2dc9",
+        "size": 17008,
+        "weight": 11
+      },
+      {
+        "name": "hydrangea",
+        "path": "models/sakura_flower/hydrangea.tgs",
+        "sha": "1a0238955b383518920af55956b5e110fb6da676",
+        "size": 17029,
+        "weight": 11
+      },
+      {
+        "name": "nectarium",
+        "path": "models/sakura_flower/nectarium.tgs",
+        "sha": "dbd5b20b826b6be382fb69631f3a71d43ad4a3c6",
+        "size": 23938,
+        "weight": 15
+      },
+      {
+        "name": "violet_iris",
+        "path": "models/sakura_flower/violet_iris.tgs",
+        "sha": "f4076b9a21010c7bc3f8c1455311aeb3f0e318f9",
+        "size": 23879,
+        "weight": 15
+      },
+      {
+        "name": "indigo",
+        "path": "models/sakura_flower/indigo.tgs",
+        "sha": "432adca2088d54b7f3375d1d453cf27192e3a4ea",
+        "size": 24429,
+        "weight": 13
+      },
+      {
+        "name": "solivine",
+        "path": "models/sakura_flower/solivine.tgs",
+        "sha": "975bfaa0fd7ee695a693eb9e47698ef91867b1d6",
+        "size": 23798,
+        "weight": 15
+      },
+      {
+        "name": "hybrid",
+        "path": "models/sakura_flower/hybrid.tgs",
+        "sha": "90169297283dcea73959487f463f5277aef45d4b",
+        "size": 24322,
+        "weight": 12
+      },
+      {
+        "name": "floraven",
+        "path": "models/sakura_flower/floraven.tgs",
+        "sha": "ce0612238a11c94c67e9b6cff1a18aedcd29b858",
+        "size": 23975,
+        "weight": 15
+      },
+      {
+        "name": "bumblebee",
+        "path": "models/sakura_flower/bumblebee.tgs",
+        "sha": "6b6b9191c9a1e98fb27a4cc6f154bdba888e5513",
+        "size": 24448,
+        "weight": 11
+      },
+      {
+        "name": "lanceolata",
+        "path": "models/sakura_flower/lanceolata.tgs",
+        "sha": "4664b05d7a686388def39989edd91b6d8a452381",
+        "size": 23863,
+        "weight": 15
+      },
+      {
+        "name": "hawaii",
+        "path": "models/sakura_flower/hawaii.tgs",
+        "sha": "bc7dfb6377deb5c44fd3ef12ab6f05ca27920fcc",
+        "size": 24035,
+        "weight": 15
+      },
+      {
+        "name": "flameris",
+        "path": "models/sakura_flower/flameris.tgs",
+        "sha": "057ea25b52e3c52381406a684cbd4bc58aaf9f35",
+        "size": 23955,
+        "weight": 15
+      },
+      {
+        "name": "seraphina",
+        "path": "models/sakura_flower/seraphina.tgs",
+        "sha": "309bed3faa44388e8e8708c8dd39ab007c695460",
+        "size": 23949,
+        "weight": 15
+      },
+      {
+        "name": "orchidra",
+        "path": "models/sakura_flower/orchidra.tgs",
+        "sha": "53ff711926d75f2f3b32ad3fd24ddf185d6d2377",
+        "size": 23981,
+        "weight": 15
+      },
+      {
+        "name": "hellebore",
+        "path": "models/sakura_flower/hellebore.tgs",
+        "sha": "9e509cda8879adbb04c416c39731f9eb974c2ccf",
+        "size": 16962,
+        "weight": 11
+      },
+      {
+        "name": "aubrieta",
+        "path": "models/sakura_flower/aubrieta.tgs",
+        "sha": "044a241a10c45db66876545cdfa4ef95a22e8393",
+        "size": 23901,
+        "weight": 15
+      },
+      {
+        "name": "ghostia",
+        "path": "models/sakura_flower/ghostia.tgs",
+        "sha": "2144e5457a818a8058f7bf9d1762d5f48a3b914a",
+        "size": 23966,
+        "weight": 15
+      },
+      {
+        "name": "gerbera",
+        "path": "models/sakura_flower/gerbera.tgs",
+        "sha": "93d85d50da137c23274ff6d0b29eb248c293da44",
+        "size": 16969,
+        "weight": 11
+      },
+      {
+        "name": "brunnera",
+        "path": "models/sakura_flower/brunnera.tgs",
+        "sha": "95dd5028495f111500ce9624f118edcaad9f14f9",
+        "size": 16981,
+        "weight": 11
+      },
+      {
+        "name": "geranium",
+        "path": "models/sakura_flower/geranium.tgs",
+        "sha": "215b99e4fe9b21d9440ab02e0264a3faa42532b1",
+        "size": 16987,
+        "weight": 11
+      },
+      {
+        "name": "sylvaris",
+        "path": "models/sakura_flower/sylvaris.tgs",
+        "sha": "bfa6f6a1ba4a1720eaf0487c74c405fe2f5d54ee",
+        "size": 23929,
+        "weight": 15
+      },
+      {
+        "name": "floravelle",
+        "path": "models/sakura_flower/floravelle.tgs",
+        "sha": "38a1fdb4276d5d3d1e7af6e70c1af164c4778bfb",
+        "size": 24005,
+        "weight": 15
+      },
+      {
+        "name": "crimsonia",
+        "path": "models/sakura_flower/crimsonia.tgs",
+        "sha": "af9e6b2fc64563e412c02a9e633123fc781797bd",
+        "size": 24236,
+        "weight": 13
+      },
+      {
+        "name": "aster",
+        "path": "models/sakura_flower/aster.tgs",
+        "sha": "4049cde558149c52fd37913d598f3609ea7bfb1e",
+        "size": 23902,
+        "weight": 15
+      },
+      {
+        "name": "tropicana",
+        "path": "models/sakura_flower/tropicana.tgs",
+        "sha": "4ed0898b105b9d2911a87f5f3bc7936ef762f180",
+        "size": 24332,
+        "weight": 13
+      },
+      {
+        "name": "false_bird",
+        "path": "models/sakura_flower/false_bird.tgs",
+        "sha": "ce4596d34b64b9aa49b3c12fa010b1a73112305e",
+        "size": 23850,
+        "weight": 15
+      },
+      {
+        "name": "oxalis",
+        "path": "models/sakura_flower/oxalis.tgs",
+        "sha": "5b3042004524546671a201ef355bc4fd37ed8341",
+        "size": 24282,
+        "weight": 13
+      },
+      {
+        "name": "meadowlyn",
+        "path": "models/sakura_flower/meadowlyn.tgs",
+        "sha": "42f3644726fe30be77a1d8d01c7c2d065a1934a1",
+        "size": 23941,
+        "weight": 15
+      },
+      {
+        "name": "celestara",
+        "path": "models/sakura_flower/celestara.tgs",
+        "sha": "710558ec17aede847b6854706df048869cba55e3",
+        "size": 23995,
+        "weight": 15
+      },
+      {
+        "name": "aurivelle",
+        "path": "models/sakura_flower/aurivelle.tgs",
+        "sha": "09d26d777051877e2f814f7cb7d54efdebbdb509",
+        "size": 23965,
+        "weight": 15
+      },
+      {
+        "name": "marigold",
+        "path": "models/sakura_flower/marigold.tgs",
+        "sha": "5f3f59f66622f7d6e8fb11dfaeac178c363aa709",
+        "size": 23888,
+        "weight": 15
+      },
+      {
+        "name": "zephyra",
+        "path": "models/sakura_flower/zephyra.tgs",
+        "sha": "2b9d22c0a3eac816bb98e56de96e1a2551ceb910",
+        "size": 24075,
+        "weight": 15
+      },
+      {
+        "name": "clivia",
+        "path": "models/sakura_flower/clivia.tgs",
+        "sha": "d77600268f6f7f79790aa469ed8c8e586d85e6ee",
+        "size": 16955,
+        "weight": 11
+      },
+      {
+        "name": "jellybud",
+        "path": "models/sakura_flower/jellybud.tgs",
+        "sha": "6299d2b347fd2e8f385de8e8d5dd0582fc4467be",
+        "size": 17733,
+        "weight": 6
+      },
+      {
+        "name": "dark_loader",
+        "path": "models/sakura_flower/dark_loader.tgs",
+        "sha": "9c5170c4fadf5791afa03295f80991552a823959",
+        "size": 32361,
+        "weight": 8
+      },
+      {
+        "name": "loves_or_not",
+        "path": "models/sakura_flower/loves_or_not.tgs",
+        "sha": "550627e9689404f7baf9f695654f19c4d817d713",
+        "size": 13582,
+        "weight": 4
+      },
+      {
+        "name": "icebound",
+        "path": "models/sakura_flower/icebound.tgs",
+        "sha": "26cff5ec229b6af14fbf4e3464329a2f4ed67689",
+        "size": 34943,
+        "weight": 4
+      },
+      {
+        "name": "glitch",
+        "path": "models/sakura_flower/glitch.tgs",
+        "sha": "cf2420ad6ac440aaf62c56a5820d20bf2eb880ee",
+        "size": 63379,
+        "weight": 7
+      },
+      {
+        "name": "wildflower",
+        "path": "models/sakura_flower/wildflower.tgs",
+        "sha": "80863137c9133a61b50b109a4239cab9de3ef4f4",
+        "size": 36561,
+        "weight": 6
+      },
+      {
+        "name": "big_bang",
+        "path": "models/sakura_flower/big_bang.tgs",
+        "sha": "6ed5c9855cc0cbda57cd662746240e775c35651a",
+        "size": 43563,
+        "weight": 4
+      },
+      {
+        "name": "silveria",
+        "path": "models/sakura_flower/silveria.tgs",
+        "sha": "0f1ddc74bc5a6f1b500447aee27edb656aba1eed",
+        "size": 28300,
+        "weight": 8
+      },
+      {
+        "name": "nightshade",
+        "path": "models/sakura_flower/nightshade.tgs",
+        "sha": "0e22f1d8cfa315058dbb8d8f3b0a4d35bcef13b8",
+        "size": 17198,
+        "weight": 11
+      },
+      {
+        "name": "cosmea",
+        "path": "models/sakura_flower/cosmea.tgs",
+        "sha": "137c022638f6ce8d347d283a9eb4f36919afbb0c",
+        "size": 23879,
+        "weight": 15
+      },
+      {
+        "name": "bull’s_eye",
+        "path": "models/sakura_flower/bull’s_eye.tgs",
+        "sha": "2448bf4ce38ae1cdcedef59e63e80c8b26faedd6",
+        "size": 23516,
+        "weight": 4
+      },
+      {
+        "name": "monsoon",
+        "path": "models/sakura_flower/monsoon.tgs",
+        "sha": "54de0111e0a5c59cacd2adfa39ed19e6c5082f86",
+        "size": 40775,
+        "weight": 4
+      },
+      {
+        "name": "goldensia",
+        "path": "models/sakura_flower/goldensia.tgs",
+        "sha": "94c8c94743db57081b869421f5096a6e968f96de",
+        "size": 28262,
+        "weight": 8
+      },
+      {
+        "name": "snowdrop",
+        "path": "models/sakura_flower/snowdrop.tgs",
+        "sha": "a05f28362626d2120581ea250c0013009cbd76b7",
+        "size": 41606,
+        "weight": 4
+      },
+      {
+        "name": "carnation",
+        "path": "models/sakura_flower/carnation.tgs",
+        "sha": "faa7d4df6577fea6750311d8ffd1a8172763ea87",
+        "size": 31772,
+        "weight": 2
+      },
+      {
+        "name": "fabulous",
+        "path": "models/sakura_flower/fabulous.tgs",
+        "sha": "0c78321630bcaf01f5d41bcce59c72841b985109",
+        "size": 24790,
+        "weight": 15
+      },
+      {
+        "name": "pokerface",
+        "path": "models/sakura_flower/pokerface.tgs",
+        "sha": "af3b773376ef1f7871b9924b90f1bb9003073bd3",
+        "size": 18718,
+        "weight": 7
+      },
+      {
+        "name": "bronzula",
+        "path": "models/sakura_flower/bronzula.tgs",
+        "sha": "e38ebdce0e3e02c47034dbeb553a08f41896beab",
+        "size": 28747,
+        "weight": 8
+      },
+      {
+        "name": "blazing_dusk",
+        "path": "models/sakura_flower/blazing_dusk.tgs",
+        "sha": "e4132292ca5ef57ea49e28b81167e4c2e35969c4",
+        "size": 64280,
+        "weight": 4
+      },
+      {
+        "name": "ping_blossom",
+        "path": "models/sakura_flower/ping_blossom.tgs",
+        "sha": "9046f9dcee5a3ab4de83b90a3895fa3cfd4631b7",
+        "size": 23376,
+        "weight": 7
+      },
+      {
+        "name": "fire_bloom",
+        "path": "models/sakura_flower/fire_bloom.tgs",
+        "sha": "4ebf764233777238a1b6f2c89fd2295a7d875d27",
+        "size": 40000,
+        "weight": 4
+      },
+      {
+        "name": "lemon_queen",
+        "path": "models/sakura_flower/lemon_queen.tgs",
+        "sha": "73186c7692d7e4685bf651be848517c7d6fea116",
+        "size": 19448,
+        "weight": 12
+      },
+      {
+        "name": "dahlia",
+        "path": "models/sakura_flower/dahlia.tgs",
+        "sha": "e3cd1b16fcd0cb849e5c5bcf4813ac476094a987",
+        "size": 19604,
+        "weight": 12
+      },
+      {
+        "name": "windy",
+        "path": "models/sakura_flower/windy.tgs",
+        "sha": "7cc7b20ba31442674f27e867a96223f7489a9cb0",
+        "size": 36433,
+        "weight": 8
+      },
+      {
+        "name": "plumeria",
+        "path": "models/sakura_flower/plumeria.tgs",
+        "sha": "30833e3fb26183308d336c76b4fc672691eb27e6",
+        "size": 10222,
+        "weight": 8
+      },
+      {
+        "name": "barbia",
+        "path": "models/sakura_flower/barbia.tgs",
+        "sha": "a9dd5db3fb210ce3e8f3b0804fb88e86d292e80e",
+        "size": 23867,
+        "weight": 15
+      },
+      {
+        "name": "primrose",
+        "path": "models/sakura_flower/primrose.tgs",
+        "sha": "22010af8e1f81f001281c434d54b9c3cd95ccb24",
+        "size": 24551,
+        "weight": 15
+      },
+      {
+        "name": "pixel_bloom",
+        "path": "models/sakura_flower/pixel_bloom.tgs",
+        "sha": "664f02af62efacf85761b52ab917239f3e4d51f1",
+        "size": 46890,
+        "weight": 4
+      },
+      {
+        "name": "party_time",
+        "path": "models/sakura_flower/party_time.tgs",
+        "sha": "3b287c046b2ee5e618d79effb3ac3b6ff95aaa9a",
+        "size": 24929,
+        "weight": 7
+      },
+      {
+        "name": "shake_it",
+        "path": "models/sakura_flower/shake_it.tgs",
+        "sha": "9fa09fd71385c6870bca1733b5e5a33eeb59e5d6",
+        "size": 23154,
+        "weight": 4
+      },
+      {
+        "name": "hollyhock",
+        "path": "models/sakura_flower/hollyhock.tgs",
+        "sha": "9d27612ba6e75db93b41dce8742f328efbf6c241",
+        "size": 17468,
+        "weight": 12
+      },
+      {
+        "name": "anemone",
+        "path": "models/sakura_flower/anemone.tgs",
+        "sha": "953399a8246038a1b18110cd36dea7725701d96d",
+        "size": 19430,
+        "weight": 12
+      },
+      {
+        "name": "white_peony",
+        "path": "models/sakura_flower/white_peony.tgs",
+        "sha": "22b2b03d76b8e6bde5c2dd1e607ffcc39fd2a659",
+        "size": 44926,
+        "weight": 8
+      },
+      {
+        "name": "morning_sun",
+        "path": "models/sakura_flower/morning_sun.tgs",
+        "sha": "26bc8e624f6a3e3c2299a447ba869804bffdc091",
+        "size": 10611,
+        "weight": 8
+      },
+      {
+        "name": "wilted",
+        "path": "models/sakura_flower/wilted.tgs",
+        "sha": "718d6c42d90ae84c62e4a446a9fceae6e72a8ffb",
+        "size": 39536,
+        "weight": 2
+      },
+      {
+        "name": "violet",
+        "path": "models/sakura_flower/violet.tgs",
+        "sha": "16066e6668252345f2e3e53b95766af8cdff4804",
+        "size": 17758,
+        "weight": 15
+      },
+      {
+        "name": "flowey",
+        "path": "models/sakura_flower/flowey.tgs",
+        "sha": "6fbd9eba6513593959a57952dc083711d6c927b8",
+        "size": 35207,
+        "weight": 1
+      },
+      {
+        "name": "peach_perfect",
+        "path": "models/sakura_flower/peach_perfect.tgs",
+        "sha": "02412db4fa9bec7f4dbf0b2625e36ab63527cacd",
+        "size": 23861,
+        "weight": 15
+      },
+      {
+        "name": "hibiscus",
+        "path": "models/sakura_flower/hibiscus.tgs",
+        "sha": "94e09a6f2e38a102a65e53ba49ae46f9d2f3b7ca",
+        "size": 24067,
+        "weight": 15
+      },
+      {
+        "name": "sakura",
+        "path": "models/sakura_flower/sakura.tgs",
+        "sha": "22ba92cfb4172ea9356a96db0a2d5bc8a0890a6e",
+        "size": 37055,
+        "weight": 4
+      },
+      {
+        "name": "vanilla",
+        "path": "models/sakura_flower/vanilla.tgs",
+        "sha": "2c9f1a17e5560fad41ab1045548e3b1b4c395d0b",
+        "size": 24102,
+        "weight": 15
+      },
+      {
+        "name": "peony",
+        "path": "models/sakura_flower/peony.tgs",
+        "sha": "a149d92773e0d11f9c530740b6c97cf177d313b7",
+        "size": 44440,
+        "weight": 8
+      },
+      {
+        "name": "allamanda",
+        "path": "models/sakura_flower/allamanda.tgs",
+        "sha": "83d3046aebfc08424dc477195fc503806093dced",
+        "size": 17217,
+        "weight": 11
+      },
+      {
+        "name": "sunflower",
+        "path": "models/sakura_flower/sunflower.tgs",
+        "sha": "90bf85de20231f6d327efb9a95e324dc0b3da2f1",
+        "size": 16250,
+        "weight": 2
+      },
+      {
+        "name": "venus_flytrap",
+        "path": "models/sakura_flower/venus_flytrap.tgs",
+        "sha": "eb839dc02dd5e590519398a5d6203fa372bc4958",
+        "size": 47383,
+        "weight": 4
+      },
+      {
+        "name": "heartbeat",
+        "path": "models/sakura_flower/heartbeat.tgs",
+        "sha": "3fc002125f20601276bca6429781d8740af0b410",
+        "size": 18038,
+        "weight": 4
+      },
+      {
+        "name": "bubblia",
+        "path": "models/sakura_flower/bubblia.tgs",
+        "sha": "7226a0f5790406818c6ff99039ccd7d1b03fba2e",
+        "size": 22462,
+        "weight": 4
+      },
+      {
+        "name": "red_poppy",
+        "path": "models/sakura_flower/red_poppy.tgs",
+        "sha": "1195c57a6c0866c1f64c73761051d9e6b8350e2d",
+        "size": 23452,
+        "weight": 8
+      },
+      {
+        "name": "dog_flower",
+        "path": "models/sakura_flower/dog_flower.tgs",
+        "sha": "efcec015986f8d33fa204a1f945d5668ef9a49b1",
+        "size": 20268,
+        "weight": 2
+      },
+      {
+        "name": "petunia",
+        "path": "models/sakura_flower/petunia.tgs",
+        "sha": "ea605b6033804d9433c0aba74f350e0bdb3d259e",
+        "size": 25024,
+        "weight": 11
+      },
+      {
+        "name": "twilight",
+        "path": "models/sakura_flower/twilight.tgs",
+        "sha": "23b9b5115427302c5c5354d522e66ddfeb869cbc",
+        "size": 40400,
+        "weight": 15
+      },
+      {
+        "name": "yellow_poppy",
+        "path": "models/sakura_flower/yellow_poppy.tgs",
+        "sha": "be77127faeeab9242498fe5ec2f48665e4dd8b3a",
+        "size": 22661,
+        "weight": 8
+      },
+      {
+        "name": "meower",
+        "path": "models/sakura_flower/meower.tgs",
+        "sha": "c091b0e7650f1361e7db0b66e95df0791f799ed1",
+        "size": 21423,
+        "weight": 2
+      },
+      {
+        "name": "shimeria",
+        "path": "models/sakura_flower/shimeria.tgs",
+        "sha": "d8f4a7f725b6afc8020fe38c2b7b3fb6c908caa1",
+        "size": 20208,
+        "weight": 7
+      },
+      {
+        "name": "luminosia",
+        "path": "models/sakura_flower/luminosia.tgs",
+        "sha": "3d06b3777dd6df06f34449ce8ad404bf08cb6ef9",
+        "size": 21018,
+        "weight": 7
+      },
+      {
+        "name": "zap_aster",
+        "path": "models/sakura_flower/zap_aster.tgs",
+        "sha": "236128052f16961f828ddc5439deafa6459a4db8",
+        "size": 65095,
+        "weight": 2
+      },
+      {
+        "name": "dark_neo",
+        "path": "models/sakura_flower/dark_neo.tgs",
+        "sha": "64d933947c2acc457eb7241663c52b8b08503721",
+        "size": 21681,
+        "weight": 4
+      },
+      {
+        "name": "verdania",
+        "path": "models/sakura_flower/verdania.tgs",
+        "sha": "db4bfca9a439fc562bdd1e5cd4e12776941cbfb0",
+        "size": 39968,
+        "weight": 15
+      },
+      {
+        "name": "noctivis",
+        "path": "models/sakura_flower/noctivis.tgs",
+        "sha": "467a90664558fe8cd2cfa6118a7ea9566d733e94",
+        "size": 40269,
+        "weight": 15
+      },
+      {
+        "name": "eclipsia",
+        "path": "models/sakura_flower/eclipsia.tgs",
+        "sha": "657e4cf55ddde93cc0991d1c3b7d2072c47f4265",
+        "size": 39832,
+        "weight": 15
+      },
+      {
+        "name": "floris",
+        "path": "models/sakura_flower/floris.tgs",
+        "sha": "953022550596c067ada5bbcc8ace1dc8d7f34870",
+        "size": 40141,
+        "weight": 15
+      },
+      {
+        "name": "lunaris",
+        "path": "models/sakura_flower/lunaris.tgs",
+        "sha": "fb85a08b296165ebc922b6c507a1559261d49cfa",
+        "size": 39869,
+        "weight": 15
+      }
+    ],
+    "swiss-watch": [
+      {
+        "name": "the_original",
+        "path": "models/swiss_watch/the_original.tgs",
+        "sha": "ca05bb9fceb37adb76ef5a1ff0706c8be1364c81",
+        "size": 19929,
+        "weight": 30
+      },
+      {
+        "name": "amazon",
+        "path": "models/swiss_watch/amazon.tgs",
+        "sha": "833fd89452db8be6e2bfb3c86d27ca604abe9326",
+        "size": 19122,
+        "weight": 25
+      },
+      {
+        "name": "tachymeter",
+        "path": "models/swiss_watch/tachymeter.tgs",
+        "sha": "7851b03843732ba51da042b8a6c448804ca6381c",
+        "size": 20312,
+        "weight": 25
+      },
+      {
+        "name": "gold_band",
+        "path": "models/swiss_watch/gold_band.tgs",
+        "sha": "f5b5045f3286a913b48e35089a4e50b1edeee5d7",
+        "size": 20433,
+        "weight": 30
+      },
+      {
+        "name": "full_tint",
+        "path": "models/swiss_watch/full_tint.tgs",
+        "sha": "0296463d07ca5429d9dded463e8a50b482ab4dae",
+        "size": 19102,
+        "weight": 25
+      },
+      {
+        "name": "diamond_ring",
+        "path": "models/swiss_watch/diamond_ring.tgs",
+        "sha": "ae45faac8f58f3edc65911c4cd55c73c1e9ed3fa",
+        "size": 25515,
+        "weight": 25
+      },
+      {
+        "name": "royal_purple",
+        "path": "models/swiss_watch/royal_purple.tgs",
+        "sha": "0767186e2b07ca13fe72a299b4d0fb77d5989bfa",
+        "size": 19567,
+        "weight": 30
+      },
+      {
+        "name": "patrician",
+        "path": "models/swiss_watch/patrician.tgs",
+        "sha": "c706d808e464722144b94fb94b5cee3dc0c82301",
+        "size": 27077,
+        "weight": 25
+      },
+      {
+        "name": "day-date",
+        "path": "models/swiss_watch/day-date.tgs",
+        "sha": "5c9cc388fc8034674bc21fb2ef3cd9775ba24383",
+        "size": 19822,
+        "weight": 25
+      },
+      {
+        "name": "blue_bezel",
+        "path": "models/swiss_watch/blue_bezel.tgs",
+        "sha": "2faee8564a21d9ea24db1c786dd18e9f25da4561",
+        "size": 19691,
+        "weight": 30
+      },
+      {
+        "name": "blue_daytona",
+        "path": "models/swiss_watch/blue_daytona.tgs",
+        "sha": "3acbb0eebe282020d438eb67b23282d4edb4a513",
+        "size": 19631,
+        "weight": 25
+      },
+      {
+        "name": "bronze_age",
+        "path": "models/swiss_watch/bronze_age.tgs",
+        "sha": "95de1eae9559b74b368669af33b74d30a50b5930",
+        "size": 19918,
+        "weight": 25
+      },
+      {
+        "name": "sovereign",
+        "path": "models/swiss_watch/sovereign.tgs",
+        "sha": "0751da7727deccebf7f9629c4c3037e51df873fd",
+        "size": 20751,
+        "weight": 20
+      },
+      {
+        "name": "zenith",
+        "path": "models/swiss_watch/zenith.tgs",
+        "sha": "57c813dc7d97d9a8f7c8502471669c0944ff4728",
+        "size": 19942,
+        "weight": 25
+      },
+      {
+        "name": "top_gun",
+        "path": "models/swiss_watch/top_gun.tgs",
+        "sha": "245a55dcffadb7740ea2ec7c90cbaf2b70a1cd4f",
+        "size": 19996,
+        "weight": 20
+      },
+      {
+        "name": "infinite_loop",
+        "path": "models/swiss_watch/infinite_loop.tgs",
+        "sha": "4ba532cf099aa6f6934523b8dbeb660837537695",
+        "size": 16128,
+        "weight": 20
+      },
+      {
+        "name": "copper_clock",
+        "path": "models/swiss_watch/copper_clock.tgs",
+        "sha": "c81933a469eb8d748c6789244d3e69c881b9b5ec",
+        "size": 19723,
+        "weight": 20
+      },
+      {
+        "name": "ball_pit",
+        "path": "models/swiss_watch/ball_pit.tgs",
+        "sha": "48ef410b9c158d5d52dd2337dd0bbe5d479d70e9",
+        "size": 18032,
+        "weight": 20
+      },
+      {
+        "name": "rockefeller",
+        "path": "models/swiss_watch/rockefeller.tgs",
+        "sha": "7349ebd41880cc34c3c8ecdb09ce6cc28bb765ad",
+        "size": 17361,
+        "weight": 20
+      },
+      {
+        "name": "chromatic",
+        "path": "models/swiss_watch/chromatic.tgs",
+        "sha": "ade21d8f9510afffe0f859a110d8b14e6f79f2da",
+        "size": 17868,
+        "weight": 20
+      },
+      {
+        "name": "platinum",
+        "path": "models/swiss_watch/platinum.tgs",
+        "sha": "7ef23c96b18d4e3360f301b48158f71700da3f41",
+        "size": 19484,
+        "weight": 20
+      },
+      {
+        "name": "timeless",
+        "path": "models/swiss_watch/timeless.tgs",
+        "sha": "1c2f8e42ed06addd2e86f5457445ea79e512b9c3",
+        "size": 16554,
+        "weight": 20
+      },
+      {
+        "name": "el_dorado",
+        "path": "models/swiss_watch/el_dorado.tgs",
+        "sha": "bb98a7409faf7a3a5719f7e0e5a7936f8fa513ec",
+        "size": 20337,
+        "weight": 20
+      },
+      {
+        "name": "galactic_year",
+        "path": "models/swiss_watch/galactic_year.tgs",
+        "sha": "b430eabb7b409754a335d5cb3e3d6e3fa9940ac1",
+        "size": 16129,
+        "weight": 20
+      },
+      {
+        "name": "patriot",
+        "path": "models/swiss_watch/patriot.tgs",
+        "sha": "993649309df2fddb131e201104dd0361747ba339",
+        "size": 20971,
+        "weight": 20
+      },
+      {
+        "name": "xenowatch",
+        "path": "models/swiss_watch/xenowatch.tgs",
+        "sha": "019f095334d0084601d1dcfbdf21e56cc674bb0c",
+        "size": 27433,
+        "weight": 15
+      },
+      {
+        "name": "dr._strange",
+        "path": "models/swiss_watch/dr._strange.tgs",
+        "sha": "15f1cc9323e7b94cdba02b549aa1038d8df94534",
+        "size": 26367,
+        "weight": 15
+      },
+      {
+        "name": "secret_agent",
+        "path": "models/swiss_watch/secret_agent.tgs",
+        "sha": "29870c7d8cb9c872d22fdb75da36853a9e01a7f3",
+        "size": 20009,
+        "weight": 15
+      },
+      {
+        "name": "asteroid",
+        "path": "models/swiss_watch/asteroid.tgs",
+        "sha": "47de5fe0e5f4c4f8f2da495e767b630de8e9626f",
+        "size": 26517,
+        "weight": 15
+      },
+      {
+        "name": "helicopter",
+        "path": "models/swiss_watch/helicopter.tgs",
+        "sha": "f2fdfafaf33dd22dc745b1231601fdb215bd22b0",
+        "size": 18140,
+        "weight": 20
+      },
+      {
+        "name": "bruce_wayne",
+        "path": "models/swiss_watch/bruce_wayne.tgs",
+        "sha": "78a6bee5949e5cae4975ce99083d484b1047fabf",
+        "size": 13319,
+        "weight": 20
+      },
+      {
+        "name": "delorean",
+        "path": "models/swiss_watch/delorean.tgs",
+        "sha": "bd79e051e1dc1f9bed1073ceeb18e114a9196c5e",
+        "size": 28717,
+        "weight": 15
+      },
+      {
+        "name": "outer_space",
+        "path": "models/swiss_watch/outer_space.tgs",
+        "sha": "b6f43f72f7dad1844ba915a296eaefd4127118b2",
+        "size": 24650,
+        "weight": 20
+      },
+      {
+        "name": "day_trader",
+        "path": "models/swiss_watch/day_trader.tgs",
+        "sha": "6453835ebc3ad847bab21c54bb5df9989b1bad61",
+        "size": 31223,
+        "weight": 15
+      },
+      {
+        "name": "memory_flash",
+        "path": "models/swiss_watch/memory_flash.tgs",
+        "sha": "d299327f68e8a4204ffcee615e8ee94fdc7bd025",
+        "size": 18405,
+        "weight": 15
+      },
+      {
+        "name": "the_grid",
+        "path": "models/swiss_watch/the_grid.tgs",
+        "sha": "e10105afb028c36c711f1ea6d2ec89f21f5fbf07",
+        "size": 8987,
+        "weight": 15
+      },
+      {
+        "name": "spacewalk",
+        "path": "models/swiss_watch/spacewalk.tgs",
+        "sha": "fe48a4d1e8d20707c4b805949cca534b94a92546",
+        "size": 28225,
+        "weight": 15
+      },
+      {
+        "name": "pot_of_gold",
+        "path": "models/swiss_watch/pot_of_gold.tgs",
+        "sha": "9cad8565eab2b4727de827bf5ff9a0826713b865",
+        "size": 23691,
+        "weight": 15
+      },
+      {
+        "name": "cherry_time",
+        "path": "models/swiss_watch/cherry_time.tgs",
+        "sha": "dbbe24fea0ff809af27447ef73cb67a6147cf06b",
+        "size": 21160,
+        "weight": 15
+      },
+      {
+        "name": "sputnik",
+        "path": "models/swiss_watch/sputnik.tgs",
+        "sha": "aa1c3d7f51cb48db7b9ea069e4a2f1aec0bbb37d",
+        "size": 21682,
+        "weight": 15
+      },
+      {
+        "name": "sean_connery",
+        "path": "models/swiss_watch/sean_connery.tgs",
+        "sha": "47005832335268aedfcca2579482ff1fcf8b8ed3",
+        "size": 20084,
+        "weight": 15
+      },
+      {
+        "name": "future_watch",
+        "path": "models/swiss_watch/future_watch.tgs",
+        "sha": "3d88601164b3d6881817c550b275cef8226a8b1a",
+        "size": 11420,
+        "weight": 15
+      },
+      {
+        "name": "gameboy",
+        "path": "models/swiss_watch/gameboy.tgs",
+        "sha": "0d90947eac35dd7736e61b356d39acfc6d9357de",
+        "size": 7737,
+        "weight": 25
+      },
+      {
+        "name": "pink_cycle",
+        "path": "models/swiss_watch/pink_cycle.tgs",
+        "sha": "1ac42a7a68d58dcc3d64f6dc5c1b40e7d85f9747",
+        "size": 10500,
+        "weight": 15
+      },
+      {
+        "name": "iced_out",
+        "path": "models/swiss_watch/iced_out.tgs",
+        "sha": "4af87a67ce110b72dc26f002eb3e763d3af08803",
+        "size": 26931,
+        "weight": 15
+      },
+      {
+        "name": "cupid_clock",
+        "path": "models/swiss_watch/cupid_clock.tgs",
+        "sha": "15afe9fab419b8f53a70f94e7cedfda2dd2c32d9",
+        "size": 22037,
+        "weight": 15
+      },
+      {
+        "name": "intergalactic",
+        "path": "models/swiss_watch/intergalactic.tgs",
+        "sha": "0e8edf339964e4ab69e9cacabcd4a9eb0dda0ead",
+        "size": 27552,
+        "weight": 15
+      },
+      {
+        "name": "salvador",
+        "path": "models/swiss_watch/salvador.tgs",
+        "sha": "05bcdbdc7d94c90567193afcfb5efda6b8179ead",
+        "size": 18093,
+        "weight": 15
+      },
+      {
+        "name": "inception",
+        "path": "models/swiss_watch/inception.tgs",
+        "sha": "12ef0ccb9748471ad44329ac6cec2706e19d7706",
+        "size": 58846,
+        "weight": 20
+      }
+    ],
+    "loot-bag": [
+      {
+        "name": "matte_mint",
+        "path": "models/loot_bag/matte_mint.tgs",
+        "sha": "26a1112df9057a4e9f55e99ff74cf131b98adf74",
+        "size": 49117,
+        "weight": 20
+      },
+      {
+        "name": "burgun_bag",
+        "path": "models/loot_bag/burgun_bag.tgs",
+        "sha": "7439c8f5e1133fae2009c603ecdcd04847fd9bb6",
+        "size": 26541,
+        "weight": 20
+      },
+      {
+        "name": "aqua_atoll",
+        "path": "models/loot_bag/aqua_atoll.tgs",
+        "sha": "5dce8ef25f5326ebcd07c27f7892a4ed149fdb36",
+        "size": 27675,
+        "weight": 15
+      },
+      {
+        "name": "potamus",
+        "path": "models/loot_bag/potamus.tgs",
+        "sha": "4e80acf45d2151e5728f567f1fb18195bbfbb880",
+        "size": 26544,
+        "weight": 20
+      },
+      {
+        "name": "ombre",
+        "path": "models/loot_bag/ombre.tgs",
+        "sha": "9477d2c56f9b4db750f16a76bcb4392e9b9d2902",
+        "size": 49853,
+        "weight": 20
+      },
+      {
+        "name": "white_pony",
+        "path": "models/loot_bag/white_pony.tgs",
+        "sha": "9a75f4f7b6522f33ba2156b02117770476a5d8a1",
+        "size": 34514,
+        "weight": 15
+      },
+      {
+        "name": "contour",
+        "path": "models/loot_bag/contour.tgs",
+        "sha": "4e9a0f2be3fd348122414a5731278c290dfba595",
+        "size": 33198,
+        "weight": 10
+      },
+      {
+        "name": "racing_stripes",
+        "path": "models/loot_bag/racing_stripes.tgs",
+        "sha": "653dc2aa35d32d03cf5741e326ff27ad60ea242b",
+        "size": 28499,
+        "weight": 20
+      },
+      {
+        "name": "cargo_citron",
+        "path": "models/loot_bag/cargo_citron.tgs",
+        "sha": "c4e1da98e77d6a38cd170e62c74637e8f92b5c5d",
+        "size": 35948,
+        "weight": 20
+      },
+      {
+        "name": "tangerine",
+        "path": "models/loot_bag/tangerine.tgs",
+        "sha": "014a3241a0a88f75f2e73ca9d3e15ac371b68fe6",
+        "size": 44987,
+        "weight": 20
+      },
+      {
+        "name": "boulevard",
+        "path": "models/loot_bag/boulevard.tgs",
+        "sha": "9729e4e6f73e53fd21c7606a2f0114a22be60fbf",
+        "size": 39493,
+        "weight": 10
+      },
+      {
+        "name": "panthera",
+        "path": "models/loot_bag/panthera.tgs",
+        "sha": "40a268403a95e9463e6d8ae21affa2b9e399fe76",
+        "size": 52799,
+        "weight": 5
+      },
+      {
+        "name": "argylle",
+        "path": "models/loot_bag/argylle.tgs",
+        "sha": "e4225c7ac6bc02a1208530ba64194cefbbf936be",
+        "size": 31350,
+        "weight": 20
+      },
+      {
+        "name": "sakura",
+        "path": "models/loot_bag/sakura.tgs",
+        "sha": "db78646c9bb8b9602cc5eda1800b5bdb095d0605",
+        "size": 27736,
+        "weight": 20
+      },
+      {
+        "name": "vertigo",
+        "path": "models/loot_bag/vertigo.tgs",
+        "sha": "e32b283e7d44e9c2d3bdc62f2705bde69debabaf",
+        "size": 27699,
+        "weight": 20
+      },
+      {
+        "name": "jade_serpent",
+        "path": "models/loot_bag/jade_serpent.tgs",
+        "sha": "168ebfb7de3a65be38a97be6395e313c37864c42",
+        "size": 49417,
+        "weight": 15
+      },
+      {
+        "name": "bleu_officier",
+        "path": "models/loot_bag/bleu_officier.tgs",
+        "sha": "e25a003d8fcfdc06022dbb00e8544af8258b815e",
+        "size": 27829,
+        "weight": 20
+      },
+      {
+        "name": "riviera",
+        "path": "models/loot_bag/riviera.tgs",
+        "sha": "2f20612607d51b22a1a9e738bea44c01031e7f21",
+        "size": 28878,
+        "weight": 20
+      },
+      {
+        "name": "faubourg",
+        "path": "models/loot_bag/faubourg.tgs",
+        "sha": "48d1c1574a74cca7fcdaf1a7b3cd751bd933cfdb",
+        "size": 41988,
+        "weight": 10
+      },
+      {
+        "name": "biscuit",
+        "path": "models/loot_bag/biscuit.tgs",
+        "sha": "20bc09306e3f0cdd9291337265a61660dd4c8e6c",
+        "size": 34003,
+        "weight": 15
+      },
+      {
+        "name": "dark_arches",
+        "path": "models/loot_bag/dark_arches.tgs",
+        "sha": "2d47ef9dc73dd3dc6cebc4ea097ec9f442f32c48",
+        "size": 44713,
+        "weight": 10
+      },
+      {
+        "name": "zip_pocket",
+        "path": "models/loot_bag/zip_pocket.tgs",
+        "sha": "72fd2b8670449c0243f9011bd80366dbd0ebbb0d",
+        "size": 30272,
+        "weight": 20
+      },
+      {
+        "name": "tropical",
+        "path": "models/loot_bag/tropical.tgs",
+        "sha": "ded46da8257a9fe3f5b196b6d7bb689b2d95631f",
+        "size": 37803,
+        "weight": 15
+      },
+      {
+        "name": "sunrise_bands",
+        "path": "models/loot_bag/sunrise_bands.tgs",
+        "sha": "0b1de82d9b15322e68e25836bd837948cee51a4d",
+        "size": 29725,
+        "weight": 15
+      },
+      {
+        "name": "silver_gator",
+        "path": "models/loot_bag/silver_gator.tgs",
+        "sha": "92cb142c89d1cdf0640adaebf7c5cd0a8e5434f6",
+        "size": 49565,
+        "weight": 15
+      },
+      {
+        "name": "chrome_clutch",
+        "path": "models/loot_bag/chrome_clutch.tgs",
+        "sha": "06f6357da67a262d34ac528989f3ea4ba68c92a6",
+        "size": 28237,
+        "weight": 20
+      },
+      {
+        "name": "jaune_citrone",
+        "path": "models/loot_bag/jaune_citrone.tgs",
+        "sha": "57fa0c4336edb62e89376071f68883863492212e",
+        "size": 44002,
+        "weight": 20
+      },
+      {
+        "name": "cortado",
+        "path": "models/loot_bag/cortado.tgs",
+        "sha": "eb0a6ae7122670a41e958cb3e7909f5aa2b208cd",
+        "size": 30324,
+        "weight": 20
+      },
+      {
+        "name": "miranda",
+        "path": "models/loot_bag/miranda.tgs",
+        "sha": "013d119041be99c1f07bc232b2f08fed65963663",
+        "size": 44886,
+        "weight": 5
+      },
+      {
+        "name": "reptile_noir",
+        "path": "models/loot_bag/reptile_noir.tgs",
+        "sha": "db01346552c73bc7158023a127cd5041ae6f4ec4",
+        "size": 45467,
+        "weight": 15
+      },
+      {
+        "name": "sunset_stripes",
+        "path": "models/loot_bag/sunset_stripes.tgs",
+        "sha": "649a851a295a32d715c43fbe8bf526adb69ba401",
+        "size": 29602,
+        "weight": 15
+      },
+      {
+        "name": "bouquet",
+        "path": "models/loot_bag/bouquet.tgs",
+        "sha": "809c5ff4259b01760aebea0d4343a62456f577ce",
+        "size": 52676,
+        "weight": 5
+      },
+      {
+        "name": "road_trip",
+        "path": "models/loot_bag/road_trip.tgs",
+        "sha": "1c54d90e42d41c04fd0a512dc05d04aec66dbf08",
+        "size": 33373,
+        "weight": 10
+      },
+      {
+        "name": "studded_green",
+        "path": "models/loot_bag/studded_green.tgs",
+        "sha": "74768ecf3de17c58e3f7558598f30913620db0a4",
+        "size": 44384,
+        "weight": 20
+      },
+      {
+        "name": "pink_pulsar",
+        "path": "models/loot_bag/pink_pulsar.tgs",
+        "sha": "5c1d5f02a5dbc83c9b5f7c4acc0537a755a39906",
+        "size": 50216,
+        "weight": 10
+      },
+      {
+        "name": "rose_tyrien",
+        "path": "models/loot_bag/rose_tyrien.tgs",
+        "sha": "8950c3f45fcd4db8784ea5f2ca43e0b85d957d11",
+        "size": 29318,
+        "weight": 15
+      },
+      {
+        "name": "cherry_red",
+        "path": "models/loot_bag/cherry_red.tgs",
+        "sha": "2d0944ce575a93da88e5e9756fd48855ed12c55d",
+        "size": 29947,
+        "weight": 20
+      },
+      {
+        "name": "soft_suede",
+        "path": "models/loot_bag/soft_suede.tgs",
+        "sha": "5e8ecdadefb9ab7b185779ca1150ccdff00c8466",
+        "size": 35914,
+        "weight": 15
+      },
+      {
+        "name": "black_ascot",
+        "path": "models/loot_bag/black_ascot.tgs",
+        "sha": "bcf4fb7627ad3c3399dffe8985a8172270131370",
+        "size": 28070,
+        "weight": 20
+      },
+      {
+        "name": "orange_croc",
+        "path": "models/loot_bag/orange_croc.tgs",
+        "sha": "c396f6a59c742929bfdbe0f776fdf8dd9043a544",
+        "size": 49505,
+        "weight": 15
+      },
+      {
+        "name": "circus",
+        "path": "models/loot_bag/circus.tgs",
+        "sha": "0ec3cc1cfa2e71d15e11afd3913b5393d209b74a",
+        "size": 36009,
+        "weight": 5
+      },
+      {
+        "name": "verso_blue",
+        "path": "models/loot_bag/verso_blue.tgs",
+        "sha": "5e0b40fb6e6d93b34ac1b1cac3b0f8bbc6861836",
+        "size": 27298,
+        "weight": 15
+      },
+      {
+        "name": "woof_pack",
+        "path": "models/loot_bag/woof_pack.tgs",
+        "sha": "af01a0d67dd48fb381ec9fbcf270094cd983d4d5",
+        "size": 37196,
+        "weight": 5
+      },
+      {
+        "name": "secret_toys",
+        "path": "models/loot_bag/secret_toys.tgs",
+        "sha": "f5de05096d3db4a8f3753ef04ad062530a63db2d",
+        "size": 37329,
+        "weight": 5
+      },
+      {
+        "name": "tressage",
+        "path": "models/loot_bag/tressage.tgs",
+        "sha": "feda8989c9da71dd07f5510477e71dfa3e43132f",
+        "size": 30868,
+        "weight": 20
+      },
+      {
+        "name": "instabag",
+        "path": "models/loot_bag/instabag.tgs",
+        "sha": "f94eee6990b0e656eb1b2a146673e3679d1f0b57",
+        "size": 30207,
+        "weight": 5
+      },
+      {
+        "name": "priestly",
+        "path": "models/loot_bag/priestly.tgs",
+        "sha": "34dfaab741e0254762b0a1422d6bf86d27edd2e5",
+        "size": 37692,
+        "weight": 5
+      },
+      {
+        "name": "poison_dart",
+        "path": "models/loot_bag/poison_dart.tgs",
+        "sha": "9dabd6c61964e8147b3b2415951fc162aaea6a29",
+        "size": 62092,
+        "weight": 5
+      },
+      {
+        "name": "anemone",
+        "path": "models/loot_bag/anemone.tgs",
+        "sha": "545bced04b07ee8017aa63a77959231f7bc87f1a",
+        "size": 27356,
+        "weight": 15
+      },
+      {
+        "name": "vert_d’eau",
+        "path": "models/loot_bag/vert_d’eau.tgs",
+        "sha": "4c66271f570420b9e2e39ebbcdcfe744ca456488",
+        "size": 50054,
+        "weight": 15
+      },
+      {
+        "name": "travel_bag",
+        "path": "models/loot_bag/travel_bag.tgs",
+        "sha": "d1ca47e2e4fd7b5496deb8f67439d30bac166cd8",
+        "size": 42709,
+        "weight": 5
+      },
+      {
+        "name": "night_city",
+        "path": "models/loot_bag/night_city.tgs",
+        "sha": "540925a1772223a70aeceddf4daa1ea086a0fe49",
+        "size": 41971,
+        "weight": 10
+      },
+      {
+        "name": "highway",
+        "path": "models/loot_bag/highway.tgs",
+        "sha": "50301813123e358166bdedbc13fba72aa9f48a3e",
+        "size": 37817,
+        "weight": 10
+      },
+      {
+        "name": "fluorescent",
+        "path": "models/loot_bag/fluorescent.tgs",
+        "sha": "811ab664e8f06132a3492d40b4e1d5d052c0d59a",
+        "size": 40215,
+        "weight": 5
+      },
+      {
+        "name": "courchevel",
+        "path": "models/loot_bag/courchevel.tgs",
+        "sha": "b4604b666ee1ae74f675540ba03e0001fe58a474",
+        "size": 29580,
+        "weight": 15
+      },
+      {
+        "name": "crypto_byte",
+        "path": "models/loot_bag/crypto_byte.tgs",
+        "sha": "429e006a1e1a1f1e35e265054b98216b1b19f056",
+        "size": 9978,
+        "weight": 5
+      },
+      {
+        "name": "grizzly",
+        "path": "models/loot_bag/grizzly.tgs",
+        "sha": "43153b34f8c42e63a68976577d2d8737dade88f8",
+        "size": 30360,
+        "weight": 15
+      },
+      {
+        "name": "steel_agate",
+        "path": "models/loot_bag/steel_agate.tgs",
+        "sha": "4c3d038d147379f057295d794063c6e51d2253c2",
+        "size": 43923,
+        "weight": 15
+      },
+      {
+        "name": "conductor",
+        "path": "models/loot_bag/conductor.tgs",
+        "sha": "b3627b0efbe041f9bf5c5548af1725afe3fd463d",
+        "size": 40033,
+        "weight": 5
+      },
+      {
+        "name": "jaune_poussin",
+        "path": "models/loot_bag/jaune_poussin.tgs",
+        "sha": "d88aed2afc8e0d18e7bd82393befdf6405a8f1e2",
+        "size": 31616,
+        "weight": 15
+      },
+      {
+        "name": "glacier",
+        "path": "models/loot_bag/glacier.tgs",
+        "sha": "10135c650fdc80f1e9371cce853e83d56961accd",
+        "size": 38199,
+        "weight": 5
+      },
+      {
+        "name": "scrooge",
+        "path": "models/loot_bag/scrooge.tgs",
+        "sha": "53035fe5290ca4a1ffc22bc1750129475af3fc43",
+        "size": 43312,
+        "weight": 5
+      },
+      {
+        "name": "menthol",
+        "path": "models/loot_bag/menthol.tgs",
+        "sha": "3096681f7d4e45e261238801a02875ea9f691460",
+        "size": 27622,
+        "weight": 15
+      },
+      {
+        "name": "lust_beat",
+        "path": "models/loot_bag/lust_beat.tgs",
+        "sha": "2f65c07be381769bbdcd1e755557ac0b1042286c",
+        "size": 38656,
+        "weight": 5
+      },
+      {
+        "name": "crypto_punk",
+        "path": "models/loot_bag/crypto_punk.tgs",
+        "sha": "2da67696bd4f5c0e87fd8f81f2a371ec19093c59",
+        "size": 44675,
+        "weight": 5
+      },
+      {
+        "name": "aero_swift",
+        "path": "models/loot_bag/aero_swift.tgs",
+        "sha": "2a4c1247efc21f989d376f641b1daeba92001926",
+        "size": 25868,
+        "weight": 15
+      },
+      {
+        "name": "liberty",
+        "path": "models/loot_bag/liberty.tgs",
+        "sha": "1e07b1851ee831cbbeeb634737e449b279701323",
+        "size": 49946,
+        "weight": 5
+      },
+      {
+        "name": "riot_pack",
+        "path": "models/loot_bag/riot_pack.tgs",
+        "sha": "7610600d8aceaa2f60fc7021cfa84f939cd10351",
+        "size": 45762,
+        "weight": 5
+      },
+      {
+        "name": "city_life",
+        "path": "models/loot_bag/city_life.tgs",
+        "sha": "ed45df3bc93920df9e80300db60eedb97ef2d3ee",
+        "size": 33251,
+        "weight": 5
+      },
+      {
+        "name": "metro_trench",
+        "path": "models/loot_bag/metro_trench.tgs",
+        "sha": "61f812255640fe9e0c600906ededa22a621d124d",
+        "size": 30584,
+        "weight": 10
+      },
+      {
+        "name": "satin_beige",
+        "path": "models/loot_bag/satin_beige.tgs",
+        "sha": "609198eb80a7f25cbe9ac6dfa34caede0893312c",
+        "size": 27733,
+        "weight": 15
+      },
+      {
+        "name": "academic",
+        "path": "models/loot_bag/academic.tgs",
+        "sha": "2de94e72ff4df44d3fb064372d838cc787f988e9",
+        "size": 33017,
+        "weight": 20
+      },
+      {
+        "name": "cherry_croc",
+        "path": "models/loot_bag/cherry_croc.tgs",
+        "sha": "aaa5bf688cf97993a5e02320b8842cc66ae2609d",
+        "size": 51938,
+        "weight": 15
+      },
+      {
+        "name": "ardente",
+        "path": "models/loot_bag/ardente.tgs",
+        "sha": "4789d03956408a2343fed874a8e2016a021d0ad2",
+        "size": 29456,
+        "weight": 5
+      },
+      {
+        "name": "pendragon",
+        "path": "models/loot_bag/pendragon.tgs",
+        "sha": "a2e96ee753398056ebbc4d09af13c29bea49537c",
+        "size": 63607,
+        "weight": 5
+      },
+      {
+        "name": "pepe_bag",
+        "path": "models/loot_bag/pepe_bag.tgs",
+        "sha": "127550ec619e2e793989cc1f355fe1ff096ef46d",
+        "size": 46529,
+        "weight": 5
+      },
+      {
+        "name": "black_purrse",
+        "path": "models/loot_bag/black_purrse.tgs",
+        "sha": "302c80697d18a55a2e1c1d77f3d060e8b2f909d2",
+        "size": 29655,
+        "weight": 5
+      },
+      {
+        "name": "rouge_royale",
+        "path": "models/loot_bag/rouge_royale.tgs",
+        "sha": "4201c4b0a0d9e96222e8bcefdc781465b15ceb7d",
+        "size": 27696,
+        "weight": 15
+      },
+      {
+        "name": "nightmare",
+        "path": "models/loot_bag/nightmare.tgs",
+        "sha": "7e097d3c87bf6f4f3cf849f45024162d9566db9e",
+        "size": 41024,
+        "weight": 5
+      }
+    ],
+    "eternal-rose": [
+      {
+        "name": "opal_dream",
+        "path": "models/eternal_rose/opal_dream.tgs",
+        "sha": "04a5020255efa537912bbeff4284e93360c15377",
+        "size": 22968,
+        "weight": 22
+      },
+      {
+        "name": "gentle_magic",
+        "path": "models/eternal_rose/gentle_magic.tgs",
+        "sha": "e30efe4dcf5b7a00111b0294e17bffcfaf23b7c3",
+        "size": 23393,
+        "weight": 25
+      },
+      {
+        "name": "bronze_sparkle",
+        "path": "models/eternal_rose/bronze_sparkle.tgs",
+        "sha": "709e29d7e5ea1c9253918178bc69bba4f3809c47",
+        "size": 26271,
+        "weight": 19
+      },
+      {
+        "name": "atlantis",
+        "path": "models/eternal_rose/atlantis.tgs",
+        "sha": "1c059e5a4e8986945f58791f85b1d760e7846e7b",
+        "size": 28228,
+        "weight": 13
+      },
+      {
+        "name": "golden_lock",
+        "path": "models/eternal_rose/golden_lock.tgs",
+        "sha": "571f4124e875da103a5c64686945ff1bad6f6505",
+        "size": 31185,
+        "weight": 13
+      },
+      {
+        "name": "pop_petal",
+        "path": "models/eternal_rose/pop_petal.tgs",
+        "sha": "c99c4ff9fd373791625b372b3000159213b5b921",
+        "size": 22511,
+        "weight": 19
+      },
+      {
+        "name": "midnight_glow",
+        "path": "models/eternal_rose/midnight_glow.tgs",
+        "sha": "c1ea3cfc8bb688b2d45162e92ee32254a31eb55a",
+        "size": 23604,
+        "weight": 25
+      },
+      {
+        "name": "rainglow",
+        "path": "models/eternal_rose/rainglow.tgs",
+        "sha": "4633a903e242b37c1f06eeb6e9fbb868d33c2754",
+        "size": 27392,
+        "weight": 19
+      },
+      {
+        "name": "solar_flare",
+        "path": "models/eternal_rose/solar_flare.tgs",
+        "sha": "6803f966268ce72555501925347d2f697c0a86f7",
+        "size": 24216,
+        "weight": 25
+      },
+      {
+        "name": "vivid_prize",
+        "path": "models/eternal_rose/vivid_prize.tgs",
+        "sha": "889d57d77e258bfa59f8f2da085fda2e8e37c10f",
+        "size": 29566,
+        "weight": 8
+      },
+      {
+        "name": "silver_flower",
+        "path": "models/eternal_rose/silver_flower.tgs",
+        "sha": "f722ba1d61bf7627dc4eab03b57d54b998fa95d7",
+        "size": 26432,
+        "weight": 19
+      },
+      {
+        "name": "fallout",
+        "path": "models/eternal_rose/fallout.tgs",
+        "sha": "85b2c47e69d3815207ef42c1221b940a1f00d259",
+        "size": 22785,
+        "weight": 25
+      },
+      {
+        "name": "3d_glow",
+        "path": "models/eternal_rose/3d_glow.tgs",
+        "sha": "98d4a38680a151fa194c2c85b2b7b1d0bbcad28c",
+        "size": 30258,
+        "weight": 19
+      },
+      {
+        "name": "ember_spark",
+        "path": "models/eternal_rose/ember_spark.tgs",
+        "sha": "79dc2c4234f8c2616eef91c644393ac905a15da7",
+        "size": 23587,
+        "weight": 22
+      },
+      {
+        "name": "sunset_jewel",
+        "path": "models/eternal_rose/sunset_jewel.tgs",
+        "sha": "d3e186d375a940c8b4e31c4c045a5e5620ebe4a4",
+        "size": 23315,
+        "weight": 25
+      },
+      {
+        "name": "ink_blaze",
+        "path": "models/eternal_rose/ink_blaze.tgs",
+        "sha": "82102518386363320f8db3c33d3584c14bb3a6fb",
+        "size": 21839,
+        "weight": 19
+      },
+      {
+        "name": "vampire",
+        "path": "models/eternal_rose/vampire.tgs",
+        "sha": "55c5747da706bb4e13e412e62dd931295151a630",
+        "size": 21824,
+        "weight": 19
+      },
+      {
+        "name": "silent_bloom",
+        "path": "models/eternal_rose/silent_bloom.tgs",
+        "sha": "d6d1e02b26e061ebcfb54e50487e600a05aacfb4",
+        "size": 23264,
+        "weight": 22
+      },
+      {
+        "name": "glitchy_spell",
+        "path": "models/eternal_rose/glitchy_spell.tgs",
+        "sha": "ec893e529923e709fa9d1c520afc28024bf23b82",
+        "size": 45579,
+        "weight": 13
+      },
+      {
+        "name": "halftone",
+        "path": "models/eternal_rose/halftone.tgs",
+        "sha": "43ffa88a65ccc9e53452ec0babee1bc709a02fa1",
+        "size": 22478,
+        "weight": 19
+      },
+      {
+        "name": "celestial_bud",
+        "path": "models/eternal_rose/celestial_bud.tgs",
+        "sha": "2d21353909f97ae93917cb73698f430a6dd783ac",
+        "size": 23984,
+        "weight": 25
+      },
+      {
+        "name": "purple_bloom",
+        "path": "models/eternal_rose/purple_bloom.tgs",
+        "sha": "3c159a1d9634545e37bddd2b6853e622a3b9870d",
+        "size": 23255,
+        "weight": 25
+      },
+      {
+        "name": "mystic_ink",
+        "path": "models/eternal_rose/mystic_ink.tgs",
+        "sha": "e3109dec94b28c03e84649436995ec48ef2ec24f",
+        "size": 21779,
+        "weight": 19
+      },
+      {
+        "name": "prism",
+        "path": "models/eternal_rose/prism.tgs",
+        "sha": "cc4487d3603eff31e93c42384c3f99609c850eb0",
+        "size": 23746,
+        "weight": 25
+      },
+      {
+        "name": "poison_ivy",
+        "path": "models/eternal_rose/poison_ivy.tgs",
+        "sha": "e51464f0e339484ac8d50877e768a9ed16174a66",
+        "size": 23983,
+        "weight": 22
+      },
+      {
+        "name": "cobalt_magic",
+        "path": "models/eternal_rose/cobalt_magic.tgs",
+        "sha": "f55ec4e48218df56762288f5fddb07f093a482cd",
+        "size": 22764,
+        "weight": 25
+      },
+      {
+        "name": "thor-ny",
+        "path": "models/eternal_rose/thor-ny.tgs",
+        "sha": "5ee312ef4f115ae5286c9493cc9f028b8d28d595",
+        "size": 29823,
+        "weight": 13
+      },
+      {
+        "name": "stolen_bloom",
+        "path": "models/eternal_rose/stolen_bloom.tgs",
+        "sha": "9574c1ecf65fb96720225c076e47f20ce53786ef",
+        "size": 12615,
+        "weight": 13
+      },
+      {
+        "name": "fracture",
+        "path": "models/eternal_rose/fracture.tgs",
+        "sha": "fcee3c5fad3af080d6196b1fdc5f92d30967689b",
+        "size": 28914,
+        "weight": 13
+      },
+      {
+        "name": "golden_shine",
+        "path": "models/eternal_rose/golden_shine.tgs",
+        "sha": "675635102a247039f63197192cc4b4ead2c3575a",
+        "size": 26149,
+        "weight": 19
+      },
+      {
+        "name": "mystic_frost",
+        "path": "models/eternal_rose/mystic_frost.tgs",
+        "sha": "c0db011bdd9e983eb2a98c7d6f6c7b818fef7437",
+        "size": 22734,
+        "weight": 25
+      },
+      {
+        "name": "lilac_relic",
+        "path": "models/eternal_rose/lilac_relic.tgs",
+        "sha": "4d2ea16b127abc4d1bc3733837b25ad9cdc4a134",
+        "size": 23334,
+        "weight": 25
+      },
+      {
+        "name": "ice_artifact",
+        "path": "models/eternal_rose/ice_artifact.tgs",
+        "sha": "95e29c01a17bee7cd38059fbcea588c2890ce6d2",
+        "size": 30667,
+        "weight": 19
+      },
+      {
+        "name": "winter",
+        "path": "models/eternal_rose/winter.tgs",
+        "sha": "50f126d32b14ae54f2c625fec52c7e0f9688ac0c",
+        "size": 38354,
+        "weight": 13
+      },
+      {
+        "name": "lunar_charm",
+        "path": "models/eternal_rose/lunar_charm.tgs",
+        "sha": "4488f42d6d84d0636bcb188bb2b4eeb41abd5915",
+        "size": 23703,
+        "weight": 22
+      },
+      {
+        "name": "jade_bloom",
+        "path": "models/eternal_rose/jade_bloom.tgs",
+        "sha": "1ad2eeebf1622ad0575cc00fe9c14017af923acf",
+        "size": 23341,
+        "weight": 25
+      },
+      {
+        "name": "nightfall",
+        "path": "models/eternal_rose/nightfall.tgs",
+        "sha": "ae7193e7cacf1353e2d02ad50ae7f704ec3af778",
+        "size": 23750,
+        "weight": 22
+      },
+      {
+        "name": "paper_bloom",
+        "path": "models/eternal_rose/paper_bloom.tgs",
+        "sha": "dfb86d7ccb773a2e22db3b4983785491ef59f253",
+        "size": 22491,
+        "weight": 19
+      },
+      {
+        "name": "twilight_mist",
+        "path": "models/eternal_rose/twilight_mist.tgs",
+        "sha": "e17e5e49e373e5f57d7b1155d174bfce594ddde2",
+        "size": 23670,
+        "weight": 25
+      },
+      {
+        "name": "fireflies",
+        "path": "models/eternal_rose/fireflies.tgs",
+        "sha": "080228e2b17aa5198d987ec19dc8127d2001ba1e",
+        "size": 23268,
+        "weight": 25
+      },
+      {
+        "name": "phantom_glow",
+        "path": "models/eternal_rose/phantom_glow.tgs",
+        "sha": "0461114e8effd6b0a6848cdd503c19737458cf00",
+        "size": 24098,
+        "weight": 22
+      },
+      {
+        "name": "aurora_veil",
+        "path": "models/eternal_rose/aurora_veil.tgs",
+        "sha": "62faec88e0c57dd1eac175e6de928cf736dc4d36",
+        "size": 23759,
+        "weight": 22
+      },
+      {
+        "name": "moonstone",
+        "path": "models/eternal_rose/moonstone.tgs",
+        "sha": "5d4c80cf9ce1bf6b106e5dd270ca11f698fbc2db",
+        "size": 23587,
+        "weight": 22
+      },
+      {
+        "name": "quantum",
+        "path": "models/eternal_rose/quantum.tgs",
+        "sha": "01be4339be21fb6c66d1a907182ac52f3016d24e",
+        "size": 36526,
+        "weight": 8
+      },
+      {
+        "name": "gilded_petal",
+        "path": "models/eternal_rose/gilded_petal.tgs",
+        "sha": "2274b5b5d7a4af1c0a72403492b2ffd742eb65ee",
+        "size": 23242,
+        "weight": 25
+      },
+      {
+        "name": "smooch",
+        "path": "models/eternal_rose/smooch.tgs",
+        "sha": "5819210cf3dfee948bf2cdce7459e870abed2c1d",
+        "size": 25546,
+        "weight": 19
+      },
+      {
+        "name": "sketchy",
+        "path": "models/eternal_rose/sketchy.tgs",
+        "sha": "6af316fabc6aa52d33a80e834a67b1666bf7a176",
+        "size": 20204,
+        "weight": 19
+      },
+      {
+        "name": "mirage",
+        "path": "models/eternal_rose/mirage.tgs",
+        "sha": "132b515ba0cb5194200361a1f2828eac12ee9c69",
+        "size": 23419,
+        "weight": 22
+      },
+      {
+        "name": "inferno",
+        "path": "models/eternal_rose/inferno.tgs",
+        "sha": "6e6f248f5d28d7d87004b7eaaf309b61ff69956a",
+        "size": 36697,
+        "weight": 13
+      },
+      {
+        "name": "addams",
+        "path": "models/eternal_rose/addams.tgs",
+        "sha": "4903c43e6b4425df8f626ccc97cc57d3c8d4b2a2",
+        "size": 25184,
+        "weight": 19
+      }
     ]
   }
 }
