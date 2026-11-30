@@ -3405,6 +3405,2723 @@
         "size": 32589,
         "weight": 5
       }
+    ],
+    "desk-calendar": [
+      {
+        "name": "vacation",
+        "path": "models/desk_calendar/vacation.tgs",
+        "sha": "bbb45bd028efb07b8a926bf56c14fd733b973d04",
+        "size": 41356,
+        "weight": 3
+      },
+      {
+        "name": "cyberpunk",
+        "path": "models/desk_calendar/cyberpunk.tgs",
+        "sha": "513f1f00bfc2d5dee09dd400abc34d52882dfad1",
+        "size": 15448,
+        "weight": 2
+      },
+      {
+        "name": "þórsdagr",
+        "path": "models/desk_calendar/þórsdagr.tgs",
+        "sha": "bdcdd11cf5d28886b826ebb03bce41bb231f6c2b",
+        "size": 22551,
+        "weight": 1
+      },
+      {
+        "name": "wedding",
+        "path": "models/desk_calendar/wedding.tgs",
+        "sha": "865f91230a2d7722c5df5d9454d09c05a2d3ce2e",
+        "size": 18542,
+        "weight": 2
+      },
+      {
+        "name": "grimoire",
+        "path": "models/desk_calendar/grimoire.tgs",
+        "sha": "a9940b79f0e12afb597a279984275c8908f09201",
+        "size": 39647,
+        "weight": 2
+      },
+      {
+        "name": "selena",
+        "path": "models/desk_calendar/selena.tgs",
+        "sha": "152db7587a7213102604c627f9c8d02ba521756f",
+        "size": 19821,
+        "weight": 1
+      },
+      {
+        "name": "anniversary",
+        "path": "models/desk_calendar/anniversary.tgs",
+        "sha": "dc3567401bd1bacbb76bab83d581f4f6eb05562e",
+        "size": 19787,
+        "weight": 2
+      },
+      {
+        "name": "payday",
+        "path": "models/desk_calendar/payday.tgs",
+        "sha": "1087cccf8977c724dbdcc7845a811d408cdd9687",
+        "size": 19771,
+        "weight": 1
+      },
+      {
+        "name": "ghost_party",
+        "path": "models/desk_calendar/ghost_party.tgs",
+        "sha": "5592f94ed45cfd598c8763bfdd96a1b1694c86d0",
+        "size": 19742,
+        "weight": 1
+      },
+      {
+        "name": "sekhmet",
+        "path": "models/desk_calendar/sekhmet.tgs",
+        "sha": "f7ccf2f093cc24bec440229b949b34036424042e",
+        "size": 19791,
+        "weight": 2
+      },
+      {
+        "name": "new_year",
+        "path": "models/desk_calendar/new_year.tgs",
+        "sha": "a7342db3d42ebad4527bab1b34cdf2f4b52f3145",
+        "size": 16896,
+        "weight": 3
+      },
+      {
+        "name": "glam_day",
+        "path": "models/desk_calendar/glam_day.tgs",
+        "sha": "e4ac9471181a1e3d1b72827eba79c7a71aad25ae",
+        "size": 22861,
+        "weight": 1
+      },
+      {
+        "name": "artwork",
+        "path": "models/desk_calendar/artwork.tgs",
+        "sha": "ee8fb45778f6618982a76382c594288236e1e7db",
+        "size": 19273,
+        "weight": 1
+      },
+      {
+        "name": "crunch_time",
+        "path": "models/desk_calendar/crunch_time.tgs",
+        "sha": "e2318b4ad5de4da10e1e5280d5f4c54dcfd4e85d",
+        "size": 12865,
+        "weight": 2
+      },
+      {
+        "name": "mánadagr",
+        "path": "models/desk_calendar/mánadagr.tgs",
+        "sha": "5751231d8281e218ade43d98148ae498699c8c5f",
+        "size": 50122,
+        "weight": 1
+      },
+      {
+        "name": "royal_flush",
+        "path": "models/desk_calendar/royal_flush.tgs",
+        "sha": "e32f13a6494f57ac324864578aea7f44f5af4ea7",
+        "size": 19832,
+        "weight": 1
+      },
+      {
+        "name": "sol_invictus",
+        "path": "models/desk_calendar/sol_invictus.tgs",
+        "sha": "c8c42100a010970d95b9d5c19e01788c8a2efaca",
+        "size": 65193,
+        "weight": 1
+      },
+      {
+        "name": "balloon_face",
+        "path": "models/desk_calendar/balloon_face.tgs",
+        "sha": "08ea73e518ed6aca73185d6cc0c6253a3436198a",
+        "size": 39988,
+        "weight": 2
+      },
+      {
+        "name": "tuesday",
+        "path": "models/desk_calendar/tuesday.tgs",
+        "sha": "eaa019c1bd99cba50b349a8e1bfa50405ce89756",
+        "size": 54453,
+        "weight": 5
+      },
+      {
+        "name": "october",
+        "path": "models/desk_calendar/october.tgs",
+        "sha": "08e5300eb0da28e0db113bf20899d3221cdc5ba8",
+        "size": 60034,
+        "weight": 5
+      },
+      {
+        "name": "day_five",
+        "path": "models/desk_calendar/day_five.tgs",
+        "sha": "0a2d3ebd5ebf482a90a8e5409fdb625087253ce2",
+        "size": 38095,
+        "weight": 7
+      },
+      {
+        "name": "november",
+        "path": "models/desk_calendar/november.tgs",
+        "sha": "d44bdc8dfb8557bb341f4e49875550738d14583d",
+        "size": 63264,
+        "weight": 5
+      },
+      {
+        "name": "telegram",
+        "path": "models/desk_calendar/telegram.tgs",
+        "sha": "e18dead74453d313b7f5e6232454eaf6da4274ad",
+        "size": 46260,
+        "weight": 5
+      },
+      {
+        "name": "checklist",
+        "path": "models/desk_calendar/checklist.tgs",
+        "sha": "621e901c6f63c86c9b0223b61060075932153b08",
+        "size": 58183,
+        "weight": 3
+      },
+      {
+        "name": "deadline",
+        "path": "models/desk_calendar/deadline.tgs",
+        "sha": "a3366589b90e88433f6a630b6cef92f42982b2e9",
+        "size": 49304,
+        "weight": 2
+      },
+      {
+        "name": "june",
+        "path": "models/desk_calendar/june.tgs",
+        "sha": "246c5d3b2acf8a03f0724337234244f9a308ba51",
+        "size": 49203,
+        "weight": 5
+      },
+      {
+        "name": "tic_tac_toe",
+        "path": "models/desk_calendar/tic_tac_toe.tgs",
+        "sha": "ca7096a07d0cee2c056fd87be4fb7b25618001c9",
+        "size": 57009,
+        "weight": 3
+      },
+      {
+        "name": "burning_time",
+        "path": "models/desk_calendar/burning_time.tgs",
+        "sha": "14aea13058cd351df6baf2403041826765e29200",
+        "size": 47702,
+        "weight": 2
+      },
+      {
+        "name": "fresh_start",
+        "path": "models/desk_calendar/fresh_start.tgs",
+        "sha": "07307f938b8ff6022cc17b890cc50dc703087337",
+        "size": 45033,
+        "weight": 8
+      },
+      {
+        "name": "celebration",
+        "path": "models/desk_calendar/celebration.tgs",
+        "sha": "272343436fa72d6ebc63fec4190b4e5c43cef75a",
+        "size": 64610,
+        "weight": 4
+      },
+      {
+        "name": "april",
+        "path": "models/desk_calendar/april.tgs",
+        "sha": "3dbac71eea24340fc6a01e04687695e0ee0542ff",
+        "size": 57641,
+        "weight": 5
+      },
+      {
+        "name": "september",
+        "path": "models/desk_calendar/september.tgs",
+        "sha": "806b7f7e7ae1c087163724b291207948e47c0927",
+        "size": 64588,
+        "weight": 5
+      },
+      {
+        "name": "luftballons",
+        "path": "models/desk_calendar/luftballons.tgs",
+        "sha": "f41b26d46634a4f8994beeba4adf443f3a603611",
+        "size": 29000,
+        "weight": 3
+      },
+      {
+        "name": "july",
+        "path": "models/desk_calendar/july.tgs",
+        "sha": "94c704253787a55b36a36aa3fc0c2ca690bfc3b5",
+        "size": 64171,
+        "weight": 5
+      },
+      {
+        "name": "kawaii",
+        "path": "models/desk_calendar/kawaii.tgs",
+        "sha": "031b0284781b0d800e0bf7df19076f68763e11b8",
+        "size": 21419,
+        "weight": 8
+      },
+      {
+        "name": "january",
+        "path": "models/desk_calendar/january.tgs",
+        "sha": "3f323253f6ede770a787788d607d38a55d2b93f3",
+        "size": 37516,
+        "weight": 6
+      },
+      {
+        "name": "may",
+        "path": "models/desk_calendar/may.tgs",
+        "sha": "c1e9c49cebcb190ebc51e372566451cad58e0828",
+        "size": 22697,
+        "weight": 5
+      },
+      {
+        "name": "adult_tasks",
+        "path": "models/desk_calendar/adult_tasks.tgs",
+        "sha": "a5bd9decfae802c7d786f47ba7347e447de42229",
+        "size": 39466,
+        "weight": 3
+      },
+      {
+        "name": "december",
+        "path": "models/desk_calendar/december.tgs",
+        "sha": "c8b1010862a3e79050c99a63e9ef61220b44f1bd",
+        "size": 18585,
+        "weight": 5
+      },
+      {
+        "name": "monday",
+        "path": "models/desk_calendar/monday.tgs",
+        "sha": "c68a45403de7864a487250b0e72056e6d650180d",
+        "size": 23180,
+        "weight": 5
+      },
+      {
+        "name": "august",
+        "path": "models/desk_calendar/august.tgs",
+        "sha": "4d5c182c86390d2ccd64f06a281cb5fc14eb59c7",
+        "size": 39821,
+        "weight": 5
+      },
+      {
+        "name": "blank_page",
+        "path": "models/desk_calendar/blank_page.tgs",
+        "sha": "c9d513180ad27f5401c612bec17b3099a5ae2829",
+        "size": 16767,
+        "weight": 8
+      },
+      {
+        "name": "march",
+        "path": "models/desk_calendar/march.tgs",
+        "sha": "acce3587f0544baac758613acfc10799ee423bd1",
+        "size": 31581,
+        "weight": 5
+      },
+      {
+        "name": "golden_years",
+        "path": "models/desk_calendar/golden_years.tgs",
+        "sha": "b0565f4798913079cb7abb9dcef3da303c599c68",
+        "size": 24465,
+        "weight": 10
+      },
+      {
+        "name": "february",
+        "path": "models/desk_calendar/february.tgs",
+        "sha": "cc27618d4b5d29f780f0b832e000470823b8ce65",
+        "size": 36230,
+        "weight": 6
+      },
+      {
+        "name": "thursday",
+        "path": "models/desk_calendar/thursday.tgs",
+        "sha": "086a5934896030cfe35b2ba7db412f20f77319fa",
+        "size": 27581,
+        "weight": 5
+      },
+      {
+        "name": "friday",
+        "path": "models/desk_calendar/friday.tgs",
+        "sha": "1a98fe2cdfcaa96abb018d6afd6df6c4a7481683",
+        "size": 17200,
+        "weight": 6
+      },
+      {
+        "name": "durov_day",
+        "path": "models/desk_calendar/durov_day.tgs",
+        "sha": "f893cea0a85db0609739ced08cdbf7ee01f593b7",
+        "size": 31852,
+        "weight": 5
+      },
+      {
+        "name": "investor",
+        "path": "models/desk_calendar/investor.tgs",
+        "sha": "62248fc486fd3202e985da8288be17e28ef28ff4",
+        "size": 21689,
+        "weight": 5
+      },
+      {
+        "name": "peach_week",
+        "path": "models/desk_calendar/peach_week.tgs",
+        "sha": "fbec60c442f81e735ae139256512c89730c43e4e",
+        "size": 32546,
+        "weight": 4
+      },
+      {
+        "name": "heartbreak",
+        "path": "models/desk_calendar/heartbreak.tgs",
+        "sha": "9596557236564b578a83188565bdffcb9190ab2b",
+        "size": 27323,
+        "weight": 6
+      },
+      {
+        "name": "fund_manager",
+        "path": "models/desk_calendar/fund_manager.tgs",
+        "sha": "87d15db0d55cf339f4cf097063a1088027be3a98",
+        "size": 32379,
+        "weight": 4
+      },
+      {
+        "name": "pepe_plans",
+        "path": "models/desk_calendar/pepe_plans.tgs",
+        "sha": "090d6e57b082c6305bc4ecc91f36beb74f614141",
+        "size": 24650,
+        "weight": 3
+      },
+      {
+        "name": "sunday",
+        "path": "models/desk_calendar/sunday.tgs",
+        "sha": "999a9dfe2cfb2b2f737a7247d14ed68eb49f20f1",
+        "size": 36394,
+        "weight": 6
+      },
+      {
+        "name": "saturday",
+        "path": "models/desk_calendar/saturday.tgs",
+        "sha": "9dbda2f4a2a46f80ef9c7d3f002fb0fbd03814b8",
+        "size": 34401,
+        "weight": 5
+      },
+      {
+        "name": "like_cycle",
+        "path": "models/desk_calendar/like_cycle.tgs",
+        "sha": "619f79875a71477fdeac82910d7f3a2ba8c7a9f5",
+        "size": 30381,
+        "weight": 6
+      },
+      {
+        "name": "eco_friendly",
+        "path": "models/desk_calendar/eco_friendly.tgs",
+        "sha": "445b75b7078ce7ad6e8e1b65d8a6c79b29818eb0",
+        "size": 52610,
+        "weight": 13
+      },
+      {
+        "name": "sunshine",
+        "path": "models/desk_calendar/sunshine.tgs",
+        "sha": "ed753ec4d3507d9450ebb5e0969a0b2a501e30a9",
+        "size": 30611,
+        "weight": 14
+      },
+      {
+        "name": "lemon",
+        "path": "models/desk_calendar/lemon.tgs",
+        "sha": "9acb0754f97e651d2fc29dd35277200b0791a74d",
+        "size": 26611,
+        "weight": 13
+      },
+      {
+        "name": "fire_path",
+        "path": "models/desk_calendar/fire_path.tgs",
+        "sha": "1620e8dbd57f6e605f8db558ad29155a1903a8a4",
+        "size": 46366,
+        "weight": 14
+      },
+      {
+        "name": "bright_coral",
+        "path": "models/desk_calendar/bright_coral.tgs",
+        "sha": "469e06c444ea3cecd9a7507eed87cf24fdff1565",
+        "size": 25651,
+        "weight": 13
+      },
+      {
+        "name": "hodler",
+        "path": "models/desk_calendar/hodler.tgs",
+        "sha": "9c34d428f92224147187ab861da12376bbac3e71",
+        "size": 46838,
+        "weight": 5
+      },
+      {
+        "name": "leather_top",
+        "path": "models/desk_calendar/leather_top.tgs",
+        "sha": "ee413acafec99b6f46dc4d3f8d87e752e5d21b4e",
+        "size": 19991,
+        "weight": 13
+      },
+      {
+        "name": "gold_pink",
+        "path": "models/desk_calendar/gold_pink.tgs",
+        "sha": "9a4f73fdce471e1fd826224458ff8b6547ea0956",
+        "size": 29753,
+        "weight": 14
+      },
+      {
+        "name": "black_suede",
+        "path": "models/desk_calendar/black_suede.tgs",
+        "sha": "e8931fb970ed2a77b563e650d8e2a71c88c0212e",
+        "size": 24449,
+        "weight": 14
+      },
+      {
+        "name": "blossoms",
+        "path": "models/desk_calendar/blossoms.tgs",
+        "sha": "09e495613bd9b2a07a7446b4980ec1069f2de4dc",
+        "size": 15635,
+        "weight": 14
+      },
+      {
+        "name": "minting_date",
+        "path": "models/desk_calendar/minting_date.tgs",
+        "sha": "520c517c14e7266b5b16c9263b86a92e239b7038",
+        "size": 19818,
+        "weight": 13
+      },
+      {
+        "name": "purple_front",
+        "path": "models/desk_calendar/purple_front.tgs",
+        "sha": "e1871341f541a32ddd5f9e2bff11d231ca3cc7a4",
+        "size": 19781,
+        "weight": 13
+      },
+      {
+        "name": "red_pen",
+        "path": "models/desk_calendar/red_pen.tgs",
+        "sha": "69dd86390d475005ce96dc1023f24a3b4bd46594",
+        "size": 19819,
+        "weight": 13
+      },
+      {
+        "name": "orange_mood",
+        "path": "models/desk_calendar/orange_mood.tgs",
+        "sha": "359c481c2214c5cfd0277660221fdae77cd69c2f",
+        "size": 19808,
+        "weight": 14
+      },
+      {
+        "name": "deep_ocean",
+        "path": "models/desk_calendar/deep_ocean.tgs",
+        "sha": "d91f02230c5dd845533cda1164720868ffcb13c8",
+        "size": 19853,
+        "weight": 13
+      },
+      {
+        "name": "newsprint",
+        "path": "models/desk_calendar/newsprint.tgs",
+        "sha": "a2e988a0f2110227b64063282f4528da50fe79a2",
+        "size": 19749,
+        "weight": 10
+      },
+      {
+        "name": "blue_sky",
+        "path": "models/desk_calendar/blue_sky.tgs",
+        "sha": "0a78d8e576a05cc2098bb2fc3cabddb5b1c9f945",
+        "size": 19830,
+        "weight": 13
+      },
+      {
+        "name": "pink_hearts",
+        "path": "models/desk_calendar/pink_hearts.tgs",
+        "sha": "4797c0cb630beb1738e362d1faa0f970bcdd9d8f",
+        "size": 19760,
+        "weight": 10
+      },
+      {
+        "name": "magic_flow",
+        "path": "models/desk_calendar/magic_flow.tgs",
+        "sha": "3676df2242591ec05eea0acc0de5861b342933db",
+        "size": 19719,
+        "weight": 13
+      },
+      {
+        "name": "highlighter",
+        "path": "models/desk_calendar/highlighter.tgs",
+        "sha": "e6d5d5d948e00d345312991128efb9f8bb5ee158",
+        "size": 19768,
+        "weight": 13
+      },
+      {
+        "name": "tropical",
+        "path": "models/desk_calendar/tropical.tgs",
+        "sha": "58190ac85a0bfc785bfc3c29b807e3705c0a918f",
+        "size": 19890,
+        "weight": 14
+      },
+      {
+        "name": "lavendays",
+        "path": "models/desk_calendar/lavendays.tgs",
+        "sha": "46c4e75a7fb6e5080d785cb648b81374052a5c02",
+        "size": 19806,
+        "weight": 14
+      },
+      {
+        "name": "strong_circle",
+        "path": "models/desk_calendar/strong_circle.tgs",
+        "sha": "a50ac3eb066fc6f635be08416c4e5182a01a7ead",
+        "size": 19764,
+        "weight": 13
+      },
+      {
+        "name": "lovely",
+        "path": "models/desk_calendar/lovely.tgs",
+        "sha": "36a1af0a8305bff0f6c675e19d4ebfdd9a0bb5d6",
+        "size": 16862,
+        "weight": 14
+      },
+      {
+        "name": "monochrome",
+        "path": "models/desk_calendar/monochrome.tgs",
+        "sha": "4aae6baf37c077a6f3bfe01d87110a177c937211",
+        "size": 19801,
+        "weight": 9
+      },
+      {
+        "name": "choco_top",
+        "path": "models/desk_calendar/choco_top.tgs",
+        "sha": "c79b382d4f0ef742fe484797368ee63bd9ba3d38",
+        "size": 18781,
+        "weight": 13
+      },
+      {
+        "name": "golden_touch",
+        "path": "models/desk_calendar/golden_touch.tgs",
+        "sha": "bc2b10c78bf3bdc154dd27541d5f87c28e9cb130",
+        "size": 19742,
+        "weight": 13
+      },
+      {
+        "name": "plum_peach",
+        "path": "models/desk_calendar/plum_peach.tgs",
+        "sha": "fcc4e8c688e181c97337be8b9663db745ce42593",
+        "size": 19754,
+        "weight": 14
+      },
+      {
+        "name": "surfer",
+        "path": "models/desk_calendar/surfer.tgs",
+        "sha": "6b81c13c64b1fc7002f3a3a28d36b9b67aa927a5",
+        "size": 19766,
+        "weight": 13
+      },
+      {
+        "name": "crossed_out",
+        "path": "models/desk_calendar/crossed_out.tgs",
+        "sha": "3bdfe3d71b7999a827bdb06d0c692308a6b8e693",
+        "size": 19695,
+        "weight": 9
+      },
+      {
+        "name": "barbie_day",
+        "path": "models/desk_calendar/barbie_day.tgs",
+        "sha": "9ada72cfb0e1a421fd88285d0951e2d2818076c0",
+        "size": 19804,
+        "weight": 13
+      },
+      {
+        "name": "green_day",
+        "path": "models/desk_calendar/green_day.tgs",
+        "sha": "3b5e4d13b8da0b256b8487fb14753a0eba2bfd6c",
+        "size": 19837,
+        "weight": 13
+      },
+      {
+        "name": "harvest",
+        "path": "models/desk_calendar/harvest.tgs",
+        "sha": "89d807aa85aa8f023978ac88698325f94c11fafe",
+        "size": 19615,
+        "weight": 14
+      },
+      {
+        "name": "basic_blue",
+        "path": "models/desk_calendar/basic_blue.tgs",
+        "sha": "10a693829db2e02dfdf9e2ff6d13d69bb58d236e",
+        "size": 19754,
+        "weight": 13
+      },
+      {
+        "name": "going_green",
+        "path": "models/desk_calendar/going_green.tgs",
+        "sha": "20e617627cad3650e135efbab0d989baf7b2712b",
+        "size": 21008,
+        "weight": 13
+      },
+      {
+        "name": "very_visible",
+        "path": "models/desk_calendar/very_visible.tgs",
+        "sha": "3422d368fa2041368644d786680be64cc7e64250",
+        "size": 19713,
+        "weight": 13
+      },
+      {
+        "name": "yellow_page",
+        "path": "models/desk_calendar/yellow_page.tgs",
+        "sha": "1e16f6ca0c216936f0ab554f0e743cf620c4a15b",
+        "size": 19745,
+        "weight": 13
+      },
+      {
+        "name": "beet_diary",
+        "path": "models/desk_calendar/beet_diary.tgs",
+        "sha": "65b08ae54f0a53b9f8ca6cd062f442c11fdeedac",
+        "size": 19798,
+        "weight": 13
+      },
+      {
+        "name": "beachy",
+        "path": "models/desk_calendar/beachy.tgs",
+        "sha": "254a028734e9ec3cb6b41c6fd6ba2856d5a45ccc",
+        "size": 19810,
+        "weight": 13
+      },
+      {
+        "name": "gold_leaf",
+        "path": "models/desk_calendar/gold_leaf.tgs",
+        "sha": "538d84993b099839fe1fe16e2976f0d72d1410ff",
+        "size": 19689,
+        "weight": 13
+      },
+      {
+        "name": "lilac_black",
+        "path": "models/desk_calendar/lilac_black.tgs",
+        "sha": "bf5596172fb7ef9f8fe6d6a56e788d8c3bb0f719",
+        "size": 19825,
+        "weight": 14
+      },
+      {
+        "name": "dark_binding",
+        "path": "models/desk_calendar/dark_binding.tgs",
+        "sha": "64c918a8a07a5ecaaf1b08ddce1f1c03d477d9b4",
+        "size": 19819,
+        "weight": 13
+      },
+      {
+        "name": "the_nineties",
+        "path": "models/desk_calendar/the_nineties.tgs",
+        "sha": "ca0b882f576a1c6c36bdb824a26c013bd2722cd7",
+        "size": 19827,
+        "weight": 13
+      },
+      {
+        "name": "miami_beach",
+        "path": "models/desk_calendar/miami_beach.tgs",
+        "sha": "c80f757817bdee72671717e26869be5d00b1c451",
+        "size": 19782,
+        "weight": 14
+      },
+      {
+        "name": "party_time",
+        "path": "models/desk_calendar/party_time.tgs",
+        "sha": "770e3186a6336187e5124b880e07bc53b533e469",
+        "size": 19773,
+        "weight": 13
+      },
+      {
+        "name": "black_flip",
+        "path": "models/desk_calendar/black_flip.tgs",
+        "sha": "193c787afa6263e0bc4618fea2f66cd1db6c3902",
+        "size": 19784,
+        "weight": 14
+      },
+      {
+        "name": "sticky_note",
+        "path": "models/desk_calendar/sticky_note.tgs",
+        "sha": "d93dcd8bdca13b04447bc0775885c66780b1f15f",
+        "size": 19862,
+        "weight": 13
+      },
+      {
+        "name": "purple_mint",
+        "path": "models/desk_calendar/purple_mint.tgs",
+        "sha": "3bf05e5f61ce95a0bc5296e9eeb362aa702660ea",
+        "size": 19846,
+        "weight": 13
+      },
+      {
+        "name": "blueprint",
+        "path": "models/desk_calendar/blueprint.tgs",
+        "sha": "3ea080e1d27948d35b6cd2e399c8a44bef000005",
+        "size": 19746,
+        "weight": 9
+      },
+      {
+        "name": "pink_planner",
+        "path": "models/desk_calendar/pink_planner.tgs",
+        "sha": "93845ac58bb68ad26a42b98d015d663c8ba01397",
+        "size": 19876,
+        "weight": 10
+      },
+      {
+        "name": "gato_ocho",
+        "path": "models/desk_calendar/gato_ocho.tgs",
+        "sha": "aae84f848c44f774d0bb04a4e8c705a59f60c967",
+        "size": 16870,
+        "weight": 8
+      },
+      {
+        "name": "rare_event",
+        "path": "models/desk_calendar/rare_event.tgs",
+        "sha": "62537c49f2b505fce44da96f588283944719c994",
+        "size": 29940,
+        "weight": 7
+      },
+      {
+        "name": "groundhog_day",
+        "path": "models/desk_calendar/groundhog_day.tgs",
+        "sha": "4dc157f24a4bf37d4cab67a34dbd490cc8e9b353",
+        "size": 20986,
+        "weight": 10
+      },
+      {
+        "name": "festive_day",
+        "path": "models/desk_calendar/festive_day.tgs",
+        "sha": "6d5a45de1b7eb2df6601a17958a8db01e59858fd",
+        "size": 15762,
+        "weight": 5
+      },
+      {
+        "name": "wednesday",
+        "path": "models/desk_calendar/wednesday.tgs",
+        "sha": "1a2e18b281a199e1eeed07805740be921418b39d",
+        "size": 31740,
+        "weight": 5
+      },
+      {
+        "name": "fawkes_night",
+        "path": "models/desk_calendar/fawkes_night.tgs",
+        "sha": "b8fc5a63abb639122cf658c5c013ab281d9aa50b",
+        "size": 24499,
+        "weight": 2
+      },
+      {
+        "name": "independence",
+        "path": "models/desk_calendar/independence.tgs",
+        "sha": "a31e0e7a2420644be63a462d803681ef9ce37f8e",
+        "size": 16884,
+        "weight": 2
+      },
+      {
+        "name": "sherlock",
+        "path": "models/desk_calendar/sherlock.tgs",
+        "sha": "ae5edc86cbf1efb5011f2c5a84f1c7fa5f161cfa",
+        "size": 44686,
+        "weight": 4
+      },
+      {
+        "name": "shocktober",
+        "path": "models/desk_calendar/shocktober.tgs",
+        "sha": "55c40a11e1f0a190751646e620edd924e1ca3bb0",
+        "size": 39857,
+        "weight": 9
+      },
+      {
+        "name": "ninety_nine",
+        "path": "models/desk_calendar/ninety_nine.tgs",
+        "sha": "bac4fba3aa5197a8f528413ce2aa6a4d2241be72",
+        "size": 20866,
+        "weight": 7
+      },
+      {
+        "name": "pink_day",
+        "path": "models/desk_calendar/pink_day.tgs",
+        "sha": "b955dbc669cf2168867be7e57d8dd1a79230d1f4",
+        "size": 19787,
+        "weight": 14
+      },
+      {
+        "name": "ton_core",
+        "path": "models/desk_calendar/ton_core.tgs",
+        "sha": "e28a4963d795889caa9c1d2281dbb62e7bf25ae1",
+        "size": 50014,
+        "weight": 1
+      },
+      {
+        "name": "treasure_map",
+        "path": "models/desk_calendar/treasure_map.tgs",
+        "sha": "a4666c59e0a721dda6ec422979b14121ce4604d6",
+        "size": 53094,
+        "weight": 1
+      },
+      {
+        "name": "shopping_list",
+        "path": "models/desk_calendar/shopping_list.tgs",
+        "sha": "6976958fd9d21cf546b7bd24dd86e2c295cdbf2e",
+        "size": 30417,
+        "weight": 3
+      },
+      {
+        "name": "shinto_shrine",
+        "path": "models/desk_calendar/shinto_shrine.tgs",
+        "sha": "1615d6f6b85be54f26e45460c9840e7efb7144e9",
+        "size": 52414,
+        "weight": 1
+      },
+      {
+        "name": "first_date",
+        "path": "models/desk_calendar/first_date.tgs",
+        "sha": "c141109638413e975d59d0b316e9ca2a4f5b3f4b",
+        "size": 44578,
+        "weight": 2
+      },
+      {
+        "name": "anno_domini",
+        "path": "models/desk_calendar/anno_domini.tgs",
+        "sha": "1b69791302de5de05500fa63de195c1436ef381c",
+        "size": 36127,
+        "weight": 3
+      },
+      {
+        "name": "god_of_wine",
+        "path": "models/desk_calendar/god_of_wine.tgs",
+        "sha": "1e8325f4e37dd76f27d5b7c64afc1de2d3a4549f",
+        "size": 63517,
+        "weight": 2
+      },
+      {
+        "name": "toy_calendar",
+        "path": "models/desk_calendar/toy_calendar.tgs",
+        "sha": "bb236e67a20ccd62a838a00aa8384238a9909d34",
+        "size": 61644,
+        "weight": 3
+      },
+      {
+        "name": "holy_month",
+        "path": "models/desk_calendar/holy_month.tgs",
+        "sha": "bc6ee46394f062e0eaa94799ef5718397b27ec14",
+        "size": 51029,
+        "weight": 3
+      },
+      {
+        "name": "lucky_day",
+        "path": "models/desk_calendar/lucky_day.tgs",
+        "sha": "480ebfa802a80eed0af0113946c5cdb8e182190b",
+        "size": 54626,
+        "weight": 1
+      },
+      {
+        "name": "count_dracula",
+        "path": "models/desk_calendar/count_dracula.tgs",
+        "sha": "77609437ddf78884a8f35fcdde3863e99f4d161b",
+        "size": 57320,
+        "weight": 2
+      },
+      {
+        "name": "daily_bread",
+        "path": "models/desk_calendar/daily_bread.tgs",
+        "sha": "0b73bd7d1887f0716d133029e16ac3e4fc91fafd",
+        "size": 63672,
+        "weight": 2
+      },
+      {
+        "name": "aphrodite",
+        "path": "models/desk_calendar/aphrodite.tgs",
+        "sha": "a6b0a6b8bcae52604506804a10f37935835a2a9a",
+        "size": 48817,
+        "weight": 1
+      },
+      {
+        "name": "helios",
+        "path": "models/desk_calendar/helios.tgs",
+        "sha": "816cf9dde56c7d20c94b9e0a793d64461fe77259",
+        "size": 41643,
+        "weight": 2
+      },
+      {
+        "name": "kronos",
+        "path": "models/desk_calendar/kronos.tgs",
+        "sha": "970269bd433c768ff8d4d3db1bb1ddfcd3355190",
+        "size": 57842,
+        "weight": 1
+      },
+      {
+        "name": "vintage",
+        "path": "models/desk_calendar/vintage.tgs",
+        "sha": "c1e60211a63a0a520544dcc7af2b8fe975f4f2ef",
+        "size": 61428,
+        "weight": 3
+      },
+      {
+        "name": "launch_date",
+        "path": "models/desk_calendar/launch_date.tgs",
+        "sha": "9ecabcb2a67304e7b5923a8dcab64d193df20399",
+        "size": 24782,
+        "weight": 2
+      },
+      {
+        "name": "yoga_time",
+        "path": "models/desk_calendar/yoga_time.tgs",
+        "sha": "1f9aa44856d67554ae51f33541137ae2b3667aac",
+        "size": 34862,
+        "weight": 3
+      },
+      {
+        "name": "steampunk",
+        "path": "models/desk_calendar/steampunk.tgs",
+        "sha": "a5222b0a1c4706079bd75389603e871ae9640429",
+        "size": 41043,
+        "weight": 2
+      },
+      {
+        "name": "hermes",
+        "path": "models/desk_calendar/hermes.tgs",
+        "sha": "84b322b43d9cc1fb27ca7680bbc701593b734dd3",
+        "size": 52164,
+        "weight": 1
+      },
+      {
+        "name": "women’s_day",
+        "path": "models/desk_calendar/women’s_day.tgs",
+        "sha": "94f1a21829ee428952ab7d64c0a7268b5cab7742",
+        "size": 37927,
+        "weight": 3
+      },
+      {
+        "name": "mesozoic",
+        "path": "models/desk_calendar/mesozoic.tgs",
+        "sha": "129389011ca364b33f7cb88310d7de8fbdbf8286",
+        "size": 51047,
+        "weight": 2
+      },
+      {
+        "name": "samhain",
+        "path": "models/desk_calendar/samhain.tgs",
+        "sha": "7757d7f1cd2a799c4623df9dc32b35805481f5b7",
+        "size": 56560,
+        "weight": 2
+      },
+      {
+        "name": "outlaw",
+        "path": "models/desk_calendar/outlaw.tgs",
+        "sha": "c1f35ae878f507fdd37b5877fb2f175b63d58659",
+        "size": 58087,
+        "weight": 1
+      },
+      {
+        "name": "april_fools",
+        "path": "models/desk_calendar/april_fools.tgs",
+        "sha": "9037648bfa37cdfa22c84cc0b3afcc102edeb28a",
+        "size": 36267,
+        "weight": 3
+      },
+      {
+        "name": "shuffle",
+        "path": "models/desk_calendar/shuffle.tgs",
+        "sha": "f3e91b96e2a26e39dbc85f152af6345735d9c9ca",
+        "size": 62726,
+        "weight": 2
+      },
+      {
+        "name": "orchestra",
+        "path": "models/desk_calendar/orchestra.tgs",
+        "sha": "c6e1c9c8025fcf83c15543c8cd00dc460c38a568",
+        "size": 46014,
+        "weight": 2
+      },
+      {
+        "name": "zeus",
+        "path": "models/desk_calendar/zeus.tgs",
+        "sha": "d2a475a1c45033c502c8624c5fbd4100fd5fa89a",
+        "size": 48306,
+        "weight": 2
+      },
+      {
+        "name": "frog_day",
+        "path": "models/desk_calendar/frog_day.tgs",
+        "sha": "ff33957c06753c57df0ad47457df19b6d8df8f5d",
+        "size": 43166,
+        "weight": 1
+      },
+      {
+        "name": "time_spin",
+        "path": "models/desk_calendar/time_spin.tgs",
+        "sha": "517c38f40fe9a50e6e8519e339f686c1b83729e2",
+        "size": 41685,
+        "weight": 2
+      },
+      {
+        "name": "frjádagr",
+        "path": "models/desk_calendar/frjádagr.tgs",
+        "sha": "404faa82cb021b210908549db5472d04a5d49180",
+        "size": 53424,
+        "weight": 1
+      },
+      {
+        "name": "space_era",
+        "path": "models/desk_calendar/space_era.tgs",
+        "sha": "135480925996be7c13f98913bfa34a1e3b8cff3b",
+        "size": 33600,
+        "weight": 1
+      },
+      {
+        "name": "weekly_set",
+        "path": "models/desk_calendar/weekly_set.tgs",
+        "sha": "003287ac849a9a8519a94a0a0d28d5a533fb7a03",
+        "size": 65526,
+        "weight": 2
+      },
+      {
+        "name": "týsdagr",
+        "path": "models/desk_calendar/týsdagr.tgs",
+        "sha": "abd6ae8623dc65dc32765a4b787b4c7f8abea516",
+        "size": 63036,
+        "weight": 1
+      },
+      {
+        "name": "cat_seasons",
+        "path": "models/desk_calendar/cat_seasons.tgs",
+        "sha": "26a8e9909b3550614ffdbc61efb18c84db4d0889",
+        "size": 58180,
+        "weight": 2
+      }
+    ],
+    "santa-hat": [
+      {
+        "name": "golden_tide",
+        "path": "models/santa_hat/golden_tide.tgs",
+        "sha": "efc6e6a9204a9c50030c46193d22e7f8d3e89a6b",
+        "size": 65397,
+        "weight": 20
+      },
+      {
+        "name": "lagoon",
+        "path": "models/santa_hat/lagoon.tgs",
+        "sha": "c0d9218fd2b47beaa8543d65de6856ee7a6f9194",
+        "size": 65416,
+        "weight": 20
+      },
+      {
+        "name": "monosnow",
+        "path": "models/santa_hat/monosnow.tgs",
+        "sha": "d3157cd08c5d85fd0dd0d67b2dcf9eda1edda0f9",
+        "size": 64371,
+        "weight": 15
+      },
+      {
+        "name": "berry_frosty",
+        "path": "models/santa_hat/berry_frosty.tgs",
+        "sha": "ba8d29bdc9c410ca1f494245f84ac84af3c58874",
+        "size": 65058,
+        "weight": 20
+      },
+      {
+        "name": "holiday_spirit",
+        "path": "models/santa_hat/holiday_spirit.tgs",
+        "sha": "6c4abc634144f0c2c38e888741d9f252a6a87e84",
+        "size": 65221,
+        "weight": 20
+      },
+      {
+        "name": "cherry_ice",
+        "path": "models/santa_hat/cherry_ice.tgs",
+        "sha": "01ea8c732d2f1058fcb5a422de01a187c1b9f4b1",
+        "size": 65278,
+        "weight": 20
+      },
+      {
+        "name": "mother_frost",
+        "path": "models/santa_hat/mother_frost.tgs",
+        "sha": "63411c36188f8b3cdac8a682255367604485e018",
+        "size": 64474,
+        "weight": 15
+      },
+      {
+        "name": "zesty",
+        "path": "models/santa_hat/zesty.tgs",
+        "sha": "16ffe8808ab8f8045ef899205d1f6103ce79bfc2",
+        "size": 65462,
+        "weight": 15
+      },
+      {
+        "name": "cold_vapor",
+        "path": "models/santa_hat/cold_vapor.tgs",
+        "sha": "163e1bde6e86e538f8de7231c86784dd567035f0",
+        "size": 64508,
+        "weight": 15
+      },
+      {
+        "name": "candy_coral",
+        "path": "models/santa_hat/candy_coral.tgs",
+        "sha": "e7f7fb30b7964f806ac6737f03344b0f3348e399",
+        "size": 65497,
+        "weight": 20
+      },
+      {
+        "name": "warm_winter",
+        "path": "models/santa_hat/warm_winter.tgs",
+        "sha": "30b6ddf7b70d4318afe8a391a1b52fba04ebe8a1",
+        "size": 65171,
+        "weight": 20
+      },
+      {
+        "name": "warm_light",
+        "path": "models/santa_hat/warm_light.tgs",
+        "sha": "ac1957f30776f797cb2a3269703f59ac4ba51e0c",
+        "size": 65483,
+        "weight": 20
+      },
+      {
+        "name": "minted_rose",
+        "path": "models/santa_hat/minted_rose.tgs",
+        "sha": "61d3a0994902526a6140096fbbd4ea6a4cfa1880",
+        "size": 64476,
+        "weight": 20
+      },
+      {
+        "name": "pinkie_cap",
+        "path": "models/santa_hat/pinkie_cap.tgs",
+        "sha": "c37fe52daeec68f122f541dec517f12b02e00f76",
+        "size": 64504,
+        "weight": 15
+      },
+      {
+        "name": "panda_puff",
+        "path": "models/santa_hat/panda_puff.tgs",
+        "sha": "b413ef95d7e72821a01702eb762e026a2a3de79a",
+        "size": 64260,
+        "weight": 15
+      },
+      {
+        "name": "peachy",
+        "path": "models/santa_hat/peachy.tgs",
+        "sha": "f9f48ec3ff2de7cd5930e65b023073a7fc7957ad",
+        "size": 65070,
+        "weight": 20
+      },
+      {
+        "name": "sunrise",
+        "path": "models/santa_hat/sunrise.tgs",
+        "sha": "d3757f3dda35c3bd590b6efc704f5b668c3ab53a",
+        "size": 65120,
+        "weight": 20
+      },
+      {
+        "name": "warm_sky",
+        "path": "models/santa_hat/warm_sky.tgs",
+        "sha": "ae6194ab3512330297d98478be78c23e93b0ab56",
+        "size": 65116,
+        "weight": 20
+      },
+      {
+        "name": "black_drops",
+        "path": "models/santa_hat/black_drops.tgs",
+        "sha": "ec4ca3d5a1dabf4ce772ad92c05c23a7cbc6c666",
+        "size": 24643,
+        "weight": 15
+      },
+      {
+        "name": "lemon_sorbet",
+        "path": "models/santa_hat/lemon_sorbet.tgs",
+        "sha": "1541fe9414d51917c0036bf04f0df81a7726e814",
+        "size": 64949,
+        "weight": 20
+      },
+      {
+        "name": "mistletoe",
+        "path": "models/santa_hat/mistletoe.tgs",
+        "sha": "d2ce20ea4f96451ab10ed8e2106e48bc8d25b4ac",
+        "size": 65002,
+        "weight": 15
+      },
+      {
+        "name": "pure_chill",
+        "path": "models/santa_hat/pure_chill.tgs",
+        "sha": "aac9dc221bf8a60fc79de6bea8e7fe4499d4f59e",
+        "size": 64875,
+        "weight": 15
+      },
+      {
+        "name": "cold_slushy",
+        "path": "models/santa_hat/cold_slushy.tgs",
+        "sha": "6bca3f6be6a0656df54a62a09761f2bb5a0b1fda",
+        "size": 65261,
+        "weight": 20
+      },
+      {
+        "name": "dandelion",
+        "path": "models/santa_hat/dandelion.tgs",
+        "sha": "238af21a354071d38fbd07bdd4947809f34af1c4",
+        "size": 65045,
+        "weight": 20
+      },
+      {
+        "name": "nighttime",
+        "path": "models/santa_hat/nighttime.tgs",
+        "sha": "3ef3bdc737bf04347789f5d7b73c4287531711bb",
+        "size": 24656,
+        "weight": 15
+      },
+      {
+        "name": "santa_claus",
+        "path": "models/santa_hat/santa_claus.tgs",
+        "sha": "314120f1d2d4e8752cc308581dd3ab0102d46fe9",
+        "size": 65051,
+        "weight": 20
+      },
+      {
+        "name": "cheery_vibe",
+        "path": "models/santa_hat/cheery_vibe.tgs",
+        "sha": "53a8988a5f4fe13d329dc83afb82222b441f639b",
+        "size": 65062,
+        "weight": 20
+      },
+      {
+        "name": "cold_autumn",
+        "path": "models/santa_hat/cold_autumn.tgs",
+        "sha": "3773a02bef84490cc97c6c7f3f084f6767886390",
+        "size": 65183,
+        "weight": 20
+      },
+      {
+        "name": "aurora_borealis",
+        "path": "models/santa_hat/aurora_borealis.tgs",
+        "sha": "361331981987e7f4ce5cd4ba41b16d9ae4b741ff",
+        "size": 65144,
+        "weight": 20
+      },
+      {
+        "name": "evergreen",
+        "path": "models/santa_hat/evergreen.tgs",
+        "sha": "78a78bd44a258551f47a15d54c0686d7f4de06cf",
+        "size": 65147,
+        "weight": 20
+      },
+      {
+        "name": "citrus_flakes",
+        "path": "models/santa_hat/citrus_flakes.tgs",
+        "sha": "c87d107ca281d9874f8d3a8d91c3d1dd2203530d",
+        "size": 64892,
+        "weight": 20
+      },
+      {
+        "name": "rgbling",
+        "path": "models/santa_hat/rgbling.tgs",
+        "sha": "e461823f68e19906a936062ceb43e51fead1ea1e",
+        "size": 65202,
+        "weight": 10
+      },
+      {
+        "name": "sunset",
+        "path": "models/santa_hat/sunset.tgs",
+        "sha": "5e53e9b11d0244298233eb6a99d9583022dff0f4",
+        "size": 65518,
+        "weight": 20
+      },
+      {
+        "name": "80s_tv",
+        "path": "models/santa_hat/80s_tv.tgs",
+        "sha": "5260f3ca0a6272ddc750ec5778cb80afc99c3a6c",
+        "size": 64786,
+        "weight": 15
+      },
+      {
+        "name": "the_grinch",
+        "path": "models/santa_hat/the_grinch.tgs",
+        "sha": "ec5add8d9f54f4c5d5132020b48f54032120e89a",
+        "size": 65209,
+        "weight": 20
+      },
+      {
+        "name": "icicle",
+        "path": "models/santa_hat/icicle.tgs",
+        "sha": "d92e8e5c8820abb419b6976cfd5894b9b1b9caa4",
+        "size": 65159,
+        "weight": 20
+      }
+    ],
+    "lol-pop": [
+      {
+        "name": "magic_wand",
+        "path": "models/lol_pop/magic_wand.tgs",
+        "sha": "f7b52f6fe7da2b2c5922b35af1c8c00d3b255e22",
+        "size": 16401,
+        "weight": 10
+      },
+      {
+        "name": "comic_crunch",
+        "path": "models/lol_pop/comic_crunch.tgs",
+        "sha": "63efde15b688c35832370ce36f31f1dcd6893d1e",
+        "size": 38428,
+        "weight": 10
+      },
+      {
+        "name": "shock_wave",
+        "path": "models/lol_pop/shock_wave.tgs",
+        "sha": "f24bc23270cfeda1bef13e609f8dac4f5497b46c",
+        "size": 64256,
+        "weight": 10
+      },
+      {
+        "name": "blood_ember",
+        "path": "models/lol_pop/blood_ember.tgs",
+        "sha": "52a6931df6c07bb6d5c157f4517909df6f84f04c",
+        "size": 64293,
+        "weight": 10
+      },
+      {
+        "name": "love_bubbles",
+        "path": "models/lol_pop/love_bubbles.tgs",
+        "sha": "c38f6c1f3d4133af3597adc62a01d67792b56f2f",
+        "size": 14425,
+        "weight": 10
+      },
+      {
+        "name": "portable_pop",
+        "path": "models/lol_pop/portable_pop.tgs",
+        "sha": "9057927a36489ffb0bde28dbcffc26d2eb653c5c",
+        "size": 60407,
+        "weight": 10
+      },
+      {
+        "name": "soap_bubbles",
+        "path": "models/lol_pop/soap_bubbles.tgs",
+        "sha": "d7568c8a6b9968cc9cb3a6d12c4cb2835549bc49",
+        "size": 61864,
+        "weight": 10
+      },
+      {
+        "name": "icy_touch",
+        "path": "models/lol_pop/icy_touch.tgs",
+        "sha": "d05b25dddb90e7fd84e520e914af9124777f0cb9",
+        "size": 61878,
+        "weight": 10
+      },
+      {
+        "name": "sailor_moon",
+        "path": "models/lol_pop/sailor_moon.tgs",
+        "sha": "b4cbdd201fcd5db22d91f65af7e22de654423d32",
+        "size": 63865,
+        "weight": 10
+      },
+      {
+        "name": "jinxed",
+        "path": "models/lol_pop/jinxed.tgs",
+        "sha": "ceb84569465d87f7d71d7999b12cd7a14ec01992",
+        "size": 43098,
+        "weight": 10
+      },
+      {
+        "name": "rosebud",
+        "path": "models/lol_pop/rosebud.tgs",
+        "sha": "3c0ad0dbbd7758fc9cb123b76194cf643d8e2028",
+        "size": 42149,
+        "weight": 5
+      },
+      {
+        "name": "satellite",
+        "path": "models/lol_pop/satellite.tgs",
+        "sha": "6c8c87965c52587486585ea82c87f0705be9d5fa",
+        "size": 42967,
+        "weight": 5
+      },
+      {
+        "name": "glowstick",
+        "path": "models/lol_pop/glowstick.tgs",
+        "sha": "31ebc10748096543c5101157484fd9cb461548a9",
+        "size": 39106,
+        "weight": 5
+      },
+      {
+        "name": "dark_sky",
+        "path": "models/lol_pop/dark_sky.tgs",
+        "sha": "c12681782c6e0d57ddead763dc1542e52ef65832",
+        "size": 10976,
+        "weight": 5
+      },
+      {
+        "name": "liquid_lime",
+        "path": "models/lol_pop/liquid_lime.tgs",
+        "sha": "9b51f21adf7e2e80eb5c701c955e678913a62ff4",
+        "size": 18031,
+        "weight": 10
+      },
+      {
+        "name": "gold_star",
+        "path": "models/lol_pop/gold_star.tgs",
+        "sha": "32228c7343039717650e449b18d841f41ceaffcc",
+        "size": 11958,
+        "weight": 10
+      },
+      {
+        "name": "doodle_art",
+        "path": "models/lol_pop/doodle_art.tgs",
+        "sha": "0456e2721e6ddf9364f8e3c6a03c8003ae8b742a",
+        "size": 3600,
+        "weight": 5
+      },
+      {
+        "name": "einstein",
+        "path": "models/lol_pop/einstein.tgs",
+        "sha": "797a82d758b9a62bfa75003e67a89b27c19e9bcc",
+        "size": 39253,
+        "weight": 5
+      },
+      {
+        "name": "cookie_dip",
+        "path": "models/lol_pop/cookie_dip.tgs",
+        "sha": "0b311d14100d18c9b4053be8a3816eef883c93da",
+        "size": 9574,
+        "weight": 5
+      },
+      {
+        "name": "lagoon",
+        "path": "models/lol_pop/lagoon.tgs",
+        "sha": "3e01b2bbc5e598b82da750d8a0a97d0c2cd0586c",
+        "size": 13927,
+        "weight": 10
+      },
+      {
+        "name": "sweetheart",
+        "path": "models/lol_pop/sweetheart.tgs",
+        "sha": "77127dc980f048ec673767367437af8766d49d95",
+        "size": 65369,
+        "weight": 5
+      },
+      {
+        "name": "pumpkin",
+        "path": "models/lol_pop/pumpkin.tgs",
+        "sha": "aaa9eed18eb168f29ecbe2d27001b4a235a360b1",
+        "size": 63894,
+        "weight": 5
+      },
+      {
+        "name": "cobweb",
+        "path": "models/lol_pop/cobweb.tgs",
+        "sha": "1a9e33372d41029c5d9a251fbf24563b81703b58",
+        "size": 61834,
+        "weight": 5
+      },
+      {
+        "name": "sick_leave",
+        "path": "models/lol_pop/sick_leave.tgs",
+        "sha": "c36152d00fc31fd4fd180ef2dfca0a81c7744f2f",
+        "size": 59471,
+        "weight": 5
+      },
+      {
+        "name": "jolly_roger",
+        "path": "models/lol_pop/jolly_roger.tgs",
+        "sha": "919aa79dfd65c10c21f0ce12f92a4ce112462eaa",
+        "size": 60119,
+        "weight": 5
+      },
+      {
+        "name": "icicle",
+        "path": "models/lol_pop/icicle.tgs",
+        "sha": "a0dada0cc78a606f802508fb9223ebd6cb121d1b",
+        "size": 62735,
+        "weight": 5
+      },
+      {
+        "name": "mortal_sin",
+        "path": "models/lol_pop/mortal_sin.tgs",
+        "sha": "5b5642e5232a9d5ea3f509edb3f23b0b46d4d3a9",
+        "size": 64281,
+        "weight": 5
+      },
+      {
+        "name": "watermelon",
+        "path": "models/lol_pop/watermelon.tgs",
+        "sha": "7654824b9d0c69605ef99e90c589712763f21f23",
+        "size": 60864,
+        "weight": 5
+      },
+      {
+        "name": "blood_sucker",
+        "path": "models/lol_pop/blood_sucker.tgs",
+        "sha": "19d9cc91044d9e8c8642d02d7fbcb747866cb838",
+        "size": 63003,
+        "weight": 5
+      },
+      {
+        "name": "angelina",
+        "path": "models/lol_pop/angelina.tgs",
+        "sha": "b7340fd66fc29da253da78586094ca6fe4139e7b",
+        "size": 59532,
+        "weight": 5
+      },
+      {
+        "name": "crystalline",
+        "path": "models/lol_pop/crystalline.tgs",
+        "sha": "5b8267c4fd745356902227b3dc4944368073bd7a",
+        "size": 60453,
+        "weight": 10
+      },
+      {
+        "name": "heart_pop",
+        "path": "models/lol_pop/heart_pop.tgs",
+        "sha": "2ed6bcaee78775358dfeea3fcc2aa963836c7723",
+        "size": 12521,
+        "weight": 10
+      },
+      {
+        "name": "milky_way",
+        "path": "models/lol_pop/milky_way.tgs",
+        "sha": "78f6df813c1ab7f4c700981f1d156209f0fcdf43",
+        "size": 10464,
+        "weight": 5
+      },
+      {
+        "name": "hexed_helix",
+        "path": "models/lol_pop/hexed_helix.tgs",
+        "sha": "8d2a71cf65a9c45e942733c9cf48dd249c883371",
+        "size": 62424,
+        "weight": 10
+      },
+      {
+        "name": "crystal_comet",
+        "path": "models/lol_pop/crystal_comet.tgs",
+        "sha": "8f9e966ae22bf2c6172a6458932f878e5c90798e",
+        "size": 17019,
+        "weight": 10
+      },
+      {
+        "name": "andromeda",
+        "path": "models/lol_pop/andromeda.tgs",
+        "sha": "50cf1eebae7129a9b99f9e1e6e6206336aa630df",
+        "size": 10438,
+        "weight": 5
+      },
+      {
+        "name": "plastic_ice",
+        "path": "models/lol_pop/plastic_ice.tgs",
+        "sha": "740a050014a6038ced3d570bc5c412e5387ca49c",
+        "size": 60455,
+        "weight": 10
+      },
+      {
+        "name": "fire_vortex",
+        "path": "models/lol_pop/fire_vortex.tgs",
+        "sha": "2c36341f7e309990719b1a3315c5cc14d1a4d675",
+        "size": 62399,
+        "weight": 10
+      },
+      {
+        "name": "golden_amber",
+        "path": "models/lol_pop/golden_amber.tgs",
+        "sha": "dcac3616ff95a95444ae2ef74f96c27bfd36dcfa",
+        "size": 13611,
+        "weight": 10
+      },
+      {
+        "name": "wonka_berry",
+        "path": "models/lol_pop/wonka_berry.tgs",
+        "sha": "39ded7d71042319bbec60917498d0e405d12d4fe",
+        "size": 13553,
+        "weight": 10
+      },
+      {
+        "name": "pink_foil",
+        "path": "models/lol_pop/pink_foil.tgs",
+        "sha": "24b839addc0427f0243f49ea1635a02975a1ca51",
+        "size": 60435,
+        "weight": 10
+      },
+      {
+        "name": "red_shift",
+        "path": "models/lol_pop/red_shift.tgs",
+        "sha": "35fff43ae51787607fedac4df4505ef9bd3cca11",
+        "size": 17027,
+        "weight": 10
+      },
+      {
+        "name": "cosmic_green",
+        "path": "models/lol_pop/cosmic_green.tgs",
+        "sha": "b02f9244e26d885ff4877925243eee9c115031c2",
+        "size": 16936,
+        "weight": 10
+      },
+      {
+        "name": "nostalgia",
+        "path": "models/lol_pop/nostalgia.tgs",
+        "sha": "3f75852f2f93a6fc2d1d5c57284ad522b2b68d4d",
+        "size": 12787,
+        "weight": 10
+      },
+      {
+        "name": "celestia",
+        "path": "models/lol_pop/celestia.tgs",
+        "sha": "cd9b60bef85294e096ecb13960f43795eba2e6da",
+        "size": 10429,
+        "weight": 5
+      },
+      {
+        "name": "rising_star",
+        "path": "models/lol_pop/rising_star.tgs",
+        "sha": "26c491ba6bc703be7703f2588b4bd3674cd8b884",
+        "size": 11388,
+        "weight": 10
+      },
+      {
+        "name": "dark_portal",
+        "path": "models/lol_pop/dark_portal.tgs",
+        "sha": "ac57b29a491c6306f17d79cb10692ca80ef09eca",
+        "size": 62492,
+        "weight": 10
+      },
+      {
+        "name": "romance",
+        "path": "models/lol_pop/romance.tgs",
+        "sha": "30f5e92a0cfa05f41956c79e881804e207456c26",
+        "size": 12809,
+        "weight": 10
+      },
+      {
+        "name": "blue_goo",
+        "path": "models/lol_pop/blue_goo.tgs",
+        "sha": "8c8bb2171eee807c4b8f4141a2d36b5ec5762afe",
+        "size": 13586,
+        "weight": 10
+      },
+      {
+        "name": "hollywood",
+        "path": "models/lol_pop/hollywood.tgs",
+        "sha": "35eece4678704a3aaf8603d997e188bfe8392352",
+        "size": 11389,
+        "weight": 10
+      },
+      {
+        "name": "holidaze",
+        "path": "models/lol_pop/holidaze.tgs",
+        "sha": "7864fbd4dae77b3b55d9c622fea1e9b2c7b75dce",
+        "size": 58032,
+        "weight": 12
+      },
+      {
+        "name": "orangery",
+        "path": "models/lol_pop/orangery.tgs",
+        "sha": "495f7131360e35889e4bf9ef3889e63b9af67018",
+        "size": 57634,
+        "weight": 12
+      },
+      {
+        "name": "melon_spin",
+        "path": "models/lol_pop/melon_spin.tgs",
+        "sha": "3b4746671786bd5830e03536d3598e55650c1a3d",
+        "size": 58046,
+        "weight": 12
+      },
+      {
+        "name": "pina_colada",
+        "path": "models/lol_pop/pina_colada.tgs",
+        "sha": "ee25ea9e7ec53fce89c4014d6c7a5e71ff9ca70b",
+        "size": 57991,
+        "weight": 12
+      },
+      {
+        "name": "citrone",
+        "path": "models/lol_pop/citrone.tgs",
+        "sha": "3154a7739572b8b6d0bbd93ac47db02ae70dd974",
+        "size": 58038,
+        "weight": 12
+      },
+      {
+        "name": "blender",
+        "path": "models/lol_pop/blender.tgs",
+        "sha": "e2028cc2a3e63282f4665ae3e69ec263cfdd453d",
+        "size": 58082,
+        "weight": 12
+      },
+      {
+        "name": "mint_lemon",
+        "path": "models/lol_pop/mint_lemon.tgs",
+        "sha": "90436ef5a4c6455ebf567bddabe1d2941eacc43c",
+        "size": 58045,
+        "weight": 12
+      },
+      {
+        "name": "pumpkin_latte",
+        "path": "models/lol_pop/pumpkin_latte.tgs",
+        "sha": "a292b9e75b14113379c73168e1b8b86c9da02c8e",
+        "size": 58067,
+        "weight": 12
+      },
+      {
+        "name": "cherry_cola",
+        "path": "models/lol_pop/cherry_cola.tgs",
+        "sha": "dab6dd3807b7642de49947b5a63b079d6ecb6c80",
+        "size": 58027,
+        "weight": 12
+      },
+      {
+        "name": "cotton_candy",
+        "path": "models/lol_pop/cotton_candy.tgs",
+        "sha": "82ead5f0d26eadc437c0a71e473d418916c6866e",
+        "size": 58029,
+        "weight": 12
+      },
+      {
+        "name": "refresh",
+        "path": "models/lol_pop/refresh.tgs",
+        "sha": "4f0265cc054157e9e0f4bd535c5754894accf9a0",
+        "size": 57667,
+        "weight": 12
+      },
+      {
+        "name": "sugar_free",
+        "path": "models/lol_pop/sugar_free.tgs",
+        "sha": "da44f8a872e09a3f95b6acc1c89b99ef877bdb04",
+        "size": 57636,
+        "weight": 12
+      },
+      {
+        "name": "prisma",
+        "path": "models/lol_pop/prisma.tgs",
+        "sha": "2122cff4756ed6c0a3141e4200d1cf71697c6e1a",
+        "size": 58028,
+        "weight": 12
+      },
+      {
+        "name": "rose_wine",
+        "path": "models/lol_pop/rose_wine.tgs",
+        "sha": "246e46700a4eced6c3a22ba9a963cbf5b1550318",
+        "size": 58032,
+        "weight": 12
+      },
+      {
+        "name": "delusion",
+        "path": "models/lol_pop/delusion.tgs",
+        "sha": "1e729198d2143e42cd8c08d99b779b26b9f704fd",
+        "size": 58070,
+        "weight": 12
+      },
+      {
+        "name": "grape_gin",
+        "path": "models/lol_pop/grape_gin.tgs",
+        "sha": "2d16343d9ddeaaf1d746b57fb7dbee1a4204dc90",
+        "size": 57614,
+        "weight": 12
+      },
+      {
+        "name": "gobstopper",
+        "path": "models/lol_pop/gobstopper.tgs",
+        "sha": "e3575d9d87c22668823f7851e86169d639f2ab9e",
+        "size": 57661,
+        "weight": 12
+      },
+      {
+        "name": "pineapple",
+        "path": "models/lol_pop/pineapple.tgs",
+        "sha": "a8186a223211ceff66e0b4ef8063775e4a174fb5",
+        "size": 58048,
+        "weight": 12
+      },
+      {
+        "name": "vanilla_swirl",
+        "path": "models/lol_pop/vanilla_swirl.tgs",
+        "sha": "a557f5e4259f43674ee4e6c1e5c30c27c05adc26",
+        "size": 58050,
+        "weight": 12
+      },
+      {
+        "name": "mandarin",
+        "path": "models/lol_pop/mandarin.tgs",
+        "sha": "5432c811ab96e01972530a09890f769a5d7b9d18",
+        "size": 57765,
+        "weight": 12
+      },
+      {
+        "name": "vanilla_jam",
+        "path": "models/lol_pop/vanilla_jam.tgs",
+        "sha": "a10d164b096bfe19a40faf605a8ebe9911ae88fe",
+        "size": 57712,
+        "weight": 12
+      },
+      {
+        "name": "spearmint",
+        "path": "models/lol_pop/spearmint.tgs",
+        "sha": "08e5632e609e3ca0a9737e822c497f856982ffd5",
+        "size": 57634,
+        "weight": 12
+      },
+      {
+        "name": "dark_delight",
+        "path": "models/lol_pop/dark_delight.tgs",
+        "sha": "c191f9ccf3a94961e7513b2abca690d9ef52da05",
+        "size": 57850,
+        "weight": 12
+      },
+      {
+        "name": "tsunami",
+        "path": "models/lol_pop/tsunami.tgs",
+        "sha": "beee0e23dbba57dd264620efabf189d6d924666a",
+        "size": 57806,
+        "weight": 12
+      },
+      {
+        "name": "rainbow_dash",
+        "path": "models/lol_pop/rainbow_dash.tgs",
+        "sha": "72da524139fe638ef7d0e65465f9092d87ad2b87",
+        "size": 57787,
+        "weight": 12
+      },
+      {
+        "name": "sunset_blue",
+        "path": "models/lol_pop/sunset_blue.tgs",
+        "sha": "02fdcb8c51e2419ed6fc40aae8725f9fb92392c1",
+        "size": 57708,
+        "weight": 12
+      },
+      {
+        "name": "spicy_tequila",
+        "path": "models/lol_pop/spicy_tequila.tgs",
+        "sha": "3989948717b4de47a7a67834d3d43ee91fe64939",
+        "size": 57793,
+        "weight": 12
+      },
+      {
+        "name": "milkshake",
+        "path": "models/lol_pop/milkshake.tgs",
+        "sha": "f07fec5a1e6a687a8d5fb4a92d91bc80cae38294",
+        "size": 57798,
+        "weight": 12
+      },
+      {
+        "name": "caramel",
+        "path": "models/lol_pop/caramel.tgs",
+        "sha": "08c3d69c545ddfd5d6c47e52d15f99c96d5898c7",
+        "size": 57740,
+        "weight": 12
+      },
+      {
+        "name": "honey_bee",
+        "path": "models/lol_pop/honey_bee.tgs",
+        "sha": "04c0fcfdab94f1bd2037bcac835e33881d782a70",
+        "size": 57690,
+        "weight": 12
+      },
+      {
+        "name": "blueberry_pie",
+        "path": "models/lol_pop/blueberry_pie.tgs",
+        "sha": "da11184f6aa4933cf538f5d91b4542abef8186a8",
+        "size": 57822,
+        "weight": 12
+      },
+      {
+        "name": "spectrum",
+        "path": "models/lol_pop/spectrum.tgs",
+        "sha": "cc3a0aba3452cf78d8407517e5a75f821f174076",
+        "size": 57771,
+        "weight": 12
+      },
+      {
+        "name": "cucumber",
+        "path": "models/lol_pop/cucumber.tgs",
+        "sha": "e5261d2f6d1a58894e0b6bc92f87968f1dad2453",
+        "size": 57733,
+        "weight": 12
+      },
+      {
+        "name": "wild_mango",
+        "path": "models/lol_pop/wild_mango.tgs",
+        "sha": "44c9c6420fbb0e8a0e045e2ece804fc804294b74",
+        "size": 57692,
+        "weight": 12
+      },
+      {
+        "name": "cherry_milk",
+        "path": "models/lol_pop/cherry_milk.tgs",
+        "sha": "059d9c18e68335ef38e016ad87dc9102d7d50557",
+        "size": 57804,
+        "weight": 12
+      },
+      {
+        "name": "mirage",
+        "path": "models/lol_pop/mirage.tgs",
+        "sha": "c02347a2883da07f124281258c7f12d55bb77471",
+        "size": 57648,
+        "weight": 12
+      },
+      {
+        "name": "bubblegum",
+        "path": "models/lol_pop/bubblegum.tgs",
+        "sha": "e6a32af545b113f1ff9bfb4b3bd7fe4643e1be6d",
+        "size": 57729,
+        "weight": 12
+      },
+      {
+        "name": "lavender_ice",
+        "path": "models/lol_pop/lavender_ice.tgs",
+        "sha": "0c6f2b6f2c0d9b0defc554468b8d48e2d952037e",
+        "size": 57728,
+        "weight": 12
+      },
+      {
+        "name": "old_liqueur",
+        "path": "models/lol_pop/old_liqueur.tgs",
+        "sha": "8ff2be39751d7501ea8dca0f41233ce5d8014064",
+        "size": 57744,
+        "weight": 12
+      },
+      {
+        "name": "choco_mint",
+        "path": "models/lol_pop/choco_mint.tgs",
+        "sha": "8ef048f2006446baa33dbf8114595a4d2c55fe5e",
+        "size": 57638,
+        "weight": 12
+      },
+      {
+        "name": "cappuccino",
+        "path": "models/lol_pop/cappuccino.tgs",
+        "sha": "3335fba4d89c2a4887538805af3717f5f4d3abd5",
+        "size": 57770,
+        "weight": 12
+      },
+      {
+        "name": "bitter_lemon",
+        "path": "models/lol_pop/bitter_lemon.tgs",
+        "sha": "f0fe377544e028164af69334f15c8e40a5a6a2db",
+        "size": 57785,
+        "weight": 12
+      },
+      {
+        "name": "sweet_yogurt",
+        "path": "models/lol_pop/sweet_yogurt.tgs",
+        "sha": "b471f00081a70b1347cdccbe46ca12742afc3443",
+        "size": 57753,
+        "weight": 12
+      },
+      {
+        "name": "cherry_berry",
+        "path": "models/lol_pop/cherry_berry.tgs",
+        "sha": "be630c577c026b2cfe42fd97553c3f9203e41c01",
+        "size": 57761,
+        "weight": 12
+      },
+      {
+        "name": "choco_pop",
+        "path": "models/lol_pop/choco_pop.tgs",
+        "sha": "b2ec279316822ea21fba6101f002455ecf36fa66",
+        "size": 57666,
+        "weight": 12
+      },
+      {
+        "name": "plum_candy",
+        "path": "models/lol_pop/plum_candy.tgs",
+        "sha": "d3e4a04c6eb3fa62d53515017be4c42856cf9530",
+        "size": 57709,
+        "weight": 12
+      },
+      {
+        "name": "mandarin_ice",
+        "path": "models/lol_pop/mandarin_ice.tgs",
+        "sha": "c9bd88cc836f787c6d5175a22fd9eb7bd0c248ce",
+        "size": 57795,
+        "weight": 12
+      },
+      {
+        "name": "iced_latte",
+        "path": "models/lol_pop/iced_latte.tgs",
+        "sha": "538c067a8870ec4b8dd29faa2c631459fc7f2f96",
+        "size": 57831,
+        "weight": 12
+      },
+      {
+        "name": "lychee_mint",
+        "path": "models/lol_pop/lychee_mint.tgs",
+        "sha": "9a1a8b058ad4fe4f0df286726a3ed50dc65f3c3a",
+        "size": 57766,
+        "weight": 12
+      },
+      {
+        "name": "red_grape",
+        "path": "models/lol_pop/red_grape.tgs",
+        "sha": "4f466c66c3a2d14c3a2d92b888bfee042c8b457b",
+        "size": 58008,
+        "weight": 12
+      }
+    ],
+    "jelly-bunny": [
+      {
+        "name": "ballet_slipper",
+        "path": "models/jelly_bunny/ballet_slipper.tgs",
+        "sha": "d89afc216e27ec4d286c6abd713b6d13f474b42c",
+        "size": 53077,
+        "weight": 5
+      },
+      {
+        "name": "violet_joy",
+        "path": "models/jelly_bunny/violet_joy.tgs",
+        "sha": "8fb3538dc240f187916214532593a1d99ef82cd0",
+        "size": 53046,
+        "weight": 5
+      },
+      {
+        "name": "avocado_awe",
+        "path": "models/jelly_bunny/avocado_awe.tgs",
+        "sha": "28683bcd8ec7521312ab4e22ef4f3564c75875f4",
+        "size": 53052,
+        "weight": 5
+      },
+      {
+        "name": "blue_swirl",
+        "path": "models/jelly_bunny/blue_swirl.tgs",
+        "sha": "c46e8765649010c174b9e0613336d4beebb3f926",
+        "size": 53070,
+        "weight": 5
+      },
+      {
+        "name": "winter",
+        "path": "models/jelly_bunny/winter.tgs",
+        "sha": "8ef1980fc84cd1d468e9ecbe8fa68ee54074311c",
+        "size": 52810,
+        "weight": 5
+      },
+      {
+        "name": "indigo_fruit",
+        "path": "models/jelly_bunny/indigo_fruit.tgs",
+        "sha": "06db9c75fe714f0d22de210933f18844e28d9e4e",
+        "size": 53031,
+        "weight": 5
+      },
+      {
+        "name": "burnt_cream",
+        "path": "models/jelly_bunny/burnt_cream.tgs",
+        "sha": "9fd97576dcc0377149927a30bf77c09c6b1218c5",
+        "size": 53063,
+        "weight": 5
+      },
+      {
+        "name": "frosted",
+        "path": "models/jelly_bunny/frosted.tgs",
+        "sha": "ebddb95ad61e4b8707e75fe45311e0f9247055bf",
+        "size": 52817,
+        "weight": 5
+      },
+      {
+        "name": "blue_glaze",
+        "path": "models/jelly_bunny/blue_glaze.tgs",
+        "sha": "dd352c1d0f5610ff63be7daedce9995b5c8e6a2d",
+        "size": 53053,
+        "weight": 5
+      },
+      {
+        "name": "auburn",
+        "path": "models/jelly_bunny/auburn.tgs",
+        "sha": "bf69e22d21b2c72cc0c89004544007a0ab6694c4",
+        "size": 53040,
+        "weight": 5
+      },
+      {
+        "name": "tender_pink",
+        "path": "models/jelly_bunny/tender_pink.tgs",
+        "sha": "b5862339c97b932d477fca2632f58f2531b645b5",
+        "size": 53073,
+        "weight": 5
+      },
+      {
+        "name": "violetta",
+        "path": "models/jelly_bunny/violetta.tgs",
+        "sha": "ee32b1113039851dd8225ffe82037b69702ecb11",
+        "size": 53070,
+        "weight": 5
+      },
+      {
+        "name": "grape_glaze",
+        "path": "models/jelly_bunny/grape_glaze.tgs",
+        "sha": "4adcebc301432777ee2a6d5b066b943469d36c01",
+        "size": 53074,
+        "weight": 5
+      },
+      {
+        "name": "mint_fudge",
+        "path": "models/jelly_bunny/mint_fudge.tgs",
+        "sha": "08998910a561e33d1388f9b933d2c45414b674bb",
+        "size": 52895,
+        "weight": 5
+      },
+      {
+        "name": "vanilla",
+        "path": "models/jelly_bunny/vanilla.tgs",
+        "sha": "15903d6caf49740f5f7358a4429383ce74da18fb",
+        "size": 52887,
+        "weight": 5
+      },
+      {
+        "name": "juicy_blue",
+        "path": "models/jelly_bunny/juicy_blue.tgs",
+        "sha": "b4c2e9816aa51bb354e9e951837179dac13ebf85",
+        "size": 53063,
+        "weight": 5
+      },
+      {
+        "name": "firefruit",
+        "path": "models/jelly_bunny/firefruit.tgs",
+        "sha": "d10f7ec1cd9d0737ce41b716c21a706624ddfb21",
+        "size": 53040,
+        "weight": 5
+      },
+      {
+        "name": "sticky_red",
+        "path": "models/jelly_bunny/sticky_red.tgs",
+        "sha": "92c328a66d4b47deab406ab8162e891b25a96d02",
+        "size": 53021,
+        "weight": 5
+      },
+      {
+        "name": "soft_flavor",
+        "path": "models/jelly_bunny/soft_flavor.tgs",
+        "sha": "bf4faaf8426dcdfb0aae825de0e02375501f27f1",
+        "size": 53078,
+        "weight": 5
+      },
+      {
+        "name": "orchid",
+        "path": "models/jelly_bunny/orchid.tgs",
+        "sha": "46bc183e8c0c37ce8be8ccae7f4975668e638fa9",
+        "size": 53041,
+        "weight": 5
+      },
+      {
+        "name": "violet_swirl",
+        "path": "models/jelly_bunny/violet_swirl.tgs",
+        "sha": "d199651bbf7c66516868851588f3de6d95775fba",
+        "size": 53069,
+        "weight": 5
+      },
+      {
+        "name": "matcha_magic",
+        "path": "models/jelly_bunny/matcha_magic.tgs",
+        "sha": "6696899b52dd95a8fa125922f21bb9d1df825fe6",
+        "size": 53032,
+        "weight": 5
+      },
+      {
+        "name": "red_sponge",
+        "path": "models/jelly_bunny/red_sponge.tgs",
+        "sha": "8e70e342e03c0b43b82ff77c1b3a75f47770d19d",
+        "size": 53046,
+        "weight": 5
+      },
+      {
+        "name": "light_wobble",
+        "path": "models/jelly_bunny/light_wobble.tgs",
+        "sha": "c6ea631f779bfd2681b0f9eb429190f4bdb4b50a",
+        "size": 53043,
+        "weight": 5
+      },
+      {
+        "name": "lime_gelight",
+        "path": "models/jelly_bunny/lime_gelight.tgs",
+        "sha": "53cafe7ebad467045b86fc9c400ce269c0af9151",
+        "size": 53051,
+        "weight": 5
+      },
+      {
+        "name": "noble",
+        "path": "models/jelly_bunny/noble.tgs",
+        "sha": "299bcb19cd8de7ae00793efaf2ce47d5b66b1c61",
+        "size": 52852,
+        "weight": 5
+      },
+      {
+        "name": "gentle_touch",
+        "path": "models/jelly_bunny/gentle_touch.tgs",
+        "sha": "148cdfe211da053046449f36c43b3c8bcf8cb88f",
+        "size": 53029,
+        "weight": 5
+      },
+      {
+        "name": "guava_gel",
+        "path": "models/jelly_bunny/guava_gel.tgs",
+        "sha": "e7ffca271903916effd95ea866ca2ec0e8c25655",
+        "size": 53050,
+        "weight": 5
+      },
+      {
+        "name": "juicy_mint",
+        "path": "models/jelly_bunny/juicy_mint.tgs",
+        "sha": "9a177f5af33d26a3129f107598792c4a7b61453b",
+        "size": 53054,
+        "weight": 5
+      },
+      {
+        "name": "seaweed",
+        "path": "models/jelly_bunny/seaweed.tgs",
+        "sha": "0372e1c0676d37cee4948f8744d0683613679e49",
+        "size": 52858,
+        "weight": 5
+      },
+      {
+        "name": "light_creme",
+        "path": "models/jelly_bunny/light_creme.tgs",
+        "sha": "ac27b264b476b0f6983de3ab95cf293125e4f378",
+        "size": 53054,
+        "weight": 5
+      },
+      {
+        "name": "smoothy",
+        "path": "models/jelly_bunny/smoothy.tgs",
+        "sha": "bc74c4fcbdb631ae4127e03dc06dc958934367cd",
+        "size": 52895,
+        "weight": 5
+      },
+      {
+        "name": "artificial",
+        "path": "models/jelly_bunny/artificial.tgs",
+        "sha": "15c0fa7d64b57c4325be390acb317c70c94a289c",
+        "size": 53072,
+        "weight": 5
+      },
+      {
+        "name": "melted_ice",
+        "path": "models/jelly_bunny/melted_ice.tgs",
+        "sha": "88ce8b4c4d7620b06c12db804bb60e644055408f",
+        "size": 53017,
+        "weight": 5
+      },
+      {
+        "name": "squishy",
+        "path": "models/jelly_bunny/squishy.tgs",
+        "sha": "261a580588393e0ab932eb31e324667abfd01395",
+        "size": 53086,
+        "weight": 5
+      },
+      {
+        "name": "green_melt",
+        "path": "models/jelly_bunny/green_melt.tgs",
+        "sha": "55086411853ab5c454881be4483b7a8e23727deb",
+        "size": 53069,
+        "weight": 5
+      },
+      {
+        "name": "chilly",
+        "path": "models/jelly_bunny/chilly.tgs",
+        "sha": "c3d92e49b32858feb7357c6d1d862b8791431dc4",
+        "size": 52856,
+        "weight": 5
+      },
+      {
+        "name": "grass_gel",
+        "path": "models/jelly_bunny/grass_gel.tgs",
+        "sha": "45151c63d88d94d0403d5c9028de5a6e5a6bb6fa",
+        "size": 52851,
+        "weight": 5
+      },
+      {
+        "name": "pinkie_pie",
+        "path": "models/jelly_bunny/pinkie_pie.tgs",
+        "sha": "0881073df0293ea99f58f6b96a484e700564bcf6",
+        "size": 53078,
+        "weight": 5
+      },
+      {
+        "name": "deep_dive",
+        "path": "models/jelly_bunny/deep_dive.tgs",
+        "sha": "2385e2b6feb1fb7694503361b6a7e83d57e92ad6",
+        "size": 53048,
+        "weight": 5
+      },
+      {
+        "name": "tropic_twist",
+        "path": "models/jelly_bunny/tropic_twist.tgs",
+        "sha": "24c95b30288e4eeec31d9d207e538588f4599ea0",
+        "size": 53049,
+        "weight": 5
+      },
+      {
+        "name": "skyberry",
+        "path": "models/jelly_bunny/skyberry.tgs",
+        "sha": "cfa5173d58f83979da2dfdc0bf67996d9212fc37",
+        "size": 53029,
+        "weight": 5
+      },
+      {
+        "name": "magic_mint",
+        "path": "models/jelly_bunny/magic_mint.tgs",
+        "sha": "3124021ccf82c08be38826c58df14b197f6a0302",
+        "size": 53078,
+        "weight": 5
+      },
+      {
+        "name": "pomegranate",
+        "path": "models/jelly_bunny/pomegranate.tgs",
+        "sha": "43a9a527f48bd3d7b4beb95b258f13ed92a8753e",
+        "size": 53006,
+        "weight": 5
+      },
+      {
+        "name": "kiwi_kuddle",
+        "path": "models/jelly_bunny/kiwi_kuddle.tgs",
+        "sha": "cb8457cd3ae984d8e5be5849748b430c62fe1fb2",
+        "size": 53074,
+        "weight": 5
+      },
+      {
+        "name": "violet_wobble",
+        "path": "models/jelly_bunny/violet_wobble.tgs",
+        "sha": "50bfe2e29c23e5f7b800d1c4e6c7652f35283581",
+        "size": 53033,
+        "weight": 5
+      },
+      {
+        "name": "spring_day",
+        "path": "models/jelly_bunny/spring_day.tgs",
+        "sha": "81e2831ee30a50c08aefeb15811371c1f9d76fcd",
+        "size": 53079,
+        "weight": 5
+      },
+      {
+        "name": "pudding",
+        "path": "models/jelly_bunny/pudding.tgs",
+        "sha": "b0a7dd0c982c0dc8ca9f8afc3811fd39e3e6564d",
+        "size": 53035,
+        "weight": 5
+      },
+      {
+        "name": "barbie",
+        "path": "models/jelly_bunny/barbie.tgs",
+        "sha": "41d091198075209b228800646c0e845ef4db49d9",
+        "size": 52912,
+        "weight": 5
+      },
+      {
+        "name": "chili_pepper",
+        "path": "models/jelly_bunny/chili_pepper.tgs",
+        "sha": "ad8eed505caa130a8cad9832c32929acc67d0906",
+        "size": 58597,
+        "weight": 20
+      },
+      {
+        "name": "red_hot",
+        "path": "models/jelly_bunny/red_hot.tgs",
+        "sha": "627fa7a6e8d6f5f645352ab32b73f7833aad7768",
+        "size": 55179,
+        "weight": 20
+      },
+      {
+        "name": "mushroom",
+        "path": "models/jelly_bunny/mushroom.tgs",
+        "sha": "fbda18121fd255aa870aa3059c98e041043bd6e1",
+        "size": 56719,
+        "weight": 15
+      },
+      {
+        "name": "first_bite",
+        "path": "models/jelly_bunny/first_bite.tgs",
+        "sha": "3a8bdc8d1b1f940b6952c7545fc55bf7d3eb9a0d",
+        "size": 65503,
+        "weight": 15
+      },
+      {
+        "name": "ballistics_gel",
+        "path": "models/jelly_bunny/ballistics_gel.tgs",
+        "sha": "6e20efc9e0a1195d622c3c93123766337190652e",
+        "size": 56953,
+        "weight": 20
+      },
+      {
+        "name": "electric",
+        "path": "models/jelly_bunny/electric.tgs",
+        "sha": "b165aa224a96e8ffdd55fe07b634d85d71406e87",
+        "size": 65467,
+        "weight": 20
+      },
+      {
+        "name": "pale_squish",
+        "path": "models/jelly_bunny/pale_squish.tgs",
+        "sha": "d9ce43d9d56180b84a1d920964438f33a43ad35b",
+        "size": 31372,
+        "weight": 15
+      },
+      {
+        "name": "zombie",
+        "path": "models/jelly_bunny/zombie.tgs",
+        "sha": "1e6cda68e9f03242f6e77eaab4c1c7513c27051c",
+        "size": 55708,
+        "weight": 15
+      },
+      {
+        "name": "stiches",
+        "path": "models/jelly_bunny/stiches.tgs",
+        "sha": "d1a563bb7251d45e5f66d16d49636c798c3896c2",
+        "size": 62114,
+        "weight": 15
+      },
+      {
+        "name": "commando",
+        "path": "models/jelly_bunny/commando.tgs",
+        "sha": "ab2f767984aafa587f6825bb3249750db420f5bb",
+        "size": 60389,
+        "weight": 15
+      },
+      {
+        "name": "quicksilver",
+        "path": "models/jelly_bunny/quicksilver.tgs",
+        "sha": "e64a8f9ab2bc52e3d335a5a67dcca4212e07e37d",
+        "size": 52706,
+        "weight": 10
+      },
+      {
+        "name": "radioactive",
+        "path": "models/jelly_bunny/radioactive.tgs",
+        "sha": "a4ed06f2ea79673d94bf4602a0f58d184fe6e671",
+        "size": 54868,
+        "weight": 15
+      },
+      {
+        "name": "outline",
+        "path": "models/jelly_bunny/outline.tgs",
+        "sha": "6a2235d81059ea761e375faa0fa292748dc61fb5",
+        "size": 18386,
+        "weight": 10
+      },
+      {
+        "name": "spooky",
+        "path": "models/jelly_bunny/spooky.tgs",
+        "sha": "bdf80d608fc4cc0b5e575f82d5e883d5abd5ae4e",
+        "size": 55280,
+        "weight": 20
+      },
+      {
+        "name": "tortoise",
+        "path": "models/jelly_bunny/tortoise.tgs",
+        "sha": "8958a29afaafd78f7562d9d43ac83746e56d22da",
+        "size": 56750,
+        "weight": 15
+      },
+      {
+        "name": "liquid_metal",
+        "path": "models/jelly_bunny/liquid_metal.tgs",
+        "sha": "5d49aa924da0425ec504dc336fc103baa81d6a32",
+        "size": 53095,
+        "weight": 15
+      },
+      {
+        "name": "party_hard",
+        "path": "models/jelly_bunny/party_hard.tgs",
+        "sha": "3c957d6e63d97f8627325ff739d2c142ba65dea2",
+        "size": 53249,
+        "weight": 15
+      },
+      {
+        "name": "jaxy-boy",
+        "path": "models/jelly_bunny/jaxy-boy.tgs",
+        "sha": "6ad9fe9337e27f327e3cfde0ac852cb6c659b569",
+        "size": 53313,
+        "weight": 15
+      },
+      {
+        "name": "smelly",
+        "path": "models/jelly_bunny/smelly.tgs",
+        "sha": "183984def748f78b185600d9f6ea8473d0339b37",
+        "size": 56227,
+        "weight": 20
+      },
+      {
+        "name": "meat_jelly",
+        "path": "models/jelly_bunny/meat_jelly.tgs",
+        "sha": "ef786ada9f3bc4d6dcef92555cdf7233c612cfdc",
+        "size": 56318,
+        "weight": 15
+      },
+      {
+        "name": "majestic",
+        "path": "models/jelly_bunny/majestic.tgs",
+        "sha": "26404c2997e15e4d201d5bf43f8a3196fd1ac3c9",
+        "size": 54830,
+        "weight": 15
+      },
+      {
+        "name": "reindeer",
+        "path": "models/jelly_bunny/reindeer.tgs",
+        "sha": "ff5801afaec43a66f6779b59546b6b60713f0717",
+        "size": 63377,
+        "weight": 15
+      },
+      {
+        "name": "sugar_kill",
+        "path": "models/jelly_bunny/sugar_kill.tgs",
+        "sha": "54c2fc115da61386a8fa8bcffec6ad8d84b0ee58",
+        "size": 54353,
+        "weight": 10
+      },
+      {
+        "name": "corporate",
+        "path": "models/jelly_bunny/corporate.tgs",
+        "sha": "41df1111fd5177dafc6314c283ef09007f359ec3",
+        "size": 58608,
+        "weight": 15
+      },
+      {
+        "name": "jellyfish",
+        "path": "models/jelly_bunny/jellyfish.tgs",
+        "sha": "f846eb2f3bdb000ba74d5361173ff2e29e225e34",
+        "size": 55798,
+        "weight": 15
+      },
+      {
+        "name": "dad_joke",
+        "path": "models/jelly_bunny/dad_joke.tgs",
+        "sha": "01773e263e13cf2cba8861d37df9356763985806",
+        "size": 55601,
+        "weight": 15
+      },
+      {
+        "name": "fruity",
+        "path": "models/jelly_bunny/fruity.tgs",
+        "sha": "8006982032e0e4823c6fe9b45eab92f5d6be1c63",
+        "size": 55320,
+        "weight": 15
+      },
+      {
+        "name": "space_gel",
+        "path": "models/jelly_bunny/space_gel.tgs",
+        "sha": "578e183e93ae790b5cb15740a34b37739486f47a",
+        "size": 55067,
+        "weight": 15
+      },
+      {
+        "name": "dr._jelly",
+        "path": "models/jelly_bunny/dr._jelly.tgs",
+        "sha": "e725532e990907af461d2b31982ecd77752d996b",
+        "size": 62615,
+        "weight": 15
+      },
+      {
+        "name": "jevil",
+        "path": "models/jelly_bunny/jevil.tgs",
+        "sha": "0d9031b6c0d4d23cad0b4283c26b1bf0dc5bf74f",
+        "size": 49378,
+        "weight": 15
+      },
+      {
+        "name": "diver",
+        "path": "models/jelly_bunny/diver.tgs",
+        "sha": "e5f98bf466187d1acf40603237c539b9243f600e",
+        "size": 54057,
+        "weight": 15
+      },
+      {
+        "name": "mutated",
+        "path": "models/jelly_bunny/mutated.tgs",
+        "sha": "64e3190ae763430e94068c3a9823c238b6d69996",
+        "size": 53953,
+        "weight": 15
+      },
+      {
+        "name": "cycloppy",
+        "path": "models/jelly_bunny/cycloppy.tgs",
+        "sha": "26b53cf22e9b42569bd66387573226774fc293d0",
+        "size": 52122,
+        "weight": 10
+      },
+      {
+        "name": "jelly_tune",
+        "path": "models/jelly_bunny/jelly_tune.tgs",
+        "sha": "8ea80710c14d2bfe7ce1a8c1f3305eee7fac0fbf",
+        "size": 55157,
+        "weight": 15
+      },
+      {
+        "name": "snowman",
+        "path": "models/jelly_bunny/snowman.tgs",
+        "sha": "73fd884648ef7efaab69636382deec8bc25aec01",
+        "size": 55437,
+        "weight": 15
+      },
+      {
+        "name": "thug_life",
+        "path": "models/jelly_bunny/thug_life.tgs",
+        "sha": "0f672399decaff84a93e336654ba5ff42e821e85",
+        "size": 53871,
+        "weight": 10
+      },
+      {
+        "name": "pirate",
+        "path": "models/jelly_bunny/pirate.tgs",
+        "sha": "7ba34cda880ec9e13cd78d8279c72ec91a914d9e",
+        "size": 55665,
+        "weight": 15
+      },
+      {
+        "name": "jingle_jells",
+        "path": "models/jelly_bunny/jingle_jells.tgs",
+        "sha": "d043844876519317bf92db99d9fbff9dc3a39ef0",
+        "size": 54898,
+        "weight": 15
+      },
+      {
+        "name": "sir_wobbleton",
+        "path": "models/jelly_bunny/sir_wobbleton.tgs",
+        "sha": "57ebcab1be7f7e31880ced8f8e4ae67d976ef5d1",
+        "size": 54769,
+        "weight": 15
+      },
+      {
+        "name": "sad_clown",
+        "path": "models/jelly_bunny/sad_clown.tgs",
+        "sha": "7796760b2e64e53df0cfcadbea08031ca696d843",
+        "size": 54768,
+        "weight": 15
+      },
+      {
+        "name": "ninjell",
+        "path": "models/jelly_bunny/ninjell.tgs",
+        "sha": "fee9b6a99f1cdc75710c18c7ea05c271c3cecaaf",
+        "size": 51614,
+        "weight": 15
+      },
+      {
+        "name": "engineer",
+        "path": "models/jelly_bunny/engineer.tgs",
+        "sha": "8b31faa47fbdd1fcca809b750bb399a438e129c0",
+        "size": 54864,
+        "weight": 15
+      },
+      {
+        "name": "spreadable",
+        "path": "models/jelly_bunny/spreadable.tgs",
+        "sha": "c3edb87b2e2814688fb569f5be972f96223ed371",
+        "size": 55431,
+        "weight": 15
+      },
+      {
+        "name": "snail_gel",
+        "path": "models/jelly_bunny/snail_gel.tgs",
+        "sha": "6d7cf45d86cfa649b27288bafb78337a69ffd3f3",
+        "size": 56298,
+        "weight": 15
+      },
+      {
+        "name": "vampire",
+        "path": "models/jelly_bunny/vampire.tgs",
+        "sha": "24d9b3b2a25586f6bfa27437bd9f3b307f60c718",
+        "size": 54106,
+        "weight": 10
+      },
+      {
+        "name": "gelatin_girl",
+        "path": "models/jelly_bunny/gelatin_girl.tgs",
+        "sha": "806e840515bc87264fa01e08e041e0025212c85f",
+        "size": 55270,
+        "weight": 15
+      },
+      {
+        "name": "mummy",
+        "path": "models/jelly_bunny/mummy.tgs",
+        "sha": "00fd965a16fd532557a5424b781a9a4a16756526",
+        "size": 59150,
+        "weight": 15
+      },
+      {
+        "name": "kawaii",
+        "path": "models/jelly_bunny/kawaii.tgs",
+        "sha": "41e51a4b91ef9c3742a8a9f03da363ff5f8ff8aa",
+        "size": 53268,
+        "weight": 15
+      },
+      {
+        "name": "jellien",
+        "path": "models/jelly_bunny/jellien.tgs",
+        "sha": "f542b40adb26048fcdc4007484a2d455c31f6b6a",
+        "size": 55220,
+        "weight": 15
+      },
+      {
+        "name": "ghost",
+        "path": "models/jelly_bunny/ghost.tgs",
+        "sha": "0456c9c43ebb8d2a56757f659fe8eac7262f552d",
+        "size": 52617,
+        "weight": 15
+      }
     ]
   }
 }
