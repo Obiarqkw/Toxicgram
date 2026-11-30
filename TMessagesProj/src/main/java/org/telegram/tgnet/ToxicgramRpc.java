@@ -690,7 +690,9 @@ public final class ToxicgramRpc {
             for(int i=0;i<sampleCount;i++)preview.sample_attributes.add(upgradeModel(id,models.getJSONObject((start+i)%models.length())));
             JSONArray backs=spec.getJSONArray("backdrops"),symbols=spec.getJSONArray("symbols");
             for(int i=0;i<backs.length();i++)preview.sample_attributes.add(upgradeBackdrop(backs.getJSONObject(i)));
-            for(int i=0;i<symbols.length();i++)preview.sample_attributes.add(upgradePattern(symbols.getJSONObject(i)));
+            int symbolCount=Math.min(12,symbols.length());
+            int symbolStart=symbols.length()==0?0:new java.security.SecureRandom().nextInt(symbols.length());
+            for(int i=0;i<symbolCount;i++)preview.sample_attributes.add(upgradePattern(symbols.getJSONObject((symbolStart+i)%symbols.length())));
             TL_stars.StarGiftUpgradePrice price=new TL_stars.StarGiftUpgradePrice();price.date=(int)(System.currentTimeMillis()/1000L);price.upgrade_stars=spec.getLong("price");preview.prices.add(price);
             return preview;
         }
