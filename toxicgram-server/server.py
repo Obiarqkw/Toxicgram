@@ -1291,7 +1291,7 @@ def visible_presence(c,viewer,peer):
 
 # Free daily activity rewards: no purchase, no random stake, server clock only.
 REWARD_STEP=600
-REWARD_STARS=10
+REWARD_STARS=250
 REWARD_DAILY_CAP=1800
 
 def record_reward_activity(c,n,now):

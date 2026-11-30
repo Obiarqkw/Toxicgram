@@ -218,9 +218,9 @@ class MessagingTest(unittest.TestCase):
                     now=int(server.time.time())
                     with server.db() as db:
                         db.execute("INSERT OR REPLACE INTO activity_reward_days VALUES (?,?,?,?,?)",(n,now//86400,600,now,0))
-                    self.assertEqual(client.post("/v1/rewards/claim",headers=h).json()["credited"],10)
+                    self.assertEqual(client.post("/v1/rewards/claim",headers=h).json()["credited"],250)
                     self.assertEqual(client.post("/v1/rewards/claim",headers=h).json()["credited"],0)
-                    self.assertEqual(client.get("/v1/gifts",headers=h).json()["balance"],1010)
+                    self.assertEqual(client.get("/v1/gifts",headers=h).json()["balance"],1250)
                     self.assertEqual(client.put("/v1/admin/official/owner",headers=admin,json={"number":n}).status_code,200)
                     self.assertEqual(client.post(f"/v1/rooms/{server.OFFICIAL_ROOM}/messages",headers=h,json={"text":"Owner"}).status_code,200)
             finally:
