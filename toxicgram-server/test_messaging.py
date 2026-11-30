@@ -45,6 +45,39 @@ class MessagingTest(unittest.TestCase):
                 self.assertEqual(client.get("/v1/me",headers=h).json()["phone"],nft)
                 self.assertEqual(client.get("/v1/users/"+alias,headers=h).status_code,404)
 
+    def test_jester_hat_upgrade(self):
+        with tempfile.TemporaryDirectory() as temp:
+            server.DB=str(Path(temp)/"test.sqlite3")
+            server.PEPPER="test-only-key-not-for-deployment-0000000"
+            server.TOKEN=""
+            with TestClient(server.app) as client:
+                n,code=server.issue(917)
+                login=client.post("/v1/auth/verify",json={"number":n,"code":code})
+                self.assertEqual(login.status_code,200)
+                h={"Authorization":"Bearer "+login.json()["access_token"]}
+                preview=client.get("/v1/gifts/upgrade-preview/jester-hat",headers=h)
+                self.assertEqual(preview.status_code,200,preview.text)
+                spec=preview.json()
+                self.assertEqual((len(spec["models"]),len(spec["backdrops"]),len(spec["symbols"])),(100,60,146))
+                self.assertEqual(spec["price"],220)
+                for key in ("models","backdrops","symbols"):
+                    self.assertEqual(sum(x["permille"] for x in spec[key]),1000)
+                self.assertTrue(all(x["id"]>=1000 for x in spec["backdrops"]))
+                self.assertTrue(all(x["id"]>=10000 and x["source_blob"] for x in spec["symbols"]))
+                self.assertTrue(all(x["source_blob"] for x in spec["backdrops"]))
+                for asset in (spec["models"][0]["asset"],spec["symbols"][0]["asset"]):
+                    self.assertEqual(client.get("/v1/gift-art/"+asset).status_code,200)
+                self.assertEqual(client.post("/v1/gifts",headers=h,json={"recipient":n,"kind":"jester-hat"}).status_code,200)
+                received=client.get("/v1/gifts",headers=h).json()["received"]
+                gid=next(x["id"] for x in received if x["kind"]=="jester-hat")
+                upgraded=client.post(f"/v1/gifts/{gid}/upgrade",headers=h,json={"expected_price":220})
+                self.assertEqual(upgraded.status_code,200,upgraded.text)
+                data=upgraded.json()
+                self.assertEqual(data["balance"],340)
+                for field,pool in (("model","models"),("backdrop","backdrops"),("symbol","symbols")):
+                    self.assertIn(data["collectible"][field],spec[pool])
+                self.assertEqual(client.post(f"/v1/gifts/{gid}/upgrade",headers=h,json={"expected_price":220}).json(),data)
+
     def test_collectible_upgrade(self):
         with tempfile.TemporaryDirectory() as temp:
             server.DB=str(Path(temp)/"test.sqlite3")
