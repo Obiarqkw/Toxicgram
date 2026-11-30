@@ -61,3 +61,5 @@ with ThreadPoolExecutor(max_workers=8) as pool:
         for x,w in zip(models[kind],integer):x["permille"]=w
 (ROOT/"upgrade_models.json").write_text(json.dumps(models,ensure_ascii=False,separators=(",",":")),encoding="utf-8")
 print("Verified collectible TGS variants:",{k:len(v) for k,v in models.items()})
+from fetch_jester_attributes import main as import_jester_attributes
+import_jester_attributes()
