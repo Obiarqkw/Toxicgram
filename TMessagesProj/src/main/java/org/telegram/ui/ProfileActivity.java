@@ -7447,16 +7447,11 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         if (u == null || getParentActivity() == null) return false;
         boolean phone = position == phoneRow || position == numberRow;
         if (phone ? !org.telegram.tgnet.ToxicgramRpc.collectibleNumber(currentAccount, u.id) : !org.telegram.tgnet.ToxicgramRpc.collectibleName(currentAccount, u.id)) return false;
-        String value = phone ? "+" + u.phone : "@" + u.username;
-        String title = phone ? "Коллекционный номер" : "Коллекционное имя пользователя";
-        new AlertDialog.Builder(getParentActivity())
-                .setTitle(title)
-                .setMessage("💎 " + value + "\n\nКоллекционный актив Toxicgram. Принадлежность подтверждена сервером.")
-                .setNegativeButton(LocaleController.getString(R.string.Cancel), null)
-                .setPositiveButton("Копировать", (d, w) -> {
-                    android.content.ClipboardManager clipboard = (android.content.ClipboardManager) getParentActivity().getSystemService(Context.CLIPBOARD_SERVICE);
-                    if (clipboard != null) clipboard.setPrimaryClip(android.content.ClipData.newPlainText(title, value));
-                }).show();
+        String value = phone ? u.phone : UserObject.getPublicUsername(u);
+        if (TextUtils.isEmpty(value)) return false;
+        FragmentUsernameBottomSheet.open(getParentActivity(),
+                phone ? FragmentUsernameBottomSheet.TYPE_PHONE : FragmentUsernameBottomSheet.TYPE_USERNAME,
+                value, u, null, getResourceProvider());
         return true;
     }
 
@@ -13705,7 +13700,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         }
                         boolean toxicCollectible = user != null && org.telegram.tgnet.ToxicgramRpc.collectibleNumber(currentAccount, user.id) && phoneNumber != null && phoneNumber.equals(user.phone);
                         isFragmentPhoneNumber = toxicCollectible;
-                        detailCell.setTextAndValue(toxicCollectible ? "💎 " + text : text, toxicCollectible ? "Коллекционный номер" : LocaleController.getString(R.string.PhoneMobile), false);
+                        detailCell.setTextAndValue(toxicCollectible ? FragmentUsernameBottomSheet.profileLabel(text, getResourceProvider()) : text, toxicCollectible ? "Коллекционный номер" : LocaleController.getString(R.string.PhoneMobile), false);
                     } else if (position == noteRow) {
                         final TLRPC.UserFull userInfo = getMessagesController().getUserFull(userId);
                         if (userInfo == null) return;
@@ -13782,8 +13777,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                             value = "";
                             usernames = new ArrayList<>();
                         }
-                        if (userId != 0 && org.telegram.tgnet.ToxicgramRpc.collectibleName(currentAccount, userId)) { text = "💎 " + text; value = "Коллекционное имя пользователя"; }
-                        detailCell.setTextAndValue(text, alsoUsernamesString(username, usernames, value), infoEndRowEmpty == -1 && (isTopic || bizHoursRow != -1 || bizLocationRow != -1) && birthdayRow < 0);
+                        boolean toxicCollectible = userId != 0 && !TextUtils.isEmpty(username) && org.telegram.tgnet.ToxicgramRpc.collectibleName(currentAccount, userId);
+                        if (toxicCollectible) value = "Коллекционное имя пользователя";
+                        detailCell.setTextAndValue(toxicCollectible ? FragmentUsernameBottomSheet.profileLabel(text, getResourceProvider()) : text, alsoUsernamesString(username, usernames, value), infoEndRowEmpty == -1 && (isTopic || bizHoursRow != -1 || bizLocationRow != -1) && birthdayRow < 0);
                     } else if (position == locationRow) {
                         if (chatInfo != null && chatInfo.location instanceof TLRPC.TL_channelLocation) {
                             TLRPC.TL_channelLocation location = (TLRPC.TL_channelLocation) chatInfo.location;
@@ -13798,7 +13794,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                             value = LocaleController.getString(R.string.NumberUnknown);
                         }
                         boolean toxicCollectible = user != null && org.telegram.tgnet.ToxicgramRpc.collectibleNumber(currentAccount, user.id);
-                        detailCell.setTextAndValue(toxicCollectible ? "💎 " + value : value, toxicCollectible ? "Коллекционный номер" : LocaleController.getString(R.string.TapToChangePhone), true);
+                        detailCell.setTextAndValue(toxicCollectible ? FragmentUsernameBottomSheet.profileLabel(value, getResourceProvider()) : value, toxicCollectible ? "Коллекционный номер" : LocaleController.getString(R.string.TapToChangePhone), true);
                         detailCell.setContentDescriptionValueFirst(false);
                     } else if (position == setUsernameRow) {
                         TLRPC.User user = UserConfig.getInstance(currentAccount).getCurrentUser();
@@ -13830,8 +13826,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                                 text = LocaleController.getString(R.string.UsernameEmpty);
                             }
                         }
-                        if (user != null && org.telegram.tgnet.ToxicgramRpc.collectibleName(currentAccount, user.id)) { text = "💎 " + text; value = "Коллекционное имя пользователя"; }
-                        detailCell.setTextAndValue(text, value, true);
+                        boolean toxicCollectible = user != null && !TextUtils.isEmpty(username) && org.telegram.tgnet.ToxicgramRpc.collectibleName(currentAccount, user.id);
+                        if (toxicCollectible) value = "Коллекционное имя пользователя";
+                        detailCell.setTextAndValue(toxicCollectible ? FragmentUsernameBottomSheet.profileLabel(text, getResourceProvider()) : text, value, true);
                         detailCell.setContentDescriptionValueFirst(true);
                     }
                     if (containsGift) {

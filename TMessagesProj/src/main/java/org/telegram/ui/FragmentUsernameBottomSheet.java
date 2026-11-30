@@ -47,6 +47,16 @@ public class FragmentUsernameBottomSheet {
     public static final int TYPE_USERNAME = 0;
     public static final int TYPE_PHONE = 1;
 
+    // Reuse the original Fragment vector in Toxicgram profile rows.
+    public static CharSequence profileLabel(String value, Theme.ResourcesProvider resourcesProvider) {
+        SpannableString text = new SpannableString("  " + value);
+        ColoredImageSpan badge = new ColoredImageSpan(R.drawable.fragment, ColoredImageSpan.ALIGN_CENTER);
+        badge.setSize(dp(19));
+        badge.setOverrideColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlueText2, resourcesProvider));
+        text.setSpan(badge, 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        return text;
+    }
+
     public static void open(
         Context context,
         int type,
@@ -89,13 +99,24 @@ public class FragmentUsernameBottomSheet {
             ownerName = "";
         }
 
-        final String money = BillingController.getInstance().formatCurrency(info.amount, info.currency);
-        final String crypto_money = BillingController.getInstance().formatCurrency(info.crypto_amount, info.crypto_currency);
+        // Toxicgram confirms ownership through its own API, not Fragment or TON.
+        // Null info deliberately means no external purchase metadata is available.
+        final boolean toxic = info == null;
+        final String money = toxic ? "" : BillingController.getInstance().formatCurrency(info.amount, info.currency);
+        final String crypto_money = toxic ? "" : BillingController.getInstance().formatCurrency(info.crypto_amount, info.crypto_currency);
 
         String title;
         String message;
         String link;
-        if (type == TYPE_USERNAME) {
+        if (toxic && type == TYPE_USERNAME) {
+            title = "@" + name;
+            message = "Коллекционное имя пользователя Toxicgram. Принадлежность подтверждена сервером.";
+            link = "@" + name;
+        } else if (toxic && type == TYPE_PHONE) {
+            title = PhoneFormat.getInstance().format("+" + name);
+            message = "Коллекционный номер Toxicgram. Принадлежность подтверждена сервером.";
+            link = "+" + name;
+        } else if (type == TYPE_USERNAME) {
             title = LocaleController.formatString(R.string.FragmentUsernameTitle, "@" + name);
             message = LocaleController.formatString(R.string.FragmentUsernameMessage, LocaleController.formatShortDateTime(info.purchase_date), crypto_money, TextUtils.isEmpty(money) ? "" : "(" + money + ")");
             link = MessagesController.getInstance(UserConfig.selectedAccount).linkPrefix + "/" + name;
@@ -116,14 +137,14 @@ public class FragmentUsernameBottomSheet {
             }
         } : null;
 
-        CharSequence titleSpanned = AndroidUtilities.replaceSingleTag(title, copy);
+        CharSequence titleSpanned = toxic ? title : AndroidUtilities.replaceSingleTag(title, copy);
 
         final SpannableString tonIcon = new SpannableString("TON");
         ColoredImageSpan span = new ColoredImageSpan(R.drawable.mini_gram_16);
         span.recolorDrawable = false;
         span.setWidth(dp(13));
         tonIcon.setSpan(span, 0, tonIcon.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        CharSequence messageSpanned = AndroidUtilities.replaceCharSequence("TON", AndroidUtilities.replaceTags(message), tonIcon);
+        CharSequence messageSpanned = toxic ? message : AndroidUtilities.replaceCharSequence("TON", AndroidUtilities.replaceTags(message), tonIcon);
 
         TextView headerView = new LinkSpanDrawable.LinksTextView(context);
         headerView.setTypeface(AndroidUtilities.bold());
@@ -161,17 +182,22 @@ public class FragmentUsernameBottomSheet {
         layout.addView(descriptionView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL, 32, 0, 32, 19));
 
         ButtonWithCounterView button = new ButtonWithCounterView(context, resourcesProvider).setRound();
-        button.setText(getString(R.string.FragmentUsernameOpen), false);
+        button.setText(toxic ? (type == TYPE_PHONE ? "Копировать номер" : "Копировать имя пользователя") : getString(R.string.FragmentUsernameOpen), false);
         button.setOnClickListener(v -> {
-            Browser.openUrl(context, info.url);
+            if (toxic) {
+                if (copy != null) copy.run();
+                sheet.dismiss();
+            } else {
+                Browser.openUrl(context, info.url);
+            }
         });
         layout.addView(button, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 48, 6, 0, 6, 0));
 
         if (copy != null) {
             ButtonWithCounterView button2 = new ButtonWithCounterView(context, resourcesProvider).setRound().setNeutral();
-            button2.setText(getString(type == TYPE_USERNAME ? R.string.FragmentUsernameCopy : R.string.FragmentPhoneCopy), false);
+            button2.setText(toxic ? "Закрыть" : getString(type == TYPE_USERNAME ? R.string.FragmentUsernameCopy : R.string.FragmentPhoneCopy), false);
             button2.setOnClickListener(v -> {
-                copy.run();
+                if (!toxic) copy.run();
                 sheet.dismiss();
             });
             layout.addView(button2, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 48, 6, 6, 6, 0));
