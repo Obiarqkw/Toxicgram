@@ -1125,7 +1125,7 @@ public final class ToxicgramRpc {
         // Authentication must not depend on cached room, gift or profile state.
         if(req instanceof TLRPC.TL_auth_sendCode || req instanceof TLRPC.TL_auth_resendCode){
             String raw=req instanceof TLRPC.TL_auth_sendCode?((TLRPC.TL_auth_sendCode)req).phone_number:((TLRPC.TL_auth_resendCode)req).phone_number;
-            if(!phone(raw).matches("\\+(7|1|388)000[0-9]{7}"))throw new ApiError(400,"PHONE_NUMBER_INVALID");
+            if(!phone(raw).matches("\\+(7|1|388|888)000[0-9]{7}"))throw new ApiError(400,"PHONE_NUMBER_INVALID");
             // The bot issues the code. This response only opens the original code-entry screen.
             TLRPC.TL_auth_sentCode result=new TLRPC.TL_auth_sentCode();
             TLRPC.TL_auth_sentCodeTypeApp type=new TLRPC.TL_auth_sentCodeTypeApp();
