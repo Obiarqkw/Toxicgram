@@ -1,0 +1,1451 @@
+{
+  "source": "sendboc/Gifts-Assets",
+  "commit": "b17b2072f0d760b29aba2ce5b6ad502e0a4ac44b",
+  "gift": "jester-hat",
+  "symbols": [
+    {
+      "name": "Planet",
+      "path": "symbols/Planet.png",
+      "sha": "18b60464966da6c07f1915be80477e2e7157953a",
+      "size": 21030,
+      "weight": 4
+    },
+    {
+      "name": "Star",
+      "path": "symbols/Star.png",
+      "sha": "bf542e391994caf02f391fbfff5134dce025b213",
+      "size": 14086,
+      "weight": 2
+    },
+    {
+      "name": "Skull",
+      "path": "symbols/Skull.png",
+      "sha": "c5a89f4958aaa79774511bfa8bd4da0cc25b0e18",
+      "size": 19541,
+      "weight": 3
+    },
+    {
+      "name": "Candy",
+      "path": "symbols/Candy.png",
+      "sha": "1be91188bb1cb46d3b8d7f9e8a4de6d38cd2648f",
+      "size": 19661,
+      "weight": 5
+    },
+    {
+      "name": "Lovely Kiss",
+      "path": "symbols/Lovely_Kiss.png",
+      "sha": "8cea76fb7448db5c7030347ee94ec1396ab1a124",
+      "size": 18107,
+      "weight": 3
+    },
+    {
+      "name": "Fleur-de-lis",
+      "path": "symbols/Fleur-de-lis.png",
+      "sha": "1fe33c01b834fd3f342b0a6c37301957c6023912",
+      "size": 18054,
+      "weight": 5
+    },
+    {
+      "name": "Cap",
+      "path": "symbols/Cap.png",
+      "sha": "7c929c2171812172d91a5f131fb43e61311f585e",
+      "size": 13586,
+      "weight": 2
+    },
+    {
+      "name": "Chest",
+      "path": "symbols/Chest.png",
+      "sha": "98b03e2a6c4eff0c2110c3ff38a58cdde4c84b4a",
+      "size": 21960,
+      "weight": 4
+    },
+    {
+      "name": "Bottle",
+      "path": "symbols/Bottle.png",
+      "sha": "02c871a0ea756851ce13c29a549e5b579c169851",
+      "size": 16038,
+      "weight": 4
+    },
+    {
+      "name": "Corn",
+      "path": "symbols/Corn.png",
+      "sha": "68e0b3b9b7112017a7e08496524ab12962441704",
+      "size": 17818,
+      "weight": 5
+    },
+    {
+      "name": "Bunny Ears",
+      "path": "symbols/Bunny_Ears.png",
+      "sha": "a24845219bb6cb670af6b6450212b379fb093d98",
+      "size": 18503,
+      "weight": 3
+    },
+    {
+      "name": "Thief",
+      "path": "symbols/Thief.png",
+      "sha": "577f8af920d6ff65d908f7393af9deefaac995e8",
+      "size": 16602,
+      "weight": 4
+    },
+    {
+      "name": "Spanner",
+      "path": "symbols/Spanner.png",
+      "sha": "a9573f0a6f9c44f02716c8a468efc2c18f19465d",
+      "size": 15976,
+      "weight": 3
+    },
+    {
+      "name": "Bow Tie",
+      "path": "symbols/Bow_Tie.png",
+      "sha": "090a558c421475178f8cdc4c5b2fec55ef840c7b",
+      "size": 22251,
+      "weight": 5
+    },
+    {
+      "name": "Piñata",
+      "path": "symbols/Piñata.png",
+      "sha": "fd55487e5279a3523fdbf24719f3f6f6d74d969f",
+      "size": 18391,
+      "weight": 5
+    },
+    {
+      "name": "Paw",
+      "path": "symbols/Paw.png",
+      "sha": "925e4f83aee6a3773c616950acf80aa749071174",
+      "size": 17079,
+      "weight": 4
+    },
+    {
+      "name": "The Eye",
+      "path": "symbols/The_Eye.png",
+      "sha": "c49b1042fb2d4b9e9a2b46619e3eebcc2fd5ce67",
+      "size": 19022,
+      "weight": 5
+    },
+    {
+      "name": "Star Crown",
+      "path": "symbols/Star_Crown.png",
+      "sha": "3f3642f311209c7e943cc1dd748fd304dd2b34de",
+      "size": 17065,
+      "weight": 5
+    },
+    {
+      "name": "Scarab",
+      "path": "symbols/Scarab.png",
+      "sha": "487ef782cee2847192ae2f60b460e7be3a9e1adb",
+      "size": 25196,
+      "weight": 5
+    },
+    {
+      "name": "Car",
+      "path": "symbols/Car.png",
+      "sha": "02306924d223c254d068f2b0430252cd304d9891",
+      "size": 19395,
+      "weight": 2
+    },
+    {
+      "name": "Coffee Bean",
+      "path": "symbols/Coffee_Bean.png",
+      "sha": "a6a90b8dc2d27d534439bae3e80c441bd3b08544",
+      "size": 15395,
+      "weight": 3
+    },
+    {
+      "name": "Calm Wolf",
+      "path": "symbols/Calm_Wolf.png",
+      "sha": "9d449337136722d9b64f66c985d846c994aa11cd",
+      "size": 14739,
+      "weight": 3
+    },
+    {
+      "name": "Wolf Rage",
+      "path": "symbols/Wolf_Rage.png",
+      "sha": "b8e463e19b725167defb690a357f38376140851a",
+      "size": 16389,
+      "weight": 4
+    },
+    {
+      "name": "Tulip",
+      "path": "symbols/Tulip.png",
+      "sha": "f5aa215940a419ef7993dc4cc56b5dbb5f568026",
+      "size": 17725,
+      "weight": 5
+    },
+    {
+      "name": "Bone",
+      "path": "symbols/Bone.png",
+      "sha": "2ec6a3b3bd79f19699c3c238f430c8e575e674fb",
+      "size": 13124,
+      "weight": 4
+    },
+    {
+      "name": "Dragonfly",
+      "path": "symbols/Dragonfly.png",
+      "sha": "9a7962c50246e4f523a86041e0f01c532ae66e2b",
+      "size": 17818,
+      "weight": 1
+    },
+    {
+      "name": "Toy Bucket",
+      "path": "symbols/Toy_Bucket.png",
+      "sha": "c02664967a987857e8289070305d8fc3b22e3000",
+      "size": 18360,
+      "weight": 2
+    },
+    {
+      "name": "Bee",
+      "path": "symbols/Bee.png",
+      "sha": "dc35fc838b38e8b0322bf754ebad0303f563dc37",
+      "size": 18501,
+      "weight": 5
+    },
+    {
+      "name": "Sea Jelly",
+      "path": "symbols/Sea_Jelly.png",
+      "sha": "035c5e2f17d0c11dad4043daadb01145ec2319a2",
+      "size": 19130,
+      "weight": 5
+    },
+    {
+      "name": "Cursor",
+      "path": "symbols/Cursor.png",
+      "sha": "70d627f8773948e1fca6f420fc5e789cd17da95b",
+      "size": 14221,
+      "weight": 5
+    },
+    {
+      "name": "Chili",
+      "path": "symbols/Chili.png",
+      "sha": "73534cc30cf94abc38637e9fc0c134627579f5ca",
+      "size": 15458,
+      "weight": 5
+    },
+    {
+      "name": "Hand of God",
+      "path": "symbols/Hand_of_God.png",
+      "sha": "bda2701d8feb7a03beefde092aeaa5400313d26c",
+      "size": 19684,
+      "weight": 5
+    },
+    {
+      "name": "Acorn",
+      "path": "symbols/Acorn.png",
+      "sha": "21076c70afb842df0fe802a4e67bb9f51c084136",
+      "size": 16215,
+      "weight": 5
+    },
+    {
+      "name": "Cone",
+      "path": "symbols/Cone.png",
+      "sha": "5afa7e5392eb0c193d02c8f6c7d67645396ac400",
+      "size": 17980,
+      "weight": 4
+    },
+    {
+      "name": "Coin Purse",
+      "path": "symbols/Coin_Purse.png",
+      "sha": "19539ca2ad7ca9e6b76deac747bc850050eca694",
+      "size": 16501,
+      "weight": 4
+    },
+    {
+      "name": "Manta Ray",
+      "path": "symbols/Manta_Ray.png",
+      "sha": "2cb13ed9863e4528f992526e253aa4221064ff27",
+      "size": 16048,
+      "weight": 5
+    },
+    {
+      "name": "Apple",
+      "path": "symbols/Apple.png",
+      "sha": "8f560b92438a257ffd132a3b548fb5686e770037",
+      "size": 17638,
+      "weight": 5
+    },
+    {
+      "name": "Sauron",
+      "path": "symbols/Sauron.png",
+      "sha": "76227d941fad573ccd314fd5f106093dd14f4447",
+      "size": 16426,
+      "weight": 4
+    },
+    {
+      "name": "Cheese",
+      "path": "symbols/Cheese.png",
+      "sha": "81d07ead910c64562599d572cb137c4258a61072",
+      "size": 19768,
+      "weight": 5
+    },
+    {
+      "name": "Eggplant",
+      "path": "symbols/Eggplant.png",
+      "sha": "4cab46f0b67e2ab86ece39f7b31073216c68b3f1",
+      "size": 15555,
+      "weight": 5
+    },
+    {
+      "name": "Tooth",
+      "path": "symbols/Tooth.png",
+      "sha": "07d329c176bf1c04cd616955970018c3a78788b2",
+      "size": 15065,
+      "weight": 2
+    },
+    {
+      "name": "Piggy Bank",
+      "path": "symbols/Piggy_Bank.png",
+      "sha": "ff79b496a285262da0f2028611bb5c99cffb741f",
+      "size": 13922,
+      "weight": 3
+    },
+    {
+      "name": "Bubble Tea",
+      "path": "symbols/Bubble_Tea.png",
+      "sha": "bc0bb6fd04e7a5def7609d39588155a2f6a40f28",
+      "size": 16823,
+      "weight": 4
+    },
+    {
+      "name": "Birthday Cake",
+      "path": "symbols/Birthday_Cake.png",
+      "sha": "430e562d0d397a9c59cad7b80ca6aa6147335f10",
+      "size": 17969,
+      "weight": 4
+    },
+    {
+      "name": "Sprout",
+      "path": "symbols/Sprout.png",
+      "sha": "37fb5c1a65f717a7e0898327299b086ddc9e3f92",
+      "size": 15624,
+      "weight": 4
+    },
+    {
+      "name": "Potion",
+      "path": "symbols/Potion.png",
+      "sha": "a008722dc3c1834b968a3d1a693af0f6487c5d71",
+      "size": 14775,
+      "weight": 4
+    },
+    {
+      "name": "Flipper",
+      "path": "symbols/Flipper.png",
+      "sha": "17833907cb836c8b3bab922944dbccacc83ac07f",
+      "size": 17489,
+      "weight": 5
+    },
+    {
+      "name": "Ink Pen",
+      "path": "symbols/Ink_Pen.png",
+      "sha": "feb3102fe3600a00fff9e39cec4f07fa55cb8460",
+      "size": 13665,
+      "weight": 4
+    },
+    {
+      "name": "Feather",
+      "path": "symbols/Feather.png",
+      "sha": "cfaa3fa8af7941cc04af965603bb7c25efdbd98a",
+      "size": 20521,
+      "weight": 4
+    },
+    {
+      "name": "High Heels",
+      "path": "symbols/High_Heels.png",
+      "sha": "90e7b817b36d1b32a3e5c057358eddda3229f55c",
+      "size": 18563,
+      "weight": 3
+    },
+    {
+      "name": "Maple Leaf",
+      "path": "symbols/Maple_Leaf.png",
+      "sha": "ecac8160ca76ac0501a6f9838bc7194f066daf21",
+      "size": 15650,
+      "weight": 4
+    },
+    {
+      "name": "Pizza Slice",
+      "path": "symbols/Pizza_Slice.png",
+      "sha": "8e9ecdf59107a03983e157d7fd9f0fa98a16aeb9",
+      "size": 16877,
+      "weight": 2
+    },
+    {
+      "name": "Fish Skeleton",
+      "path": "symbols/Fish_Skeleton.png",
+      "sha": "f5a79221b0bf51d6a42f2dcddacdcf571539b369",
+      "size": 21285,
+      "weight": 1
+    },
+    {
+      "name": "Plume",
+      "path": "symbols/Plume.png",
+      "sha": "f5ec24290c209aba48cef7ba5e011bd868768760",
+      "size": 17270,
+      "weight": 3
+    },
+    {
+      "name": "Ladybug",
+      "path": "symbols/Ladybug.png",
+      "sha": "54465b649cacbf89c07146c9613288af18eaa590",
+      "size": 25341,
+      "weight": 5
+    },
+    {
+      "name": "Cobra",
+      "path": "symbols/Cobra.png",
+      "sha": "f2d1bf6f9f3ced73bfa4a64f451eefacd68c65e2",
+      "size": 21386,
+      "weight": 3
+    },
+    {
+      "name": "Gingerbread",
+      "path": "symbols/Gingerbread.png",
+      "sha": "15186bed79d74538f08f84a89aee7185a68f0ec2",
+      "size": 18280,
+      "weight": 5
+    },
+    {
+      "name": "Rook",
+      "path": "symbols/Rook.png",
+      "sha": "a614f1d58e6f33e27ab0d3548405bdf3656b78d5",
+      "size": 12183,
+      "weight": 5
+    },
+    {
+      "name": "Glasses",
+      "path": "symbols/Glasses.png",
+      "sha": "c1278ee1af12145914888f4806bbfc1fad247407",
+      "size": 17877,
+      "weight": 3
+    },
+    {
+      "name": "Gem",
+      "path": "symbols/Gem.png",
+      "sha": "744196a97413aa2b94e1d45df97b4cfbdfed7c82",
+      "size": 14997,
+      "weight": 5
+    },
+    {
+      "name": "Pawn",
+      "path": "symbols/Pawn.png",
+      "sha": "f70ae0dcf9857ec50dfbd9b7b3d7133a7f941989",
+      "size": 11369,
+      "weight": 5
+    },
+    {
+      "name": "Gift Box",
+      "path": "symbols/Gift_Box.png",
+      "sha": "21780de4bb336c64703e5fcbfe30e933944d6c79",
+      "size": 24274,
+      "weight": 5
+    },
+    {
+      "name": "Pyramid",
+      "path": "symbols/Pyramid.png",
+      "sha": "3212b52357617f49e65a7d5d374d89887fa6d749",
+      "size": 21182,
+      "weight": 4
+    },
+    {
+      "name": "Lion Head",
+      "path": "symbols/Lion_Head.png",
+      "sha": "f098f13f02155a3dfcf5c8cb5c550945f9d44c53",
+      "size": 19652,
+      "weight": 3
+    },
+    {
+      "name": "Royal Crown",
+      "path": "symbols/Royal_Crown.png",
+      "sha": "bfed28228ff39ba1cb059353961f2bc90601d3e1",
+      "size": 15819,
+      "weight": 2
+    },
+    {
+      "name": "Spider Web",
+      "path": "symbols/Spider_Web.png",
+      "sha": "095228f2fcead52e969557863c40222c02a8b8ef",
+      "size": 23289,
+      "weight": 5
+    },
+    {
+      "name": "Knight",
+      "path": "symbols/Knight.png",
+      "sha": "26de51bb52a954af6d4fa5c660a0f1cd1237e140",
+      "size": 12295,
+      "weight": 5
+    },
+    {
+      "name": "Crusader",
+      "path": "symbols/Crusader.png",
+      "sha": "50e9a52ed86a1d3269c24fd4870b1133f3774679",
+      "size": 20607,
+      "weight": 3
+    },
+    {
+      "name": "Sword",
+      "path": "symbols/Sword.png",
+      "sha": "bd4f1c4fff75c80ab6c8e089f3af02f67af5c831",
+      "size": 15695,
+      "weight": 5
+    },
+    {
+      "name": "Narcissus",
+      "path": "symbols/Narcissus.png",
+      "sha": "c0b303395ab8da9106a4315e413ca7a18468942c",
+      "size": 15629,
+      "weight": 5
+    },
+    {
+      "name": "Key",
+      "path": "symbols/Key.png",
+      "sha": "423d0c8ed7785a956c2604a479caffffab695e64",
+      "size": 17819,
+      "weight": 4
+    },
+    {
+      "name": "UFO",
+      "path": "symbols/UFO.png",
+      "sha": "9dbef22ee6598ac5e4c382632463f988b129d4a9",
+      "size": 21551,
+      "weight": 4
+    },
+    {
+      "name": "Crystal Ball",
+      "path": "symbols/Crystal_Ball.png",
+      "sha": "7c764735b9cbc2bcffb84943cfa6c9e95aa34198",
+      "size": 17917,
+      "weight": 5
+    },
+    {
+      "name": "Crown",
+      "path": "symbols/Crown.png",
+      "sha": "d539e7145673b9cfdbfa0f171022fbbb40d0c0bc",
+      "size": 17166,
+      "weight": 5
+    },
+    {
+      "name": "Pearl",
+      "path": "symbols/Pearl.png",
+      "sha": "60b407bf72176a6ab8edd4d2c17d25a4971ae492",
+      "size": 19708,
+      "weight": 2
+    },
+    {
+      "name": "Gear",
+      "path": "symbols/Gear.png",
+      "sha": "17c0773c2853cb7bed0eada13d9808dab2932c72",
+      "size": 18677,
+      "weight": 3
+    },
+    {
+      "name": "Illuminati",
+      "path": "symbols/Illuminati.png",
+      "sha": "f3cd92df1f74b2e81e49d8ab72551f7da436e3f2",
+      "size": 17779,
+      "weight": 3
+    },
+    {
+      "name": "Bishop",
+      "path": "symbols/Bishop.png",
+      "sha": "f061767ccd9a30789d414a2a379d9c89fb747057",
+      "size": 11558,
+      "weight": 5
+    },
+    {
+      "name": "Scissors",
+      "path": "symbols/Scissors.png",
+      "sha": "0e3b5f9cbfd903016719faada4940700d8a0708f",
+      "size": 21586,
+      "weight": 4
+    },
+    {
+      "name": "Eagle",
+      "path": "symbols/Eagle.png",
+      "sha": "f2e38d2e55868eb0181e64b279efd5640c703263",
+      "size": 17316,
+      "weight": 3
+    },
+    {
+      "name": "Mannaz Rune",
+      "path": "symbols/Mannaz_Rune.png",
+      "sha": "547fabbf448f3e523046ce88de99a28003cbade9",
+      "size": 22450,
+      "weight": 4
+    },
+    {
+      "name": "Monstera",
+      "path": "symbols/Monstera.png",
+      "sha": "896deac0abbc4542d63a2d6f132b5710f8907989",
+      "size": 23888,
+      "weight": 5
+    },
+    {
+      "name": "Gold",
+      "path": "symbols/Gold.png",
+      "sha": "0ca915fbd53e25aab2ebca14a1d8a42b3ddd59ed",
+      "size": 14029,
+      "weight": 4
+    },
+    {
+      "name": "Clubs",
+      "path": "symbols/Clubs.png",
+      "sha": "ac74242f3184b31af40f4e90f2a64555a5691d2c",
+      "size": 14388,
+      "weight": 5
+    },
+    {
+      "name": "Jumbo Pencil",
+      "path": "symbols/Jumbo_Pencil.png",
+      "sha": "1526db5dfb5c1f2377b9fa2af82993fe9f557f3c",
+      "size": 21464,
+      "weight": 3
+    },
+    {
+      "name": "Octopus",
+      "path": "symbols/Octopus.png",
+      "sha": "a542abfe1d04d543441a99aa2b045023fafc1c54",
+      "size": 21269,
+      "weight": 5
+    },
+    {
+      "name": "Rain Drop",
+      "path": "symbols/Rain_Drop.png",
+      "sha": "aceaa80d598e7472f20985f217f0bd4e0dc7c4b6",
+      "size": 14369,
+      "weight": 4
+    },
+    {
+      "name": "Cash",
+      "path": "symbols/Cash.png",
+      "sha": "4f9c740aaf0ea63327b49de8b2f3d82e46b6a2b8",
+      "size": 16794,
+      "weight": 3
+    },
+    {
+      "name": "Anchor",
+      "path": "symbols/Anchor.png",
+      "sha": "c856d4d13741c2ed84fa09df4fb167185351d57d",
+      "size": 18452,
+      "weight": 5
+    },
+    {
+      "name": "Sparks",
+      "path": "symbols/Sparks.png",
+      "sha": "3943886600ba189f86d58bcde50b343985d25c4c",
+      "size": 17290,
+      "weight": 3
+    },
+    {
+      "name": "Lily",
+      "path": "symbols/Lily.png",
+      "sha": "e97146ae5e0d4c1ceaf91e574534bc0fd749199d",
+      "size": 20289,
+      "weight": 5
+    },
+    {
+      "name": "PC Mouse",
+      "path": "symbols/PC_Mouse.png",
+      "sha": "8eaf0a0888cec49f1c27f85832d9dbb36b81e194",
+      "size": 19529,
+      "weight": 4
+    },
+    {
+      "name": "Beetle",
+      "path": "symbols/Beetle.png",
+      "sha": "d9746d6b84d99fcaf483cac2a0035101ccb21d40",
+      "size": 26669,
+      "weight": 4
+    },
+    {
+      "name": "Musical Note",
+      "path": "symbols/Musical_Note.png",
+      "sha": "07db74850ed5e1d7f253919a3c833527a7dc27db",
+      "size": 18701,
+      "weight": 4
+    },
+    {
+      "name": "Cactus",
+      "path": "symbols/Cactus.png",
+      "sha": "db7a68e5b39d58a1d620fae5025d05b4ee12faa7",
+      "size": 19861,
+      "weight": 3
+    },
+    {
+      "name": "Diamonds",
+      "path": "symbols/Diamonds.png",
+      "sha": "173755f15219b13d74752be58f2132f3f17a55ec",
+      "size": 12409,
+      "weight": 3
+    },
+    {
+      "name": "Pomegranate",
+      "path": "symbols/Pomegranate.png",
+      "sha": "7ffb55f084765bd049f4d9d889d992a7c25a7d15",
+      "size": 13372,
+      "weight": 4
+    },
+    {
+      "name": "Genie Lamp",
+      "path": "symbols/Genie_Lamp.png",
+      "sha": "19c4ffdf7983beae1359460a7e43be1b01ac6d9e",
+      "size": 20951,
+      "weight": 4
+    },
+    {
+      "name": "Alarm",
+      "path": "symbols/Alarm.png",
+      "sha": "e5cdaefae7b98ee97d25f32c33d640843fe0066b",
+      "size": 20658,
+      "weight": 4
+    },
+    {
+      "name": "Love Letter",
+      "path": "symbols/Love_Letter.png",
+      "sha": "b46224da93f85ce9529edfca149b498cabdee0cd",
+      "size": 22950,
+      "weight": 5
+    },
+    {
+      "name": "Champagne",
+      "path": "symbols/Champagne.png",
+      "sha": "6a5c1755efe28eb57ce7865cdc9819fd74a7a622",
+      "size": 24041,
+      "weight": 5
+    },
+    {
+      "name": "Scorpion",
+      "path": "symbols/Scorpion.png",
+      "sha": "ed458767325b4d3f6866705b7726b59ed657b100",
+      "size": 18926,
+      "weight": 3
+    },
+    {
+      "name": "Drug",
+      "path": "symbols/Drug.png",
+      "sha": "3bc59ed45535d4b9be1dda8df5b5c161ef2b39fc",
+      "size": 16955,
+      "weight": 2
+    },
+    {
+      "name": "Wreath",
+      "path": "symbols/Wreath.png",
+      "sha": "e0e9ab775f7d7405fcef271f9ee5e1341f4ec706",
+      "size": 29780,
+      "weight": 5
+    },
+    {
+      "name": "Twin Peaks",
+      "path": "symbols/Twin_Peaks.png",
+      "sha": "272f247e680d9ef5739793cc36c9496e1e93cd76",
+      "size": 13157,
+      "weight": 2
+    },
+    {
+      "name": "Lemon",
+      "path": "symbols/Lemon.png",
+      "sha": "11fca910b5698af86ed34d6f528ef09b5018ddc7",
+      "size": 13476,
+      "weight": 3
+    },
+    {
+      "name": "Ring",
+      "path": "symbols/Ring.png",
+      "sha": "aef5059185ce709288cecb4cffe7ead7b3401829",
+      "size": 20670,
+      "weight": 4
+    },
+    {
+      "name": "Diamond",
+      "path": "symbols/Diamond.png",
+      "sha": "011d7082cf706ee7d6125163efd0e449ac35dec6",
+      "size": 15732,
+      "weight": 4
+    },
+    {
+      "name": "Love Lock",
+      "path": "symbols/Love_Lock.png",
+      "sha": "b41a09f29d09c39c937f2f9bd527033947d855e8",
+      "size": 19727,
+      "weight": 3
+    },
+    {
+      "name": "Viking",
+      "path": "symbols/Viking.png",
+      "sha": "6f4bd05edb907e98ba70631353196f52dee3f58f",
+      "size": 15858,
+      "weight": 4
+    },
+    {
+      "name": "Coconut",
+      "path": "symbols/Coconut.png",
+      "sha": "301e99d3f46ed9c30c25e7ff824e87718fc3bbc9",
+      "size": 21741,
+      "weight": 4
+    },
+    {
+      "name": "Ouroboros",
+      "path": "symbols/Ouroboros.png",
+      "sha": "80c09d5bacfab13b2360780b2b7d963d817abb2b",
+      "size": 18148,
+      "weight": 5
+    },
+    {
+      "name": "Money Bag",
+      "path": "symbols/Money_Bag.png",
+      "sha": "dd2bb3414f32f68a5ea93a41bf1a99eff7f10ed8",
+      "size": 19795,
+      "weight": 3
+    },
+    {
+      "name": "Maple",
+      "path": "symbols/Maple.png",
+      "sha": "35be104363740956c58598bb379d798adae2dd14",
+      "size": 19316,
+      "weight": 4
+    },
+    {
+      "name": "Heart",
+      "path": "symbols/Heart.png",
+      "sha": "dfef9035b9f6183449c003ecb275a988333463e4",
+      "size": 13733,
+      "weight": 5
+    },
+    {
+      "name": "Boat",
+      "path": "symbols/Boat.png",
+      "sha": "05d8ecd1c150ddf0843c35e0505d401adfa17275",
+      "size": 15380,
+      "weight": 4
+    },
+    {
+      "name": "Owl",
+      "path": "symbols/Owl.png",
+      "sha": "b926db3e37ac590f91e141be2613deb918fec5db",
+      "size": 19002,
+      "weight": 5
+    },
+    {
+      "name": "Fire",
+      "path": "symbols/Fire.png",
+      "sha": "a325431b9ec363adb0a5bed8935bb92b0d327d2b",
+      "size": 15624,
+      "weight": 5
+    },
+    {
+      "name": "Shell",
+      "path": "symbols/Shell.png",
+      "sha": "170afbb8ed898631493df61f8e146296f6ecc99e",
+      "size": 18432,
+      "weight": 5
+    },
+    {
+      "name": "Candle",
+      "path": "symbols/Candle.png",
+      "sha": "fa473e1d080b614ad67a6241b70fbabc1f6b2e65",
+      "size": 13844,
+      "weight": 2
+    },
+    {
+      "name": "Kite",
+      "path": "symbols/Kite.png",
+      "sha": "f5aa7078f7a2cb98d05cab50bc4eb9e572323341",
+      "size": 25248,
+      "weight": 2
+    },
+    {
+      "name": "Hamburger",
+      "path": "symbols/Hamburger.png",
+      "sha": "c6017bd97145822ea869fae0adf9e48677fdab62",
+      "size": 15693,
+      "weight": 5
+    },
+    {
+      "name": "Baphomet",
+      "path": "symbols/Baphomet.png",
+      "sha": "8fab764959093c592ea4e5e4b72ce51c32a8e17d",
+      "size": 20848,
+      "weight": 3
+    },
+    {
+      "name": "Bastet",
+      "path": "symbols/Bastet.png",
+      "sha": "f48d2b14538822ecaad7763053fd8a01c32a1d8e",
+      "size": 23568,
+      "weight": 5
+    },
+    {
+      "name": "Sun Lion",
+      "path": "symbols/Sun_Lion.png",
+      "sha": "4acb79357f88bd823237688d8ee00a5e2aa6efbc",
+      "size": 21067,
+      "weight": 4
+    },
+    {
+      "name": "Mountain Goat",
+      "path": "symbols/Mountain_Goat.png",
+      "sha": "404af2bffdcd79e5bcd2d3798eb3075faf0536bd",
+      "size": 21844,
+      "weight": 5
+    },
+    {
+      "name": "Fenrir",
+      "path": "symbols/Fenrir.png",
+      "sha": "ddfb109ab610175f640eec936c7cb538fbd700f3",
+      "size": 17372,
+      "weight": 5
+    },
+    {
+      "name": "Firebird",
+      "path": "symbols/Firebird.png",
+      "sha": "68ef1b73c413fb6dbd11a8abeda4bceccc79dbd5",
+      "size": 21060,
+      "weight": 4
+    },
+    {
+      "name": "Moon Eagle",
+      "path": "symbols/Moon_Eagle.png",
+      "sha": "2bf0b520fa05d6f7ca535db12c835b3fa3d44dc9",
+      "size": 21426,
+      "weight": 3
+    },
+    {
+      "name": "Lion King",
+      "path": "symbols/Lion_King.png",
+      "sha": "f1206099af2aa102d5ba4f104d691fe2c7c78fdd",
+      "size": 35351,
+      "weight": 4
+    },
+    {
+      "name": "Kitsune",
+      "path": "symbols/Kitsune.png",
+      "sha": "68c1d5fa7b466a53dc4e1582f5bbb576dc995578",
+      "size": 18168,
+      "weight": 4
+    },
+    {
+      "name": "Tree of Life",
+      "path": "symbols/Tree_of_Life.png",
+      "sha": "efff318dd52edae1165b45cc70a94d3f5a709a08",
+      "size": 22114,
+      "weight": 4
+    },
+    {
+      "name": "Tribal Shield",
+      "path": "symbols/Tribal_Shield.png",
+      "sha": "c8397b6bbff693295e0accfcff874097b74130cd",
+      "size": 23421,
+      "weight": 5
+    },
+    {
+      "name": "Sumerian Bird",
+      "path": "symbols/Sumerian_Bird.png",
+      "sha": "9532328f26657765f9a9b6cd350d8917145d3324",
+      "size": 26492,
+      "weight": 2
+    },
+    {
+      "name": "Phoenix",
+      "path": "symbols/Phoenix.png",
+      "sha": "707dad3515928cc2a1c2a9decdc1bce5d2efbeac",
+      "size": 25447,
+      "weight": 4
+    },
+    {
+      "name": "Mafdet",
+      "path": "symbols/Mafdet.png",
+      "sha": "cc773e23ab961dc12f35aba493f2c00b39c2fb64",
+      "size": 23028,
+      "weight": 5
+    },
+    {
+      "name": "Moon Cross",
+      "path": "symbols/Moon_Cross.png",
+      "sha": "a16846cc735c6a9b52d2f50869bc6f1320956ace",
+      "size": 20354,
+      "weight": 4
+    },
+    {
+      "name": "Rhino Warrior",
+      "path": "symbols/Rhino_Warrior.png",
+      "sha": "b2147f417843a9913cde2f53749a8a029d8e83d7",
+      "size": 16129,
+      "weight": 2
+    },
+    {
+      "name": "Sun Mountain",
+      "path": "symbols/Sun_Mountain.png",
+      "sha": "eaaa0c08e6606c10041226d80f06f511789ce554",
+      "size": 24337,
+      "weight": 2
+    },
+    {
+      "name": "Totem Bear",
+      "path": "symbols/Totem_Bear.png",
+      "sha": "0d74c5d5187e866dc10a24ce80339cc4ba5f6ba7",
+      "size": 22065,
+      "weight": 5
+    },
+    {
+      "name": "Mountain Lion",
+      "path": "symbols/Mountain_Lion.png",
+      "sha": "5eb252fde8c2de81e017e73393c6321b83a86f46",
+      "size": 17685,
+      "weight": 1
+    },
+    {
+      "name": "Bull of Heaven",
+      "path": "symbols/Bull_of_Heaven.png",
+      "sha": "75878305befa605e51f9bcc830353f93cd5c586f",
+      "size": 33476,
+      "weight": 4
+    },
+    {
+      "name": "Ram of Amun",
+      "path": "symbols/Ram_of_Amun.png",
+      "sha": "6aac7878b5dc703a291f3c96b39e194700b6ffa9",
+      "size": 28783,
+      "weight": 5
+    },
+    {
+      "name": "Arabian Horse",
+      "path": "symbols/Arabian_Horse.png",
+      "sha": "cfe9ae3231be433a9a33ce7ac75574d689a01e98",
+      "size": 23306,
+      "weight": 4
+    },
+    {
+      "name": "Golden Scarab",
+      "path": "symbols/Golden_Scarab.png",
+      "sha": "1fbc10c53acc8d8c130c4ac6236255aa75909156",
+      "size": 30575,
+      "weight": 2
+    },
+    {
+      "name": "Alkonost",
+      "path": "symbols/Alkonost.png",
+      "sha": "dbac58de06b5d0d4034d1bce56e2ceda6c4a6a76",
+      "size": 24162,
+      "weight": 5
+    }
+  ],
+  "backdrops": [
+    {
+      "name": "Black",
+      "path": "backdrops/Black.png",
+      "sha": "3757b0f96928d7c1f743a588f1348389b4d7be3a",
+      "size": 27134,
+      "weight": 20
+    },
+    {
+      "name": "Electric Purple",
+      "path": "backdrops/Electric_Purple.png",
+      "sha": "11fc9b970ac3446a2328480dca50d358ed114f57",
+      "size": 24118,
+      "weight": 15
+    },
+    {
+      "name": "Lavender",
+      "path": "backdrops/Lavender.png",
+      "sha": "6bf87fefbe3c247162735ca1cdf070f1b1ea2aee",
+      "size": 40076,
+      "weight": 10
+    },
+    {
+      "name": "Cyberpunk",
+      "path": "backdrops/Cyberpunk.png",
+      "sha": "90ce623cf2baafe6ea4da3e7aa2ce8732a58e169",
+      "size": 24093,
+      "weight": 15
+    },
+    {
+      "name": "Electric Indigo",
+      "path": "backdrops/Electric_Indigo.png",
+      "sha": "368447254b5a94c2ec5a1bc2f14ab404b6861271",
+      "size": 38959,
+      "weight": 20
+    },
+    {
+      "name": "Neon Blue",
+      "path": "backdrops/Neon_Blue.png",
+      "sha": "9e56d65def8bd2998c3c5782a3cfa37c8342538e",
+      "size": 27652,
+      "weight": 20
+    },
+    {
+      "name": "Navy Blue",
+      "path": "backdrops/Navy_Blue.png",
+      "sha": "48fda12b65087f48dc125fcad38f3f1825324f8e",
+      "size": 25893,
+      "weight": 10
+    },
+    {
+      "name": "Sapphire",
+      "path": "backdrops/Sapphire.png",
+      "sha": "ca135e9e34304032f79dd2d18a6f47fdb84c933e",
+      "size": 19944,
+      "weight": 15
+    },
+    {
+      "name": "Sky Blue",
+      "path": "backdrops/Sky_Blue.png",
+      "sha": "539676f7211a42724444f84f0d28f033a498cc0d",
+      "size": 20833,
+      "weight": 15
+    },
+    {
+      "name": "Azure Blue",
+      "path": "backdrops/Azure_Blue.png",
+      "sha": "d93327e0588bc7c2ac6b80888aa08a50fb2ca74b",
+      "size": 32795,
+      "weight": 20
+    },
+    {
+      "name": "Pacific Cyan",
+      "path": "backdrops/Pacific_Cyan.png",
+      "sha": "a1117103f75d1355d99812a5e883765e3b0c2445",
+      "size": 31567,
+      "weight": 20
+    },
+    {
+      "name": "Aquamarine",
+      "path": "backdrops/Aquamarine.png",
+      "sha": "5e7c283563b1043a198730bc52c4742cc7d5338e",
+      "size": 24400,
+      "weight": 20
+    },
+    {
+      "name": "Pacific Green",
+      "path": "backdrops/Pacific_Green.png",
+      "sha": "08500777a4fdc9106c8e67c23d8ca745186a7868",
+      "size": 36326,
+      "weight": 15
+    },
+    {
+      "name": "Emerald",
+      "path": "backdrops/Emerald.png",
+      "sha": "4da4ff9cba756f63e532a815b379a8f465f31ae0",
+      "size": 31316,
+      "weight": 15
+    },
+    {
+      "name": "Mint Green",
+      "path": "backdrops/Mint_Green.png",
+      "sha": "8f5afc8e69c6062e71a8b256e66ce2b7addc9f2a",
+      "size": 41954,
+      "weight": 15
+    },
+    {
+      "name": "Malachite",
+      "path": "backdrops/Malachite.png",
+      "sha": "3d8e7e19e4070eefc2e734ac56116c6d520d6e7d",
+      "size": 33887,
+      "weight": 20
+    },
+    {
+      "name": "Shamrock Green",
+      "path": "backdrops/Shamrock_Green.png",
+      "sha": "38fd92193bd31f3efaa578eaa2e414da4734f741",
+      "size": 29756,
+      "weight": 15
+    },
+    {
+      "name": "Lemongrass",
+      "path": "backdrops/Lemongrass.png",
+      "sha": "2923531fe75c343593401dce777002b94bf545f6",
+      "size": 44003,
+      "weight": 15
+    },
+    {
+      "name": "Light Olive",
+      "path": "backdrops/Light_Olive.png",
+      "sha": "96f41e837a8373aaeee678ac14f17290d7fe06cc",
+      "size": 42745,
+      "weight": 20
+    },
+    {
+      "name": "Satin Gold",
+      "path": "backdrops/Satin_Gold.png",
+      "sha": "d9f739f438f15fd62e2daea64df704fa451f7467",
+      "size": 33177,
+      "weight": 20
+    },
+    {
+      "name": "Pure Gold",
+      "path": "backdrops/Pure_Gold.png",
+      "sha": "783c5d557dbe49a50d695e309c16cd75f229b7e5",
+      "size": 35990,
+      "weight": 20
+    },
+    {
+      "name": "Amber",
+      "path": "backdrops/Amber.png",
+      "sha": "4a5d56deb57891fbb45a80b869862c6a15bfa587",
+      "size": 37580,
+      "weight": 20
+    },
+    {
+      "name": "Caramel",
+      "path": "backdrops/Caramel.png",
+      "sha": "4f137d1c879f73e7c8a9f79947b930f1dc22311c",
+      "size": 24056,
+      "weight": 10
+    },
+    {
+      "name": "Orange",
+      "path": "backdrops/Orange.png",
+      "sha": "60d869abcffe678544cd9f869198670555b8038e",
+      "size": 26848,
+      "weight": 20
+    },
+    {
+      "name": "Carrot Juice",
+      "path": "backdrops/Carrot_Juice.png",
+      "sha": "bf30e28af238f9c6e36f03aa96d55a5fb89d9d92",
+      "size": 29768,
+      "weight": 10
+    },
+    {
+      "name": "Coral Red",
+      "path": "backdrops/Coral_Red.png",
+      "sha": "2fe40a74fb18d144bb8f757bd0d9ca364d0c6e5e",
+      "size": 29416,
+      "weight": 20
+    },
+    {
+      "name": "Persimmon",
+      "path": "backdrops/Persimmon.png",
+      "sha": "769336ec19fcfe2acf19220bfeab01688b164cb5",
+      "size": 34014,
+      "weight": 15
+    },
+    {
+      "name": "Strawberry",
+      "path": "backdrops/Strawberry.png",
+      "sha": "21bcda369f11fe73009a166306c3d425c79bf943",
+      "size": 34490,
+      "weight": 20
+    },
+    {
+      "name": "Raspberry",
+      "path": "backdrops/Raspberry.png",
+      "sha": "eb95070ae47f8ff24218161352d8920f571049dd",
+      "size": 29092,
+      "weight": 20
+    },
+    {
+      "name": "Mystic Pearl",
+      "path": "backdrops/Mystic_Pearl.png",
+      "sha": "1aba1d5fa7aed63b4cf1939b627302ee8fde3e70",
+      "size": 29923,
+      "weight": 15
+    },
+    {
+      "name": "Fandango",
+      "path": "backdrops/Fandango.png",
+      "sha": "54dc2712ea2824269b5aa4a3ff0756b6e0f10ee5",
+      "size": 45601,
+      "weight": 20
+    },
+    {
+      "name": "Dark Lilac",
+      "path": "backdrops/Dark_Lilac.png",
+      "sha": "f7e2f1f116a79907a0e42909c89004aa0baeb1a9",
+      "size": 38074,
+      "weight": 10
+    },
+    {
+      "name": "English Violet",
+      "path": "backdrops/English_Violet.png",
+      "sha": "ed4008c00d5f9b4d472fc90719e00a981f43a363",
+      "size": 29139,
+      "weight": 10
+    },
+    {
+      "name": "Moonstone",
+      "path": "backdrops/Moonstone.png",
+      "sha": "6f36e1c5994643cf87ab872ad4c9480707755a87",
+      "size": 37720,
+      "weight": 15
+    },
+    {
+      "name": "Pine Green",
+      "path": "backdrops/Pine_Green.png",
+      "sha": "847f588566e13d4772545dfbc7a6b77ecbedbc4b",
+      "size": 31877,
+      "weight": 10
+    },
+    {
+      "name": "Hunter Green",
+      "path": "backdrops/Hunter_Green.png",
+      "sha": "c288efe93292bfb48ed7af429f27e5d688256551",
+      "size": 42136,
+      "weight": 15
+    },
+    {
+      "name": "Pistachio",
+      "path": "backdrops/Pistachio.png",
+      "sha": "7e6959dcca680744fd7eb0cba8a83641b681daf3",
+      "size": 45149,
+      "weight": 10
+    },
+    {
+      "name": "Khaki Green",
+      "path": "backdrops/Khaki_Green.png",
+      "sha": "47a85850e57945af5c250b06bbe80bad53f3c114",
+      "size": 42983,
+      "weight": 20
+    },
+    {
+      "name": "Desert Sand",
+      "path": "backdrops/Desert_Sand.png",
+      "sha": "d62865cfb5a0a9989cc82344f1142d1eb0fe432b",
+      "size": 41747,
+      "weight": 20
+    },
+    {
+      "name": "Cappuccino",
+      "path": "backdrops/Cappuccino.png",
+      "sha": "2e50575c66919bca844394da811d86e99df265cb",
+      "size": 41444,
+      "weight": 15
+    },
+    {
+      "name": "Rosewood",
+      "path": "backdrops/Rosewood.png",
+      "sha": "ddd5e733d19dd7f0fca9916bfc4666dde5fa2208",
+      "size": 41620,
+      "weight": 20
+    },
+    {
+      "name": "Ivory White",
+      "path": "backdrops/Ivory_White.png",
+      "sha": "5ce8ba4e39f6b1055fbc29710fd9ccfbd634dcb4",
+      "size": 21739,
+      "weight": 15
+    },
+    {
+      "name": "Platinum",
+      "path": "backdrops/Platinum.png",
+      "sha": "ce0be742e4c6e80bab7f19d3b1d09b1c4a6d2c13",
+      "size": 27518,
+      "weight": 10
+    },
+    {
+      "name": "Roman Silver",
+      "path": "backdrops/Roman_Silver.png",
+      "sha": "68913979ff37661d43dd85561045ecf6e8e6f118",
+      "size": 38594,
+      "weight": 15
+    },
+    {
+      "name": "Steel Grey",
+      "path": "backdrops/Steel_Grey.png",
+      "sha": "f998257ba80e9e95a180ebf7d5856c2dbc6122bf",
+      "size": 32896,
+      "weight": 20
+    },
+    {
+      "name": "Silver Blue",
+      "path": "backdrops/Silver_Blue.png",
+      "sha": "d4d0abe36f917b9bef83c124c7cf2e7d3dbe03f8",
+      "size": 35597,
+      "weight": 20
+    },
+    {
+      "name": "Burgundy",
+      "path": "backdrops/Burgundy.png",
+      "sha": "2b4f29c014c8b7996f36fd508bd571d29c618bd7",
+      "size": 35949,
+      "weight": 20
+    },
+    {
+      "name": "Indigo Dye",
+      "path": "backdrops/Indigo_Dye.png",
+      "sha": "521662cfad7396f95345df18aab608fb80bfd2bb",
+      "size": 22862,
+      "weight": 20
+    },
+    {
+      "name": "Midnight Blue",
+      "path": "backdrops/Midnight_Blue.png",
+      "sha": "1942c29ab39c81a94c24bf5769d3875ed84c0cbf",
+      "size": 39769,
+      "weight": 20
+    },
+    {
+      "name": "Onyx Black",
+      "path": "backdrops/Onyx_Black.png",
+      "sha": "857018ef16b5e97d88a60e2374641439b9bb279f",
+      "size": 14422,
+      "weight": 20
+    },
+    {
+      "name": "Battleship Grey",
+      "path": "backdrops/Battleship_Grey.png",
+      "sha": "753b81620ff51d91d8d207604bc6b2606c081cd0",
+      "size": 24813,
+      "weight": 20
+    },
+    {
+      "name": "Purple",
+      "path": "backdrops/Purple.png",
+      "sha": "3f7e3355d5d06465aee0258d6b07268f31e36ba8",
+      "size": 29603,
+      "weight": 20
+    },
+    {
+      "name": "Grape",
+      "path": "backdrops/Grape.png",
+      "sha": "afef3fd3731e1662b5559f974949c5cf427a1045",
+      "size": 32562,
+      "weight": 15
+    },
+    {
+      "name": "Cobalt Blue",
+      "path": "backdrops/Cobalt_Blue.png",
+      "sha": "d1ef6de5b5c85c23fa6df4b46d7153490b329c7f",
+      "size": 27685,
+      "weight": 15
+    },
+    {
+      "name": "French Blue",
+      "path": "backdrops/French_Blue.png",
+      "sha": "fb309feab2a6d02a00e5fd5aaa2dcf3f969e096c",
+      "size": 37688,
+      "weight": 10
+    },
+    {
+      "name": "Turquoise",
+      "path": "backdrops/Turquoise.png",
+      "sha": "6a7fa07a32d1a323f46fa86e81a57e1f9e0d5dc7",
+      "size": 37600,
+      "weight": 20
+    },
+    {
+      "name": "Jade Green",
+      "path": "backdrops/Jade_Green.png",
+      "sha": "ac14ba99237734524d69f62e07667b20cc3f9ebc",
+      "size": 35293,
+      "weight": 20
+    },
+    {
+      "name": "Copper",
+      "path": "backdrops/Copper.png",
+      "sha": "35ac0a2002d310f08b19120d53183985f5720ba1",
+      "size": 38575,
+      "weight": 15
+    },
+    {
+      "name": "Chestnut",
+      "path": "backdrops/Chestnut.png",
+      "sha": "fa9c18ec01dfd25f58b7d9779b1c1d4f33bcc688",
+      "size": 34557,
+      "weight": 20
+    },
+    {
+      "name": "Chocolate",
+      "path": "backdrops/Chocolate.png",
+      "sha": "fa238a24f2378c4a7637366be42b27d93ddfe721",
+      "size": 37927,
+      "weight": 15
+    }
+  ]
+}
