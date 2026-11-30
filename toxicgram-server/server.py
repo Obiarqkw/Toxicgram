@@ -123,6 +123,8 @@ def init():
         CREATE TABLE IF NOT EXISTS gift_numbers (gift_id INTEGER PRIMARY KEY, num INTEGER NOT NULL);
         CREATE TABLE IF NOT EXISTS gift_upgrades (gift_id INTEGER PRIMARY KEY, kind TEXT NOT NULL, num INTEGER NOT NULL, attributes TEXT NOT NULL, UNIQUE(kind,num));
         CREATE TABLE IF NOT EXISTS upgrade_model_catalog (id INTEGER PRIMARY KEY AUTOINCREMENT,kind TEXT NOT NULL,asset TEXT NOT NULL,name TEXT NOT NULL,permille INTEGER NOT NULL,active INTEGER NOT NULL DEFAULT 1,UNIQUE(kind,asset));
+        CREATE TABLE IF NOT EXISTS upgrade_family_attributes (kind TEXT NOT NULL,category TEXT NOT NULL,attribute_id INTEGER NOT NULL,data TEXT NOT NULL,asset TEXT NOT NULL DEFAULT '',PRIMARY KEY(kind,category,attribute_id));
+        CREATE INDEX IF NOT EXISTS upgrade_family_asset ON upgrade_family_attributes(asset);
         CREATE TABLE IF NOT EXISTS user_verifications (number TEXT PRIMARY KEY, title TEXT NOT NULL, description TEXT NOT NULL, symbol INTEGER NOT NULL, color INTEGER NOT NULL);
         CREATE TABLE IF NOT EXISTS account_notice_sender (id INTEGER PRIMARY KEY CHECK(id=1), number TEXT NOT NULL UNIQUE);
         CREATE TABLE IF NOT EXISTS account_freezes (number TEXT PRIMARY KEY, reason TEXT NOT NULL, created INTEGER NOT NULL);
@@ -2230,7 +2232,7 @@ def gift_art(asset:str):
     if not re.fullmatch(r"[a-f0-9]{64}",asset): raise HTTPException(404)
     with db() as c:
         symbols={x["asset"] for x in upgrade_symbols()}
-        row=c.execute("SELECT data FROM gift_art WHERE id=? AND (EXISTS(SELECT 1 FROM catalog_gifts WHERE asset=?) OR EXISTS(SELECT 1 FROM upgrade_model_catalog WHERE asset=?) OR ? OR EXISTS(SELECT 1 FROM gift_upgrades WHERE json_extract(attributes,\'$.symbol.asset\')=?))",(asset,asset,asset,int(asset in symbols),asset)).fetchone()
+        row=c.execute("SELECT data FROM gift_art WHERE id=? AND (EXISTS(SELECT 1 FROM catalog_gifts WHERE asset=?) OR EXISTS(SELECT 1 FROM upgrade_model_catalog WHERE asset=?) OR EXISTS(SELECT 1 FROM upgrade_family_attributes WHERE asset=?) OR ? OR EXISTS(SELECT 1 FROM gift_upgrades WHERE json_extract(attributes,\'$.symbol.asset\')=?))",(asset,asset,asset,asset,int(asset in symbols),asset)).fetchone()
     if not row: raise HTTPException(404)
     return Response(row["data"],media_type="application/x-tgsticker",headers={"Cache-Control":"public,max-age=31536000,immutable","X-Content-Type-Options":"nosniff"})
 
@@ -2414,10 +2416,31 @@ def symbol_art(item):
     return hashlib.sha256(raw).hexdigest(),raw
 
 NON_UPGRADABLE_GIFTS={"tecno-charger","ai-hoshino"}
-UPGRADE_MODEL_KINDS={"plush-pepe","durovs-cap","heart-locket","precious-peach","astral-shard","toy-bear","diamond-ring","kissed-frog","desk-calendar","santa-hat","lol-pop","jelly-bunny","sakura-flower","swiss-watch","loot-bag","eternal-rose"}
+UPGRADE_MODEL_KINDS={"plush-pepe","durovs-cap","heart-locket","precious-peach","astral-shard","toy-bear","diamond-ring","kissed-frog","desk-calendar","santa-hat","lol-pop","jelly-bunny","sakura-flower","swiss-watch","loot-bag","eternal-rose","jester-hat"}
+
+def seed_family_attributes(c):
+    manifest=Path(__file__).with_name("jester_hat_attributes.json")
+    if not manifest.exists():return
+    data=json.loads(manifest.read_text())
+    for category,expected in (("backdrops",60),("symbols",146)):
+        items=data[category]
+        if len(items)!=expected or sum(x["permille"] for x in items)!=1000:
+            raise ValueError("Invalid Jester Hat attribute pool")
+        for raw_item in items:
+            item=dict(raw_item)
+            asset=""
+            if category=="symbols":
+                raw=base64.b64decode(item.pop("tgs"),validate=True)
+                asset=hashlib.sha256(raw).hexdigest()
+                item["asset"]=asset
+                c.execute("INSERT OR IGNORE INTO gift_art VALUES (?,?)",(asset,raw))
+            c.execute("INSERT INTO upgrade_family_attributes(kind,category,attribute_id,data,asset) VALUES (?,?,?,?,?) ON CONFLICT(kind,category,attribute_id) DO UPDATE SET data=excluded.data,asset=excluded.asset",("jester-hat",category,item["id"],json.dumps(item,ensure_ascii=False),asset))
 
 def seed_upgrade_art(c):
     c.execute("UPDATE catalog_gifts SET upgrade_enabled=0 WHERE kind IN ('tecno-charger','ai-hoshino')")
+    c.execute("BEGIN IMMEDIATE")
+    seed_family_attributes(c)
+    c.commit()
     manifest=Path(__file__).with_name("upgrade_models.json")
     if manifest.exists():
         data=json.loads(manifest.read_text())
@@ -2432,7 +2455,11 @@ def seed_upgrade_art(c):
                 c.execute("INSERT OR IGNORE INTO gift_art VALUES (?,?)",(asset,raw))
                 c.execute("INSERT INTO upgrade_model_catalog(kind,asset,name,permille) VALUES (?,?,?,?) ON CONFLICT(kind,asset) DO UPDATE SET name=excluded.name,permille=excluded.permille,active=1",(kind,asset,model["name"],model["permille"]))
             applied=c.execute("INSERT OR IGNORE INTO catalog_migrations VALUES (?)",("collectible-models-v1:"+kind,)).rowcount
-            if applied:c.execute("UPDATE catalog_gifts SET upgrade_enabled=1 WHERE kind=? AND supply>0",(kind,))
+            if applied:
+                if kind=="jester-hat":
+                    # Preserve administrator-defined finite supply; only convert the formerly unlimited gift.
+                    c.execute("UPDATE catalog_gifts SET supply=MAX(100000,issued),upgrade_enabled=1 WHERE kind=? AND supply=0",(kind,))
+                c.execute("UPDATE catalog_gifts SET upgrade_enabled=1 WHERE kind=? AND supply>0",(kind,))
         c.commit()
     for item in UPGRADE_SYMBOLS:
         asset,raw=symbol_art(item)
@@ -2475,6 +2502,11 @@ def diverse_upgrade(c,owner,kind,spec):
 def upgrade_spec(c,row):
     models=[dict(x) for x in c.execute("SELECT name,asset,permille,id+100000 AS document_index FROM upgrade_model_catalog WHERE kind=? AND active=1 ORDER BY id",(row["kind"],))]
     if not models or sum(x["permille"] for x in models)!=1000:raise HTTPException(503,"COLLECTIBLE_MODELS_UNAVAILABLE")
+    if row["kind"]=="jester-hat":
+        pools={category:[json.loads(x[0]) for x in c.execute("SELECT data FROM upgrade_family_attributes WHERE kind=? AND category=? ORDER BY attribute_id",(row["kind"],category))] for category in ("backdrops","symbols")}
+        if any(not items or sum(x["permille"] for x in items)!=1000 for items in pools.values()):
+            raise HTTPException(503,"JESTER_ATTRIBUTES_UNAVAILABLE")
+        return {"price":upgrade_price(row),"models":models,"model":models[0],**pools}
     return {"price":upgrade_price(row),"models":models,"model":models[0],"backdrops":UPGRADE_BACKDROPS,"symbols":upgrade_symbols()}
 
 def upgrade_definition(c,kind):
