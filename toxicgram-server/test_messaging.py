@@ -70,6 +70,15 @@ class MessagingTest(unittest.TestCase):
                 quote=client.get(path,headers=h).json()
                 self.assertEqual(quote["price"],250)
                 self.assertEqual(len(quote["models"]),23)
+                self.assertEqual(len(quote["backdrops"]),16)
+                self.assertEqual(len(quote["symbols"]),14)
+                self.assertEqual(sum(x["permille"] for x in quote["backdrops"]),1000)
+                self.assertEqual(sum(x["permille"] for x in quote["symbols"]),1000)
+                self.assertEqual(len({x["asset"] for x in quote["symbols"]}),14)
+                for kind in server.UPGRADE_MODEL_KINDS:
+                    preview=client.get("/v1/gifts/upgrade-preview/"+kind,headers=h)
+                    self.assertEqual(preview.status_code,200,(kind,preview.text))
+                    self.assertEqual(sum(x["permille"] for x in preview.json()["models"]),1000)
                 self.assertNotIn("Imposter",{x["name"] for x in quote["models"]})
                 self.assertEqual(sum(x["permille"] for x in quote["models"]),1000)
                 self.assertEqual(len({x["document_index"] for x in quote["models"]}),23)
@@ -91,6 +100,10 @@ class MessagingTest(unittest.TestCase):
                 self.assertEqual(after["collectible"],data["collectible"])
                 self.assertEqual(after["convert_stars"],0)
                 self.assertEqual(client.get("/v1/gifts",headers=h).json()["balance"],250)
+                with server.db() as db:
+                    combo=server.diverse_upgrade(db,n,"plush-pepe",quote)
+                    for field,identifier in (("model","asset"),("backdrop","id"),("symbol","asset")):
+                        self.assertNotEqual(combo[field][identifier],data["collectible"][field][identifier])
 
     def test_system_community_membership(self):
         with tempfile.TemporaryDirectory() as temp:
