@@ -81,6 +81,9 @@ def init():
         CREATE INDEX IF NOT EXISTS collectible_orders_owner ON collectible_orders(owner,expires);
 
         CREATE TABLE IF NOT EXISTS presence (number TEXT PRIMARY KEY, last_seen INTEGER NOT NULL);
+        CREATE TABLE IF NOT EXISTS activity_reward_optin (number TEXT PRIMARY KEY);
+        CREATE TABLE IF NOT EXISTS activity_reward_days (number TEXT NOT NULL,day INTEGER NOT NULL,seconds INTEGER NOT NULL DEFAULT 0,last_seen INTEGER NOT NULL DEFAULT 0,claimed INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(number,day));
+        CREATE TABLE IF NOT EXISTS official_posts (request_id TEXT PRIMARY KEY,body TEXT NOT NULL,message_id INTEGER NOT NULL);
         CREATE INDEX IF NOT EXISTS msg_incoming_cursor ON messages(recipient,id);
         CREATE TABLE IF NOT EXISTS profile_names (number TEXT PRIMARY KEY, first_name TEXT NOT NULL, last_name TEXT NOT NULL DEFAULT '');
         CREATE TABLE IF NOT EXISTS room_meta (numeric_id INTEGER PRIMARY KEY AUTOINCREMENT, room_id TEXT UNIQUE NOT NULL, about TEXT NOT NULL DEFAULT '', mode TEXT NOT NULL DEFAULT 'basic', created INTEGER NOT NULL DEFAULT 0);
@@ -154,13 +157,21 @@ def init():
 
 # Stable system room: membership is provisioned on startup and first login.
 COMMUNITY_ROOM="000000000000000000000888"
+OFFICIAL_ROOM="000000000000000000000889"
 
 def seed_community(c):
     c.execute("BEGIN IMMEDIATE")
     owner=c.execute("SELECT number FROM account_notice_sender WHERE id=1").fetchone()[0]
     c.execute("INSERT OR IGNORE INTO rooms VALUES (?,?,?,?)",(COMMUNITY_ROOM,owner,"Toxicgram | Общий чат","group"))
     c.execute("INSERT OR IGNORE INTO room_meta(room_id,about,mode,created) VALUES (?,?,?,?)",(COMMUNITY_ROOM,"Общий системный чат всех пользователей Toxicgram. Участие автоматическое; отправка сообщений добровольная.","channel",int(time.time())))
-    c.execute("INSERT OR IGNORE INTO room_members(room_id,number) SELECT ?,number FROM registrations",(COMMUNITY_ROOM,))
+    # Issued accounts as well as successfully registered accounts are included.
+    # This never marks an account registered or triggers referral rewards.
+    c.execute("INSERT OR IGNORE INTO rooms VALUES (?,?,?,?)",(OFFICIAL_ROOM,owner,"Toxicgram | Новости","channel"))
+    c.execute("INSERT OR IGNORE INTO room_meta(room_id,about,mode,created) VALUES (?,?,?,?)",(OFFICIAL_ROOM,"Официальные новости, обновления и бесплатные розыгрыши Toxicgram.","channel",int(time.time())))
+    for rid in (COMMUNITY_ROOM,OFFICIAL_ROOM):
+        c.execute("INSERT OR IGNORE INTO room_members(room_id,number) SELECT ?,number FROM (SELECT number FROM registrations UNION SELECT number FROM accounts)",(rid,))
+    if not c.execute("SELECT 1 FROM room_messages WHERE room_id=? LIMIT 1",(OFFICIAL_ROOM,)).fetchone():
+        c.execute("INSERT INTO room_messages(room_id,sender,body,created) VALUES (?,?,?,?)",(OFFICIAL_ROOM,owner,"Добро пожаловать в официальный канал Toxicgram! Здесь будут новости и бесплатные розыгрыши.",int(time.time())))
     # Empty rooms may be omitted by clients with a cached dialog list. Publish a single welcome message.
     if not c.execute("SELECT 1 FROM room_messages WHERE room_id=? LIMIT 1",(COMMUNITY_ROOM,)).fetchone():
         c.execute("INSERT INTO room_messages(room_id,sender,body,created) VALUES (?,?,?,?)",(COMMUNITY_ROOM,owner,"Добро пожаловать в общий чат Toxicgram! Здесь могут общаться все зарегистрированные пользователи. Уважайте других участников.",int(time.time())))
@@ -274,6 +285,8 @@ def issue(tid,referral_code=None):
                 if not c.execute("SELECT 1 FROM accounts WHERE number=? UNION SELECT 1 FROM bots WHERE number=?", (n,n)).fetchone():
                     break
             c.execute("INSERT INTO accounts(telegram_id,number) VALUES (?,?)", (tid,n))
+            for rid in (COMMUNITY_ROOM,OFFICIAL_ROOM):
+                c.execute("INSERT OR IGNORE INTO room_members(room_id,number) VALUES (?,?)",(rid,n))
             # Only the first bot start can bind an invitation. Existing accounts
             # cannot be attributed retroactively, even after a number change.
             if isinstance(referral_code,str) and re.fullmatch(r"[A-Za-z0-9_-]{24}",referral_code):
@@ -302,7 +315,8 @@ def consume(n,code):
         c.execute("DELETE FROM sessions WHERE expires<=?", (now,))
         c.execute("INSERT INTO sessions VALUES (?,?,?)", (digest(token),n,now+TTL))
         first=c.execute("INSERT OR IGNORE INTO registrations VALUES (?,?)",(n,now)).rowcount
-        c.execute("INSERT OR IGNORE INTO room_members(room_id,number) VALUES (?,?)",(COMMUNITY_ROOM,n))
+        for rid in (COMMUNITY_ROOM,OFFICIAL_ROOM):
+            c.execute("INSERT OR IGNORE INTO room_members(room_id,number) VALUES (?,?)",(rid,n))
         if first:
             ref=c.execute("SELECT inviter FROM referrals WHERE invitee=? AND rewarded_at=0",(n,)).fetchone()
             if ref:
@@ -1274,6 +1288,63 @@ def visible_presence(c,viewer,peer):
     seen=row["last_seen"] if row else 0
     return {"last_seen":seen,"online_until":seen+25 if seen else 0}
 
+# Free daily activity rewards: no purchase, no random stake, server clock only.
+REWARD_STEP=600
+REWARD_STARS=10
+REWARD_DAILY_CAP=1800
+
+def record_reward_activity(c,n,now):
+    day=now//86400
+    row=c.execute("SELECT seconds,last_seen FROM activity_reward_days WHERE number=? AND day=?",(n,day)).fetchone()
+    # Existing foreground sync ticks count at most the elapsed interval; long
+    # gaps, duplicate devices and repeated requests cannot accelerate the clock.
+    delta=now-row["last_seen"] if row else 0
+    elapsed=delta if 0<delta<=20 else 0
+    if row:
+        c.execute("UPDATE activity_reward_days SET seconds=MIN(?,seconds+?),last_seen=MAX(last_seen,?) WHERE number=? AND day=?",(REWARD_DAILY_CAP,elapsed,now,n,day))
+    else:
+        c.execute("INSERT INTO activity_reward_days(number,day,last_seen) VALUES (?,?,?)",(n,day,now))
+
+def reward_state(c,n,now):
+    row=c.execute("SELECT seconds,claimed FROM activity_reward_days WHERE number=? AND day=?",(n,now//86400)).fetchone()
+    seconds=row["seconds"] if row else 0
+    claimed=row["claimed"] if row else 0
+    return {"enabled":bool(c.execute("SELECT 1 FROM activity_reward_optin WHERE number=?",(n,)).fetchone()),"seconds":seconds,"claimed":claimed,"available":max(0,seconds//REWARD_STEP-claimed)*REWARD_STARS,"step_seconds":REWARD_STEP,"step_stars":REWARD_STARS,"daily_cap_seconds":REWARD_DAILY_CAP,"resets_at":(now//86400+1)*86400}
+
+@app.get("/v1/rewards")
+def get_rewards(request:Request):
+    _,n=session(request)
+    with db() as c:return reward_state(c,n,int(time.time()))
+
+class RewardOptIn(BaseModel):
+    enabled:bool
+
+@app.put("/v1/rewards")
+def reward_optin(body:RewardOptIn,request:Request):
+    _,n=session(request)
+    with db() as c:
+        c.execute("BEGIN IMMEDIATE")
+        money_active(c,n)
+        if body.enabled:c.execute("INSERT OR IGNORE INTO activity_reward_optin VALUES (?)",(n,))
+        else:c.execute("DELETE FROM activity_reward_optin WHERE number=?",(n,))
+        c.execute("UPDATE activity_reward_days SET last_seen=0 WHERE number=? AND day=?",(n,int(time.time())//86400))
+        c.commit()
+        return reward_state(c,n,int(time.time()))
+
+@app.post("/v1/rewards/claim")
+def claim_rewards(request:Request):
+    _,n=session(request)
+    now=int(time.time())
+    with db() as c:
+        c.execute("BEGIN IMMEDIATE")
+        money_active(c,n)
+        data=reward_state(c,n,now)
+        if data["available"]:
+            money_change(c,n,0,data["available"],"activity.reward")
+            c.execute("UPDATE activity_reward_days SET claimed=seconds/? WHERE number=? AND day=?",(REWARD_STEP,n,now//86400))
+        c.commit()
+        return dict(reward_state(c,n,now),credited=data["available"])
+
 @app.get("/v1/sync")
 def sync_messages(request:Request,after:int=0,ghost:bool=False,deleted_after:int=0):
     _,n=session(request)
@@ -1281,6 +1352,8 @@ def sync_messages(request:Request,after:int=0,ghost:bool=False,deleted_after:int
     now=int(time.time())
     with db() as c:
         c.execute("BEGIN IMMEDIATE")
+        if c.execute("SELECT 1 FROM activity_reward_optin WHERE number=?",(n,)).fetchone() and not c.execute("SELECT 1 FROM account_freezes WHERE number=?",(n,)).fetchone():
+            record_reward_activity(c,n,now)
         if ghost:
             c.execute("UPDATE presence SET last_seen=MIN(last_seen,?) WHERE number=?",(now-26,n))
         else:
@@ -1494,14 +1567,14 @@ class RoomText(BaseModel):
     text: str = Field(min_length=1,max_length=4000)
 
 def ensure_community_membership(c, n):
-    # Repair existing authenticated sessions without requiring a new login.
-    if not c.execute("SELECT 1 FROM room_members WHERE room_id=? AND number=?",(COMMUNITY_ROOM,n)).fetchone():
-        c.execute("""INSERT OR IGNORE INTO room_members(room_id,number)
-            SELECT ?,number FROM registrations WHERE number=?
-            AND EXISTS(SELECT 1 FROM rooms WHERE id=?)""",(COMMUNITY_ROOM,n,COMMUNITY_ROOM))
+    for rid in (COMMUNITY_ROOM,OFFICIAL_ROOM):
+        if not c.execute("SELECT 1 FROM room_members WHERE room_id=? AND number=?",(rid,n)).fetchone():
+            c.execute("""INSERT OR IGNORE INTO room_members(room_id,number)
+                SELECT ?,? WHERE EXISTS(SELECT 1 FROM rooms WHERE id=?)
+                AND EXISTS(SELECT 1 FROM registrations WHERE number=? UNION SELECT 1 FROM accounts WHERE number=?)""",(rid,n,rid,n,n))
 
 def get_room(c, rid, n):
-    if rid==COMMUNITY_ROOM:
+    if rid in (COMMUNITY_ROOM,OFFICIAL_ROOM):
         ensure_community_membership(c,n)
     row=c.execute("SELECT r.* FROM rooms r JOIN room_members m ON m.room_id=r.id WHERE r.id=? AND m.number=?",(rid,n)).fetchone()
     if not row: raise HTTPException(404,"Room not found")
@@ -1533,8 +1606,8 @@ def list_rooms(request:Request):
     _,n=session(request)
     with db() as c:
         ensure_community_membership(c,n)
-        rows=c.execute("SELECT r.*, meta.numeric_id,meta.mode,meta.about,meta.created, (SELECT COUNT(*) FROM room_members x WHERE x.room_id=r.id) AS members FROM rooms r JOIN room_meta meta ON meta.room_id=r.id JOIN room_members m ON r.id=m.room_id WHERE m.number=? ORDER BY (r.id=?) DESC,r.title COLLATE NOCASE LIMIT 100",(n,COMMUNITY_ROOM)).fetchall()
-    return {"rooms":[dict(row,system_community=row["id"]==COMMUNITY_ROOM,can_leave=row["id"]!=COMMUNITY_ROOM and row["owner"]!=n) for row in rows]}
+        rows=c.execute("SELECT r.*, meta.numeric_id,meta.mode,meta.about,meta.created, (SELECT COUNT(*) FROM room_members x WHERE x.room_id=r.id) AS members FROM rooms r JOIN room_meta meta ON meta.room_id=r.id JOIN room_members m ON r.id=m.room_id WHERE m.number=? ORDER BY (r.id IN (?,?)) DESC,r.title COLLATE NOCASE LIMIT 100",(n,COMMUNITY_ROOM,OFFICIAL_ROOM)).fetchall()
+    return {"rooms":[dict(row,system_community=row["id"]==COMMUNITY_ROOM,can_leave=row["id"] not in (COMMUNITY_ROOM,OFFICIAL_ROOM) and row["owner"]!=n) for row in rows]}
 
 @app.get("/v1/rooms/sync")
 def sync_rooms(request:Request,after:int=0):
@@ -1553,7 +1626,7 @@ def sync_rooms(request:Request,after:int=0):
         cursor=batch[-1]["id"] if batch else after
     with db() as c:
         delivered=[room_media_item(c,x) for x in batch]
-    return {"messages":delivered,"rooms":[dict(x,system_community=x["id"]==COMMUNITY_ROOM,can_leave=x["id"]!=COMMUNITY_ROOM and x["owner"]!=n) for x in rooms],
+    return {"messages":delivered,"rooms":[dict(x,system_community=x["id"]==COMMUNITY_ROOM,can_leave=x["id"] not in (COMMUNITY_ROOM,OFFICIAL_ROOM) and x["owner"]!=n) for x in rooms],
             "users":[public_profile(peer,own=peer==n) for peer in {x["sender"] for x in batch}],
             "cursor":cursor,"more":len(rows)>100}
 
@@ -1567,10 +1640,10 @@ def room_by_id(numeric:int,request:Request,offset:int=0,limit:int=0):
         if not row:raise HTTPException(404,"Room not found")
         # Legacy Android clients do not request pages; return the complete
         # community roster by default. Other rooms keep their old page size.
-        page_size=limit or (-1 if row["id"]==COMMUNITY_ROOM else 100)
+        page_size=limit or (-1 if row["id"] in (COMMUNITY_ROOM,OFFICIAL_ROOM) else 100)
         members=c.execute("SELECT number FROM room_members WHERE room_id=? ORDER BY number LIMIT ? OFFSET ?",(row["id"],page_size,offset)).fetchall()
     next_offset=offset+len(members)
-    return {"room":dict(row,system_community=row["id"]==COMMUNITY_ROOM,can_leave=row["id"]!=COMMUNITY_ROOM and row["owner"]!=n),"users":[public_profile(x["number"]) for x in members],"next_offset":next_offset if next_offset<row["members"] else None}
+    return {"room":dict(row,system_community=row["id"]==COMMUNITY_ROOM,can_leave=row["id"] not in (COMMUNITY_ROOM,OFFICIAL_ROOM) and row["owner"]!=n),"users":[public_profile(x["number"]) for x in members],"next_offset":next_offset if next_offset<row["members"] else None}
 
 @app.post("/v1/rooms/{rid}/invite")
 def invite_room(rid:str,body:RoomInvite,request:Request):
@@ -1594,7 +1667,7 @@ def room_history(rid:str,request:Request,before:int=0):
         get_room(c,rid,n)
         rows=c.execute("SELECT m.id,m.sender,m.body AS text,m.created,COALESCE(p.name,m.sender) AS name FROM room_messages m LEFT JOIN profiles p ON p.number=m.sender WHERE m.room_id=? AND (?=0 OR m.id<?) ORDER BY m.id DESC LIMIT 100",(rid,before,before)).fetchall()
         delivered=[room_media_item(c,row) for row in reversed(rows)]
-    return {"messages":delivered}
+    return {"messages":delivered,"users":[public_profile(x,own=x==n) for x in {row["sender"] for row in rows}]}
 
 @app.post("/v1/rooms/{rid}/messages")
 def room_send(rid:str,body:RoomText,request:Request):
@@ -1617,7 +1690,7 @@ def leave_room(rid:str,request:Request):
     with db() as c:
         c.execute("BEGIN IMMEDIATE")
         row=get_room(c,rid,n)
-        if rid==COMMUNITY_ROOM: raise HTTPException(403,"SYSTEM_COMMUNITY_MEMBERSHIP_REQUIRED")
+        if rid in (COMMUNITY_ROOM,OFFICIAL_ROOM): raise HTTPException(403,"SYSTEM_COMMUNITY_MEMBERSHIP_REQUIRED")
         if row["owner"]==n: raise HTTPException(400,"Owner cannot leave")
         c.execute("DELETE FROM room_members WHERE room_id=? AND number=?",(rid,n))
         c.commit()
@@ -1951,6 +2024,33 @@ def admin_js():
 @app.get("/admin/style.css")
 def admin_css():
     return Response(Path(__file__).with_name("admin.css").read_text(encoding="utf-8"),media_type="text/css",headers={"X-Content-Type-Options":"nosniff"})
+
+class OfficialPost(BaseModel):
+    text:str=Field(min_length=1,max_length=4000)
+    request_id:str=Field(min_length=16,max_length=80)
+
+@app.post("/v1/admin/official/posts")
+def official_post(body:OfficialPost,request:Request):
+    admin_auth(request)
+    text=body.text.strip()
+    if not text:raise HTTPException(400,"Empty message")
+    with db() as c:
+        c.execute("BEGIN IMMEDIATE")
+        prior=c.execute("SELECT body,message_id FROM official_posts WHERE request_id=?",(body.request_id,)).fetchone()
+        if prior:
+            if prior["body"]!=text:raise HTTPException(409,"Order mismatch")
+            return {"id":prior["message_id"]}
+        owner=c.execute("SELECT owner FROM rooms WHERE id=?",(OFFICIAL_ROOM,)).fetchone()[0]
+        mid=c.execute("INSERT INTO room_messages(room_id,sender,body,created) VALUES (?,?,?,?)",(OFFICIAL_ROOM,owner,text,int(time.time()))).lastrowid
+        c.execute("INSERT INTO official_posts VALUES (?,?,?)",(body.request_id,text,mid))
+        c.commit()
+        return {"id":mid}
+
+@app.get("/v1/admin/official/status")
+def official_status(request:Request):
+    admin_auth(request)
+    with db() as c:
+        return {"accounts":c.execute("SELECT COUNT(*) FROM accounts").fetchone()[0],"registered":c.execute("SELECT COUNT(*) FROM registrations").fetchone()[0],"group":c.execute("SELECT COUNT(*) FROM room_members WHERE room_id=?",(COMMUNITY_ROOM,)).fetchone()[0],"channel":c.execute("SELECT COUNT(*) FROM room_members WHERE room_id=?",(OFFICIAL_ROOM,)).fetchone()[0]}
 
 @app.get("/v1/admin/security")
 def admin_security(request:Request):
