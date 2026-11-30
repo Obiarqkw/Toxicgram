@@ -684,7 +684,10 @@ public final class ToxicgramRpc {
             JSONObject spec=http("GET","/v1/gifts/upgrade-preview/"+android.net.Uri.encode(item.getString("kind")),null,token(a));
             TL_stars.starGiftUpgradePreview preview=new TL_stars.starGiftUpgradePreview();
             JSONArray models=spec.getJSONArray("models");
-            for(int i=0;i<models.length();i++)preview.sample_attributes.add(upgradeModel(id,models.getJSONObject(i)));
+            // The full model pool is used by the server; show a bounded rotating preview to avoid downloading hundreds of TGS files on the RPC queue.
+            int sampleCount=Math.min(12,models.length());
+            int start=models.length()==0?0:new java.security.SecureRandom().nextInt(models.length());
+            for(int i=0;i<sampleCount;i++)preview.sample_attributes.add(upgradeModel(id,models.getJSONObject((start+i)%models.length())));
             JSONArray backs=spec.getJSONArray("backdrops"),symbols=spec.getJSONArray("symbols");
             for(int i=0;i<backs.length();i++)preview.sample_attributes.add(upgradeBackdrop(backs.getJSONObject(i)));
             for(int i=0;i<symbols.length();i++)preview.sample_attributes.add(upgradePattern(symbols.getJSONObject(i)));
