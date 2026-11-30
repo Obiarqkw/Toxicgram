@@ -6,10 +6,10 @@ import json, pathlib, sys, struct, zlib, binascii, shutil
 root=pathlib.Path(sys.argv[1]).resolve()
 overlay=pathlib.Path(__file__).resolve().parent
 
-def edit(path, old, new):
+def edit(path, old, new, expected_count=1):
     p=root/path
     s=p.read_text()
-    if s.count(old)!=1:
+    if s.count(old)!=expected_count:
         raise RuntimeError(f"Upstream anchor changed: {path}: {old[:120]}")
     p.write_text(s.replace(old,new),encoding="utf-8")
 
@@ -24,8 +24,8 @@ def main():
     edit("Telegram/BUILD",'        "Telegram-iOS/Application.swift",','        "Telegram-iOS/Application.swift",\n        "Telegram-iOS/ToxicgramNative.swift",')
     edit("Telegram/BUILD",'        "//submodules/TelegramUI:TelegramUI",\n        "//third-party/boringssl:crypto",','        "//submodules/TelegramUI:TelegramUI",\n        "//submodules/Display:Display",\n        "//submodules/SolidRoundedButtonNode:SolidRoundedButtonNode",\n        "//submodules/AnimatedStickerNode:AnimatedStickerNode",\n        "//submodules/TelegramAnimatedStickerNode:TelegramAnimatedStickerNode",\n        "//third-party/boringssl:crypto",')
     edit("Telegram/BUILD",'minimum_os_version = "15.0"','minimum_os_version = "17.0"')
-    edit("Telegram/BUILD",'<key>CFBundleDisplayName</key>\n    <string>Telegram</string>','<key>CFBundleDisplayName</key>\n    <string>Toxicgram</string>')
-    edit("Telegram/BUILD",'<key>CFBundleName</key>\n    <string>Telegram</string>','<key>CFBundleName</key>\n    <string>Toxicgram</string>')
+    edit("Telegram/BUILD",'<key>CFBundleDisplayName</key>\n    <string>Telegram</string>','<key>CFBundleDisplayName</key>\n    <string>Toxicgram</string>',2)
+    edit("Telegram/BUILD",'<key>CFBundleName</key>\n    <string>Telegram</string>','<key>CFBundleName</key>\n    <string>Toxicgram</string>',7)
     # Localized display names must not override the independent app's branding.
     for p in app.glob("*.lproj/InfoPlist.strings"):
         raw=p.read_bytes()
@@ -58,7 +58,7 @@ def main():
     (icons/"Icon.png").write_bytes(b"\x89PNG\r\n\x1a\n"+chunk(b"IHDR",struct.pack(">IIBBBBB",n,n,8,2,0,0,0))+chunk(b"IDAT",zlib.compress(b"".join(rows),9))+chunk(b"IEND",b""))
     edit("Telegram/BUILD",'    app_icons = [ ":{}_icon".format(name) for name in composer_icon_folders ],\n    alternate_icons = [\n        ":{}".format(name) for name in alternate_icon_folders\n    ],','    app_icons = glob(["Telegram-iOS/ToxicgramIcon.xcassets/**/*"]),\n    alternate_icons = [],')
     # Explicitly disable unported extensions and real provisioning for development.
-    edit("build-system/Make/Make.py","        if self.disable_provisioning_profiles:\n            combined_arguments += ['--//Telegram:disableProvisioningProfiles']\n\n        combined_arguments += self.common_args\n        combined_arguments += self.common_build_args","        if self.disable_provisioning_profiles:\n            combined_arguments += ['--//Telegram:disableProvisioningProfiles']\n        combined_arguments += ['--//Telegram:disableExtensions']\n\n        combined_arguments += self.common_args\n        combined_arguments += self.common_build_args")
+    edit("build-system/Make/Make.py","        if self.disable_provisioning_profiles:\n            combined_arguments += ['--//Telegram:disableProvisioningProfiles']\n\n        combined_arguments += self.common_args\n        combined_arguments += self.common_build_args","        if self.disable_provisioning_profiles:\n            combined_arguments += ['--//Telegram:disableProvisioningProfiles']\n        combined_arguments += ['--//Telegram:disableExtensions']\n\n        combined_arguments += self.common_args\n        combined_arguments += self.common_build_args",2)
     edit("build-system/Make/Make.py","    bazel_command_line.set_split_swiftmodules(arguments.enableParallelSwiftmoduleGeneration)\n\n    bazel_command_line.invoke_build()","    bazel_command_line.set_split_swiftmodules(arguments.enableParallelSwiftmoduleGeneration)\n    bazel_command_line.set_disable_provisioning_profiles()\n\n    bazel_command_line.invoke_build()")
     config={"bundle_id":"com.toxicgram.ios","api_id":"0","api_hash":"0"*32,"team_id":"0000000000","app_center_id":"","is_internal_build":"true","is_appstore_build":"false","appstore_id":"0","app_specific_url_scheme":"toxicgram","premium_iap_product_id":"","enable_siri":False,"enable_icloud":False}
     (root/"build-system/toxicgram-configuration.json").write_text(json.dumps(config,indent=2))
