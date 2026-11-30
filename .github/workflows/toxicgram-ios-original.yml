@@ -1,0 +1,54 @@
+name: Toxicgram original Telegram-iOS development build
+on:
+  push:
+    branches: [ios-original]
+    paths: ['toxicgram-ios-original/**', '.github/workflows/toxicgram-ios-original.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: toxicgram-ios-original-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch pinned original Telegram-iOS and submodules
+        run: |
+          set -euo pipefail
+          git init upstream-ios
+          git -C upstream-ios remote add origin https://github.com/TelegramMessenger/Telegram-iOS.git
+          git -C upstream-ios fetch --depth 1 origin "$(cat toxicgram-ios-original/upstream.txt)"
+          git -C upstream-ios checkout --detach FETCH_HEAD
+          git -C upstream-ios submodule update --init --recursive --depth 1 --jobs 8
+          git -C upstream-ios rev-parse HEAD
+      - name: Apply Toxicgram overlay
+        run: python3 toxicgram-ios-original/prepare.py upstream-ios
+      - name: Select compatible Xcode
+        run: |
+          set -euo pipefail
+          if [ -d /Applications/Xcode_26.6.app ]; then
+            sudo xcode-select -s /Applications/Xcode_26.6.app/Contents/Developer
+          fi
+          xcodebuild -version
+          test "$(xcodebuild -version | head -1)" = "Xcode 26.6"
+      - name: Build original app target with Bazel
+        working-directory: upstream-ios
+        run: |
+          set -euo pipefail
+          python3 -u build-system/Make/Make.py --cacheDir="$HOME/toxicgram-bazel-cache" build --configurationPath=build-system/toxicgram-configuration.json --xcodeManagedCodesigning --configuration=release_arm64 --buildNumber="${{ github.run_number }}"
+      - name: Collect unsigned original-source IPA
+        run: |
+          set -euo pipefail
+          test -f upstream-ios/bazel-bin/Telegram/Telegram.ipa
+          mkdir -p output
+          cp upstream-ios/bazel-bin/Telegram/Telegram.ipa output/Toxicgram-original-unsigned.ipa
+          unzip -tq output/Toxicgram-original-unsigned.ipa
+          unzip -l output/Toxicgram-original-unsigned.ipa | tail -1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Toxicgram-original-iOS-unsigned-IPA
+          path: output/Toxicgram-original-unsigned.ipa
+          if-no-files-found: error
