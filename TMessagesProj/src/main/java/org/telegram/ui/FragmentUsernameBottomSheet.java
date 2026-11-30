@@ -48,8 +48,9 @@ public class FragmentUsernameBottomSheet {
     public static final int TYPE_PHONE = 1;
 
     // Reuse the original Fragment vector in Toxicgram profile rows.
-    public static CharSequence profileLabel(String value, Theme.ResourcesProvider resourcesProvider) {
-        SpannableString text = new SpannableString("  " + value);
+    public static CharSequence profileLabel(CharSequence value, Theme.ResourcesProvider resourcesProvider) {
+        // Preserve the existing username link spans as well as ordinary String labels.
+        SpannableString text = new SpannableString(TextUtils.concat("  ", value));
         ColoredImageSpan badge = new ColoredImageSpan(R.drawable.fragment, ColoredImageSpan.ALIGN_CENTER);
         badge.setSize(dp(19));
         badge.setOverrideColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlueText2, resourcesProvider));
