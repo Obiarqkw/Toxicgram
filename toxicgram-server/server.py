@@ -74,6 +74,7 @@ def init():
         CREATE TABLE IF NOT EXISTS message_edits (message_id INTEGER PRIMARY KEY, edited INTEGER NOT NULL);
         CREATE TABLE IF NOT EXISTS phone_aliases (number TEXT PRIMARY KEY, phone TEXT UNIQUE NOT NULL);
         CREATE TABLE IF NOT EXISTS used_phones (phone TEXT PRIMARY KEY);
+        CREATE TABLE IF NOT EXISTS collectible_login_aliases (owner TEXT PRIMARY KEY, phone TEXT UNIQUE NOT NULL);
         CREATE TABLE IF NOT EXISTS collectible_names (username TEXT PRIMARY KEY COLLATE NOCASE, owner TEXT UNIQUE NOT NULL, created INTEGER NOT NULL);
         CREATE TABLE IF NOT EXISTS collectible_numbers (phone TEXT PRIMARY KEY, owner TEXT UNIQUE NOT NULL, created INTEGER NOT NULL);
         CREATE TABLE IF NOT EXISTS collectible_orders (id TEXT PRIMARY KEY, owner TEXT NOT NULL, kind TEXT NOT NULL, asset TEXT NOT NULL, stars INTEGER NOT NULL, rate INTEGER NOT NULL, expires INTEGER NOT NULL, result TEXT NOT NULL DEFAULT '');
@@ -179,6 +180,34 @@ def phone_for(n, prefix=None):
         c.execute("INSERT INTO phone_aliases VALUES (?,?) ON CONFLICT(number) DO UPDATE SET phone=excluded.phone",(n,phone))
         c.commit()
         return phone
+
+def collectible_login_alias(n):
+    # Legacy APKs cannot enter +888. Reserve a private login-only +7 alias,
+    # without changing the public number, profile, owner or internal identity.
+    with db() as c:
+        c.execute("BEGIN IMMEDIATE")
+        if not c.execute("SELECT 1 FROM collectible_numbers WHERE owner=?",(n,)).fetchone():
+            return None
+        row=c.execute("SELECT phone FROM collectible_login_aliases WHERE owner=?",(n,)).fetchone()
+        if row:return row["phone"]
+        while True:
+            alias="+7000"+f"{secrets.randbelow(10000000):07d}"
+            if not c.execute("SELECT 1 FROM used_phones WHERE phone=? UNION SELECT 1 FROM phone_aliases WHERE phone=?",(alias,alias)).fetchone():break
+        c.execute("INSERT INTO used_phones VALUES (?)",(alias,))
+        c.execute("INSERT INTO collectible_login_aliases VALUES (?,?)",(n,alias))
+        c.commit()
+        return alias
+
+def normalize_login_number(value):
+    try:
+        return normalize_number(value)
+    except HTTPException:
+        compact=re.sub(r"[\s()-]","",value)
+        if not re.fullmatch(r"\+7000[0-9]{7}",compact):raise
+        with db() as c:
+            row=c.execute("SELECT a.owner FROM collectible_login_aliases a JOIN collectible_numbers n ON n.owner=a.owner WHERE a.phone=?",(compact,)).fetchone()
+        if not row:raise
+        return row["owner"]
 
 def public_profile(n,own=False):
     phone=phone_for(n)
@@ -418,7 +447,9 @@ def registration_bot_code(tid,prefix=None,ref=None):
         return
     n,code=result
     phone=phone_for(n,prefix)
-    registration_bot_send(tid,f"Toxicgram\nВиртуальный номер: {phone}\nКод входа: {code}\n\nДействует 5 минут. Никому не передавайте код. Только для Toxicgram.",registration_bot_menu())
+    alias=collectible_login_alias(n) if phone.startswith("+888") else None
+    fallback=f"\nНомер входа для старых версий APK: {alias}\nNFT-номер остаётся в профиле." if alias else ""
+    registration_bot_send(tid,f"Toxicgram\nВиртуальный номер: {phone}{fallback}\nКод входа: {code}\n\nДействует 5 минут. Никому не передавайте код. Только для Toxicgram.",registration_bot_menu())
 
 def registration_bot_ref(tid):
     stats=referral_stats(tid)
@@ -955,7 +986,7 @@ def verify(body:Login,request:Request):
     if not allow("ip:"+(request.client.host if request.client else "unknown")):
         raise HTTPException(429,"Too many requests")
     try:
-        n=normalize_number(body.number)
+        n=normalize_login_number(body.number)
     except HTTPException:
         raise HTTPException(401,"Invalid or expired credentials")
     code=body.code.strip().replace(" ","")
