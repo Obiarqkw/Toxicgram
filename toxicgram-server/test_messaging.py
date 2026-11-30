@@ -160,11 +160,32 @@ class MessagingTest(unittest.TestCase):
                 self.assertEqual(client.delete(f"/v1/rooms/{rid}/membership",headers=hb).status_code,403)
                 with server.db() as db:
                     db.execute("DELETE FROM room_members WHERE room_id=? AND number=?",(rid,b))
+                # Existing sessions repair missing membership without a restart.
+                sync=client.get("/v1/rooms/sync",headers=hb)
+                self.assertEqual(sync.status_code,200,sync.text)
+                self.assertEqual(next(x for x in sync.json()["rooms"] if x["id"]==rid)["members"],2)
+                self.assertEqual(client.get(f"/v1/rooms/{rid}/messages",headers=hb).json()["messages"][-1]["text"],"hello community")
+                with server.db() as db:
+                    db.execute("DELETE FROM room_members WHERE room_id=? AND number=?",(rid,b))
+                    # Simulate previously registered accounts missing from the room.
+                    for i in range(101):
+                        number=f"TG-0000-{i:04d}"
+                        db.execute("INSERT INTO registrations VALUES (?,?)",(number,1))
                 server.init()
                 server.init()
                 room=next(x for x in client.get("/v1/rooms",headers=hb).json()["rooms"] if x["id"]==rid)
-                self.assertEqual(room["members"],2)
-                self.assertEqual(client.get("/v1/rooms/by-id/"+str(room["numeric_id"]),headers=hb).status_code,200)
+                self.assertEqual(room["members"],103)
+                url="/v1/rooms/by-id/"+str(room["numeric_id"])
+                roster=client.get(url,headers=hb)
+                self.assertEqual(roster.status_code,200,roster.text)
+                self.assertEqual(len(roster.json()["users"]),103)
+                self.assertIsNone(roster.json()["next_offset"])
+                first=client.get(url+"?limit=100",headers=hb).json()
+                last=client.get(url+"?limit=100&offset=100",headers=hb).json()
+                self.assertEqual(first["next_offset"],100)
+                self.assertIsNone(last["next_offset"])
+                self.assertEqual(len(first["users"])+len(last["users"]),103)
+                self.assertFalse({x["number"] for x in first["users"]}&{x["number"] for x in last["users"]})
                 self.assertEqual(client.get(f"/v1/rooms/{rid}/messages").status_code,401)
 
     def test_private_messages_and_settings(self):
