@@ -1,0 +1,35 @@
+name: Toxicgram iOS development build
+on:
+  push:
+    branches: [ios-development]
+    paths: ['toxicgram-ios/**', '.github/workflows/toxicgram-ios.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: toxicgram-ios-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: toxicgram-ios
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen
+      - run: xcodegen generate
+      - name: Simulator build
+        run: xcodebuild -project Toxicgram.xcodeproj -scheme Toxicgram -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build-simulator CODE_SIGNING_ALLOWED=NO build
+      - name: Unsigned device build
+        run: |
+          xcodebuild -project Toxicgram.xcodeproj -scheme Toxicgram -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build-device CODE_SIGNING_ALLOWED=NO build
+          mkdir -p Payload
+          cp -R build-device/Build/Products/Release-iphoneos/Toxicgram.app Payload/
+          /usr/bin/zip -qr Toxicgram-unsigned.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Toxicgram-iOS-unsigned-IPA
+          path: toxicgram-ios/Toxicgram-unsigned.ipa
+          if-no-files-found: error
