@@ -3,13 +3,14 @@ import base64, gzip, hashlib, io, json, time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from urllib.request import urlopen
+from urllib.parse import quote
 
 ROOT = Path(__file__).resolve().parent
 spec = json.loads((ROOT / "extra_gifts_sources.json").read_text())
 assert spec["source"] == "ssamy2/TelegramGiftsAssests"
 
 def download(item):
-    url = "https://raw.githubusercontent.com/" + spec["source"] + "/" + spec["commit"] + "/" + item["path"]
+    url = "https://raw.githubusercontent.com/" + spec["source"] + "/" + spec["commit"] + "/" + quote(item["path"],safe="/")
     for attempt in range(3):
         try:
             with urlopen(url, timeout=30) as response:
