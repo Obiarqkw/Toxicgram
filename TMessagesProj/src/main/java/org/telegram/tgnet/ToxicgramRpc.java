@@ -52,6 +52,16 @@ public final class ToxicgramRpc {
             org.telegram.messenger.AndroidUtilities.runOnUIThread(()->callback.done(data,failure));
         });
     }
+    public static void rewardRequest(int account,String method,String suffix,JSONObject body,MoneyCallback callback){
+        IO.execute(()->{
+            JSONObject result=null;String error=null;
+            try { result=http(method,"/v1/rewards"+suffix,body,token(account)); }
+            catch(ApiError e){error="Операция недоступна ("+e.code+")";}
+            catch(Exception e){error="Не удалось подключиться к серверу";}
+            final JSONObject data=result;final String failure=error;
+            org.telegram.messenger.AndroidUtilities.runOnUIThread(()->callback.done(data,failure));
+        });
+    }
     public interface PremiumCallback { void done(JSONObject data, String error); }
     public static void premiumRequest(int account, int months, boolean cancel, PremiumCallback callback){
         IO.execute(()->{
@@ -126,6 +136,21 @@ public final class ToxicgramRpc {
             JSONObject response=http("GET","/v1/sync?after="+cursor+"&ghost="+option(a,"ghost")+"&deleted_after="+prefs(a).getLong("deleted_cursor",0),null,t);
             if(!p.active||!t.equals(token(a)))return;
             showAccountFreeze(a,self,response.optJSONObject("account_freeze"));
+            // Sync subscription expiration and purchases from other devices.
+            if(response.has("premium_active") && response.optBoolean("premium_active")!=UserConfig.getInstance(a).isPremium()){
+                try {
+                    TLRPC.TL_user updated=user(a,http("GET","/v1/me",null,t),true);
+                    org.telegram.messenger.AndroidUtilities.runOnUIThread(()->{
+                        try {
+                            if(!t.equals(token(a)))return;
+                            MessagesController.getInstance(a).putUser(updated,false);
+                            UserConfig.getInstance(a).setCurrentUser(updated);
+                            UserConfig.getInstance(a).saveConfig(false);
+                            org.telegram.messenger.NotificationCenter.getInstance(a).postNotificationName(org.telegram.messenger.NotificationCenter.updateInterfaces,0);
+                        }catch(Exception ignored){}
+                    });
+                }catch(Exception ignored){}
+            }
             String launcher=response.optString("launcher_icon_default","");
             org.telegram.messenger.AndroidUtilities.runOnUIThread(()->{
                 if(UserConfig.selectedAccount!=a||!self.equals(prefs(a).getString("number","")))return;
@@ -891,7 +916,7 @@ public final class ToxicgramRpc {
             if("voice".equals(kind)){mime="audio/ogg";name="voice.ogg";}
             if("round".equals(kind)||"video".equals(kind)){mime="video/mp4";name="video.mp4";}
             boolean room=isRoom(q.peer);
-            String path=room?"/v1/rooms/"+roomInfo(a,roomPeerId(q.peer)).getJSONObject("room").getString("id")+"/attachments?":"/v1/attachments?recipient="+android.net.Uri.encode(peer(a,q.peer))+"&";
+            String path=room?"/v1/rooms/"+roomMeta(a,roomPeerId(q.peer)).getString("id")+"/attachments?":"/v1/attachments?recipient="+android.net.Uri.encode(peer(a,q.peer))+"&";
             path+="kind="+kind+"&mime="+android.net.Uri.encode(mime)+"&name="+android.net.Uri.encode(name)+"&duration="+duration+"&width="+w+"&height="+h+"&request_id="+q.random_id+"&caption="+android.net.Uri.encode(q.message==null?"":q.message);
             JSONObject sent=uploadBytes(a,"POST",path,source,24*1024*1024);
             JSONObject row=new JSONObject().put("id",sent.getString("attachment")).put("kind",kind).put("name",name).put("mime",mime).put("duration",duration).put("width",w).put("height",h).put("size",source.length());
@@ -962,9 +987,21 @@ public final class ToxicgramRpc {
         if(p instanceof TLRPC.TL_inputPeerChannel)return p.channel_id;
         throw new ApiError(400,"PEER_ID_INVALID");
     }
-    private static JSONObject roomInfo(int a,long id)throws Exception{
+    private static JSONObject roomInfo(int a,long id)throws Exception{return roomInfo(a,id,"");}
+    private static JSONObject roomInfo(int a,long id,String query)throws Exception{
         if(id<=ROOM_BASE)throw new ApiError(400,"CHAT_ID_INVALID");
-        return http("GET","/v1/rooms/by-id/"+(id-ROOM_BASE),null,token(a));
+        return http("GET","/v1/rooms/by-id/"+(id-ROOM_BASE)+query,null,token(a));
+    }
+    private static JSONObject roomMeta(int a,long id)throws Exception{
+        return roomInfo(a,id,"?limit=1").getJSONObject("room");
+    }
+    private static TLRPC.ChannelParticipant channelMember(JSONObject p,JSONObject room)throws Exception{
+        boolean owner=p.getString("number").equals(room.optString("owner"));
+        TLRPC.ChannelParticipant member=owner?new TLRPC.TL_channelParticipantCreator():new TLRPC.TL_channelParticipant();
+        member.peer=peerObject(p.getString("number"));
+        member.date=room.optInt("created",1);
+        if(owner){member.admin_rights=new TLRPC.TL_chatAdminRights();member.admin_rights.change_info=true;member.admin_rights.post_messages=true;member.admin_rights.invite_users=true;}
+        return member;
     }
     private static TLRPC.Chat roomChat(JSONObject row,String self)throws Exception{
         boolean channel="channel".equals(row.optString("mode"));
@@ -991,10 +1028,49 @@ public final class ToxicgramRpc {
     }
     private static TLRPC.TL_message roomMessage(int a,JSONObject row,JSONObject room,String self)throws Exception{
         TLRPC.TL_message m=new TLRPC.TL_message();m.id=Math.addExact(ROOM_MESSAGE_BASE,row.getInt("id"));m.date=row.getInt("created");m.message=row.optString("text","");
-        m.peer_id=roomPeer(room);m.out=self.equals(row.optString("sender"));m.from_id=peerObject(row.getString("sender"));m.flags=256|(m.out?2:0);m.media=new TLRPC.TL_messageMediaEmpty();JSONObject attachment=row.optJSONObject("attachment");if(attachment!=null){m.media=attachmentMedia(a,attachment,m.date,null);m.flags|=512;}return m;
+        m.peer_id=roomPeer(room);m.out=self.equals(row.optString("sender"));m.post="channel".equals(room.optString("kind"));m.from_id=m.post?roomPeer(room):peerObject(row.getString("sender"));m.flags=256|(m.out?2:0)|(m.post?16384:0);m.media=new TLRPC.TL_messageMediaEmpty();JSONObject attachment=row.optJSONObject("attachment");if(attachment!=null){m.media=attachmentMedia(a,attachment,m.date,null);m.flags|=512;}return m;
     }
     private static TLObject roomsRpc(int a,TLObject req)throws Exception{
         String self=prefs(a).getString("number","");
+        if(req instanceof TLRPC.TL_channels_getParticipants){
+            TLRPC.TL_channels_getParticipants q=(TLRPC.TL_channels_getParticipants)req;
+            String filter=q.filter instanceof TLRPC.TL_channelParticipantsAdmins?"admins":q.filter instanceof TLRPC.TL_channelParticipantsBots?"bots":q.filter instanceof TLRPC.TL_channelParticipantsContacts?"contacts":q.filter instanceof TLRPC.TL_channelParticipantsKicked||q.filter instanceof TLRPC.TL_channelParticipantsBanned?"empty":"recent";
+            String search=q.filter==null||q.filter.q==null?"":q.filter.q;
+            JSONObject info=roomInfo(a,q.channel.channel_id,"?offset="+Math.max(0,q.offset)+"&limit="+Math.max(1,Math.min(200,q.limit))+"&member_filter="+filter+"&q="+android.net.Uri.encode(search));
+            JSONObject room=info.getJSONObject("room");JSONArray members=info.getJSONArray("users");
+            TLRPC.TL_channels_channelParticipants result=new TLRPC.TL_channels_channelParticipants();
+            result.count=info.optInt("filtered_count",room.optInt("members"));
+            for(int i=0;i<members.length();i++){JSONObject p=members.getJSONObject(i);result.participants.add(channelMember(p,room));result.users.add(user(a,p,self.equals(p.getString("number"))));}
+            result.chats.add(roomChat(room,self));return result;
+        }
+        if(req instanceof TLRPC.TL_messages_addChatUser){
+            TLRPC.TL_messages_addChatUser q=(TLRPC.TL_messages_addChatUser)req;
+            JSONObject room=roomMeta(a,q.chat_id);
+            http("POST","/v1/rooms/"+room.getString("id")+"/invite",new JSONObject().put("number",inputUser(a,q.user_id)),token(a));
+            TLRPC.TL_messages_invitedUsers result=new TLRPC.TL_messages_invitedUsers();TLRPC.TL_updates u=updates();u.chats.add(roomChat(roomMeta(a,q.chat_id),self));result.updates=u;return result;
+        }
+        if(req instanceof TLRPC.TL_messages_deleteChatUser){
+            TLRPC.TL_messages_deleteChatUser q=(TLRPC.TL_messages_deleteChatUser)req;
+            JSONObject room=roomMeta(a,q.chat_id);String peer=inputUser(a,q.user_id);
+            http("DELETE","/v1/rooms/"+room.getString("id")+"/members/"+android.net.Uri.encode(peer),null,token(a));
+            TLRPC.TL_updates u=updates();if(!self.equals(peer))u.chats.add(roomChat(roomMeta(a,q.chat_id),self));return u;
+        }
+        if(req instanceof TLRPC.TL_channels_leaveChannel){
+            TLRPC.TL_channels_leaveChannel q=(TLRPC.TL_channels_leaveChannel)req;
+            JSONObject room=roomMeta(a,q.channel.channel_id);
+            http("DELETE","/v1/rooms/"+room.getString("id")+"/membership",null,token(a));return updates();
+        }
+        if(req instanceof TLRPC.TL_messages_editChatTitle || req instanceof TLRPC.TL_channels_editTitle){
+            long id=req instanceof TLRPC.TL_messages_editChatTitle?((TLRPC.TL_messages_editChatTitle)req).chat_id:((TLRPC.TL_channels_editTitle)req).channel.channel_id;
+            String title=req instanceof TLRPC.TL_messages_editChatTitle?((TLRPC.TL_messages_editChatTitle)req).title:((TLRPC.TL_channels_editTitle)req).title;
+            JSONObject room=roomMeta(a,id);http("PUT","/v1/rooms/"+room.getString("id"),new JSONObject().put("title",title),token(a));
+            TLRPC.TL_updates u=updates();u.chats.add(roomChat(roomMeta(a,id),self));return u;
+        }
+        if(req instanceof TLRPC.TL_messages_editChatAbout){
+            TLRPC.TL_messages_editChatAbout q=(TLRPC.TL_messages_editChatAbout)req;
+            JSONObject room=roomMeta(a,roomPeerId(q.peer));
+            http("PUT","/v1/rooms/"+room.getString("id"),new JSONObject().put("about",q.about),token(a));return new TLRPC.TL_boolTrue();
+        }
         if(req instanceof TLRPC.TL_messages_getFullChat || req instanceof TLRPC.TL_channels_getFullChannel){
             long id=req instanceof TLRPC.TL_messages_getFullChat?((TLRPC.TL_messages_getFullChat)req).chat_id:((TLRPC.TL_channels_getFullChannel)req).channel.channel_id;
             JSONObject info=roomInfo(a,id),row=info.getJSONObject("room");JSONArray members=info.getJSONArray("users");
@@ -1003,7 +1079,7 @@ public final class ToxicgramRpc {
             TLRPC.ChatFull full=channel?new TLRPC.TL_channelFull():new TLRPC.TL_chatFull();
             full.id=id;full.about=row.optString("about","");full.notify_settings=new TLRPC.TL_peerNotifySettings();full.participants_count=row.optInt("members",1);
             full.chat_photo=new TLRPC.TL_photoEmpty();
-            if(channel){full.flags=1;full.can_view_participants=true;}
+            if(channel){full.flags=1|8;full.can_view_participants=true;}
             else {
                 TLRPC.TL_chatParticipants ps=new TLRPC.TL_chatParticipants();ps.chat_id=id;ps.version=1;
                 for(int i=0;i<members.length();i++){
@@ -1029,15 +1105,17 @@ public final class ToxicgramRpc {
         }
         if(req instanceof TLRPC.TL_channels_inviteToChannel){
             TLRPC.TL_channels_inviteToChannel q=(TLRPC.TL_channels_inviteToChannel)req;
-            JSONObject room=roomInfo(a,q.channel.channel_id).getJSONObject("room");
+            JSONObject room=roomMeta(a,q.channel.channel_id);
             for(TLRPC.InputUser u:q.users)http("POST","/v1/rooms/"+room.getString("id")+"/invite",new JSONObject().put("number",inputUser(a,u)),token(a));
-            TLRPC.TL_messages_invitedUsers result=new TLRPC.TL_messages_invitedUsers();TLRPC.TL_updates u=updates();u.chats.add(roomChat(roomInfo(a,q.channel.channel_id).getJSONObject("room"),self));result.updates=u;return result;
+            TLRPC.TL_messages_invitedUsers result=new TLRPC.TL_messages_invitedUsers();TLRPC.TL_updates u=updates();u.chats.add(roomChat(roomMeta(a,q.channel.channel_id),self));result.updates=u;return result;
         }
         if(req instanceof TLRPC.TL_messages_getHistory && isRoom(((TLRPC.TL_messages_getHistory)req).peer)){
             TLRPC.TL_messages_getHistory q=(TLRPC.TL_messages_getHistory)req;String t=token(a);
-            JSONObject info=roomInfo(a,roomPeerId(q.peer)),room=info.getJSONObject("room");
+            JSONObject room=roomMeta(a,roomPeerId(q.peer));
             String path="/v1/rooms/"+room.getString("id")+"/messages"+(q.offset_id>ROOM_MESSAGE_BASE?"?before="+(q.offset_id-ROOM_MESSAGE_BASE):"");
-            JSONArray messages=http("GET",path,null,t).getJSONArray("messages"),members=info.getJSONArray("users");
+            JSONObject history=http("GET",path,null,t);
+            JSONArray messages=history.getJSONArray("messages"),members=history.optJSONArray("users");
+            if(members==null)members=roomInfo(a,roomPeerId(q.peer)).getJSONArray("users");
             TLRPC.TL_messages_messages result=new TLRPC.TL_messages_messages();
             for(int i=messages.length()-1;i>=0;i--)result.messages.add(roomMessage(a,messages.getJSONObject(i),room,self));
             for(int i=0;i<members.length();i++){JSONObject p=members.getJSONObject(i);result.users.add(user(a,p,self.equals(p.getString("number"))));}
@@ -1045,7 +1123,7 @@ public final class ToxicgramRpc {
         }
         if(req instanceof TLRPC.TL_messages_sendMessage && isRoom(((TLRPC.TL_messages_sendMessage)req).peer)){
             TLRPC.TL_messages_sendMessage q=(TLRPC.TL_messages_sendMessage)req;
-            JSONObject room=roomInfo(a,roomPeerId(q.peer)).getJSONObject("room");
+            JSONObject room=roomMeta(a,roomPeerId(q.peer));
             JSONObject sent=http("POST","/v1/rooms/"+room.getString("id")+"/messages",new JSONObject().put("text",q.message),token(a));
             TLRPC.TL_updateShortSentMessage result=new TLRPC.TL_updateShortSentMessage();result.id=Math.addExact(ROOM_MESSAGE_BASE,sent.getInt("id"));result.date=sent.getInt("created");result.out=true;result.flags=2;return result;
         }

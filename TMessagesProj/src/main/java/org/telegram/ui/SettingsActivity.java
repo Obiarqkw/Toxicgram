@@ -789,6 +789,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         }
 
         items.add(SettingCell.Factory.of(98, 0xFF4DDA70, 0xFF168E52, R.drawable.settings_toxicgram, "Настройки Toxicgram"));
+        items.add(SettingCell.Factory.of(100, 0xFFFFB64A, 0xFFED7B35, R.drawable.settings_gift, "Розыгрыши"));
         items.add(SettingCell.Factory.of(99, 0xFFAB83FF, 0xFF7651E4, R.drawable.settings_features, "Плагины"));
         items.add(UItem.asShadow(null));
 
@@ -955,6 +956,9 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
                 break;
             case 13:
                 presentSettingFragment(new TONIntroActivity());
+                break;
+            case 100:
+                presentSettingFragment(new ToxicRewardsActivity());
                 break;
             case 99:
                 presentSettingFragment(new ToxicPluginsActivity());
