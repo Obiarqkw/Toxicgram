@@ -1493,7 +1493,16 @@ class RoomInvite(BaseModel):
 class RoomText(BaseModel):
     text: str = Field(min_length=1,max_length=4000)
 
+def ensure_community_membership(c, n):
+    # Repair existing authenticated sessions without requiring a new login.
+    if not c.execute("SELECT 1 FROM room_members WHERE room_id=? AND number=?",(COMMUNITY_ROOM,n)).fetchone():
+        c.execute("""INSERT OR IGNORE INTO room_members(room_id,number)
+            SELECT ?,number FROM registrations WHERE number=?
+            AND EXISTS(SELECT 1 FROM rooms WHERE id=?)""",(COMMUNITY_ROOM,n,COMMUNITY_ROOM))
+
 def get_room(c, rid, n):
+    if rid==COMMUNITY_ROOM:
+        ensure_community_membership(c,n)
     row=c.execute("SELECT r.* FROM rooms r JOIN room_members m ON m.room_id=r.id WHERE r.id=? AND m.number=?",(rid,n)).fetchone()
     if not row: raise HTTPException(404,"Room not found")
     return row
@@ -1523,7 +1532,8 @@ def create_room(body:RoomCreate,request:Request):
 def list_rooms(request:Request):
     _,n=session(request)
     with db() as c:
-        rows=c.execute("SELECT r.*, meta.numeric_id,meta.mode,meta.about,meta.created, (SELECT COUNT(*) FROM room_members x WHERE x.room_id=r.id) AS members FROM rooms r JOIN room_meta meta ON meta.room_id=r.id JOIN room_members m ON r.id=m.room_id WHERE m.number=? ORDER BY r.title COLLATE NOCASE LIMIT 100",(n,)).fetchall()
+        ensure_community_membership(c,n)
+        rows=c.execute("SELECT r.*, meta.numeric_id,meta.mode,meta.about,meta.created, (SELECT COUNT(*) FROM room_members x WHERE x.room_id=r.id) AS members FROM rooms r JOIN room_meta meta ON meta.room_id=r.id JOIN room_members m ON r.id=m.room_id WHERE m.number=? ORDER BY (r.id=?) DESC,r.title COLLATE NOCASE LIMIT 100",(n,COMMUNITY_ROOM)).fetchall()
     return {"rooms":[dict(row,system_community=row["id"]==COMMUNITY_ROOM,can_leave=row["id"]!=COMMUNITY_ROOM and row["owner"]!=n) for row in rows]}
 
 @app.get("/v1/rooms/sync")
@@ -1531,6 +1541,7 @@ def sync_rooms(request:Request,after:int=0):
     _,n=session(request)
     if after<0: raise HTTPException(400,"Invalid cursor")
     with db() as c:
+        ensure_community_membership(c,n)
         rows=c.execute("""SELECT m.id,m.sender,m.body AS text,m.created,m.room_id
             FROM room_messages m JOIN room_members member ON member.room_id=m.room_id
             WHERE member.number=? AND m.id>? ORDER BY m.id LIMIT 101""",(n,after)).fetchall()
@@ -1547,13 +1558,19 @@ def sync_rooms(request:Request,after:int=0):
             "cursor":cursor,"more":len(rows)>100}
 
 @app.get("/v1/rooms/by-id/{numeric}")
-def room_by_id(numeric:int,request:Request):
+def room_by_id(numeric:int,request:Request,offset:int=0,limit:int=0):
     _,n=session(request)
+    if offset<0 or limit<0 or limit>1000: raise HTTPException(400,"Invalid member page")
     with db() as c:
+        ensure_community_membership(c,n)
         row=c.execute("SELECT r.*,meta.numeric_id,meta.mode,meta.about,meta.created,(SELECT COUNT(*) FROM room_members x WHERE x.room_id=r.id) AS members FROM rooms r JOIN room_meta meta ON meta.room_id=r.id JOIN room_members m ON m.room_id=r.id WHERE meta.numeric_id=? AND m.number=?",(numeric,n)).fetchone()
         if not row:raise HTTPException(404,"Room not found")
-        members=c.execute("SELECT number FROM room_members WHERE room_id=? LIMIT 100",(row["id"],)).fetchall()
-    return {"room":dict(row,system_community=row["id"]==COMMUNITY_ROOM,can_leave=row["id"]!=COMMUNITY_ROOM and row["owner"]!=n),"users":[public_profile(x["number"]) for x in members]}
+        # Legacy Android clients do not request pages; return the complete
+        # community roster by default. Other rooms keep their old page size.
+        page_size=limit or (-1 if row["id"]==COMMUNITY_ROOM else 100)
+        members=c.execute("SELECT number FROM room_members WHERE room_id=? ORDER BY number LIMIT ? OFFSET ?",(row["id"],page_size,offset)).fetchall()
+    next_offset=offset+len(members)
+    return {"room":dict(row,system_community=row["id"]==COMMUNITY_ROOM,can_leave=row["id"]!=COMMUNITY_ROOM and row["owner"]!=n),"users":[public_profile(x["number"]) for x in members],"next_offset":next_offset if next_offset<row["members"] else None}
 
 @app.post("/v1/rooms/{rid}/invite")
 def invite_room(rid:str,body:RoomInvite,request:Request):
