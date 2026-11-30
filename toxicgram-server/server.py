@@ -2349,23 +2349,72 @@ def gift_rating(c,n):
 
 # Internal collectible upgrades. No blockchain minting or external payments.
 UPGRADE_BACKDROPS=(
-    {"name":"Midnight","id":1,"permille":500,"center":0x5778B1,"edge":0x233A69,"pattern":0xA4BDEB,"text":0xEDF3FF},
-    {"name":"Amethyst","id":2,"permille":350,"center":0x976BBF,"edge":0x513375,"pattern":0xD9B8F4,"text":0xF8EEFF},
-    {"name":"Emerald","id":3,"permille":150,"center":0x459D87,"edge":0x1B554C,"pattern":0xA6EBD5,"text":0xECFFF8},
+    {"name":"Midnight","id":1,"permille":30,"center":0x5778B1,"edge":0x233A69,"pattern":0xA4BDEB,"text":0xEDF3FF},
+    {"name":"Amethyst","id":2,"permille":90,"center":0x976BBF,"edge":0x513375,"pattern":0xD9B8F4,"text":0xF8EEFF},
+    {"name":"Emerald","id":3,"permille":80,"center":0x459D87,"edge":0x1B554C,"pattern":0xA6EBD5,"text":0xECFFF8},
+    {"name":"Ruby","id":4,"permille":75,"center":0xC04A5D,"edge":0x6A1E2F,"pattern":0xF5B0B8,"text":0xFFF0F3},
+    {"name":"Sapphire","id":5,"permille":75,"center":0x4777D9,"edge":0x1E3D7A,"pattern":0xB8D0FF,"text":0xF3F8FF},
+    {"name":"Obsidian","id":6,"permille":45,"center":0x404040,"edge":0x121212,"pattern":0xA9A9A9,"text":0xFFFFFF},
+    {"name":"Sunset","id":7,"permille":75,"center":0xFF8A5B,"edge":0xA93F2D,"pattern":0xFFD1B5,"text":0xFFF7F0},
+    {"name":"Aurora","id":8,"permille":75,"center":0x50BFA5,"edge":0x215B57,"pattern":0xBDF6EC,"text":0xEEFFFB},
+    {"name":"Gold","id":9,"permille":40,"center":0xD5AE52,"edge":0x76571B,"pattern":0xF8E6AB,"text":0xFFFBEF},
+    {"name":"Neon","id":10,"permille":60,"center":0x7B5CFF,"edge":0x281D75,"pattern":0xD7D0FF,"text":0xF8F7FF},
+    {"name":"Crystal","id":11,"permille":60,"center":0x82D7FF,"edge":0x2B7094,"pattern":0xDDF5FF,"text":0xF7FDFF},
+    {"name":"Frost","id":12,"permille":60,"center":0xB6D2E7,"edge":0x587187,"pattern":0xEAF6FF,"text":0xFFFFFF},
+    {"name":"Lavender","id":13,"permille":65,"center":0xAD8AD8,"edge":0x65488C,"pattern":0xE3C9FF,"text":0xFFF5FF},
+    {"name":"Rosewood","id":14,"permille":65,"center":0xAC687E,"edge":0x653247,"pattern":0xF4B8D0,"text":0xFFF0F7},
+    {"name":"Turquoise","id":15,"permille":65,"center":0x42AAB7,"edge":0x205C6A,"pattern":0xB0EDF2,"text":0xF0FFFF},
+    {"name":"Ivory","id":16,"permille":40,"center":0xC8BB9A,"edge":0x82724E,"pattern":0xFFF0CA,"text":0xFFFFFF},
 )
-UPGRADE_SYMBOLS=({"name":"Star","permille":700,"id":1},{"name":"Diamond","permille":300,"id":2})
+UPGRADE_SYMBOLS=(
+    {"name":"Star","id":1,"permille":110},
+    {"name":"Diamond","id":2,"permille":110},
+    {"name":"Crown","id":3,"permille":80},
+    {"name":"Flame","id":4,"permille":70},
+    {"name":"Orbit","id":5,"permille":65},
+    {"name":"Heart","id":6,"permille":80},
+    {"name":"Lightning","id":7,"permille":70},
+    {"name":"Crystal Spark","id":8,"permille":65},
+    {"name":"Lotus","id":9,"permille":65},
+    {"name":"Halo","id":10,"permille":65},
+    {"name":"Moon","id":11,"permille":60},
+    {"name":"Flower","id":12,"permille":60},
+    {"name":"Shield","id":13,"permille":55},
+    {"name":"Snowflake","id":14,"permille":45},
+)
 
 def symbol_art(item):
     import math
-    vertices=([[256,64],[448,256],[256,448],[64,256]] if item["id"]==2 else
-              [[round(256+(190 if i%2==0 else 82)*math.sin(i*math.pi/5),3),round(256-(190 if i%2==0 else 82)*math.cos(i*math.pi/5),3)] for i in range(10)])
     p=lambda v:{"a":0,"k":v}
-    data={"v":"5.7.4","fr":30,"ip":0,"op":30,"w":512,"h":512,"nm":item["name"],"ddd":0,"assets":[],"layers":[{"ddd":0,"ind":1,"ty":4,"nm":"Symbol","sr":1,"ks":{"o":p(100),"r":p(0),"p":p([0,0,0]),"a":p([0,0,0]),"s":p([100,100,100])},"ao":0,"shapes":[{"ty":"sh","ks":p({"i":[[0,0]]*len(vertices),"o":[[0,0]]*len(vertices),"v":vertices,"c":True})},{"ty":"fl","c":p([1,1,1,1]),"o":p(100),"r":1}],"ip":0,"op":30,"st":0,"bm":0}]}
+    def radial(n,outer,inner=None,angle=0):
+        return [[round(256+(outer if inner is None or i%2==0 else inner)*math.sin(angle+2*math.pi*i/n),3),round(256-(outer if inner is None or i%2==0 else inner)*math.cos(angle+2*math.pi*i/n),3)] for i in range(n)]
+    def path(v):
+        return {"ty":"sh","ks":p({"i":[[0,0]]*len(v),"o":[[0,0]]*len(v),"v":v,"c":True})}
+    def ring(rx,ry,w):
+        return [{"ty":"el","p":p([256,256]),"s":p([rx*2,ry*2])},{"ty":"st","c":p([1,1,1,1]),"o":p(100),"w":p(w),"lc":2,"lj":2}]
+    k=item["id"]
+    if k==1:v=radial(10,190,82)
+    elif k==2:v=[[256,64],[448,256],[256,448],[64,256]]
+    elif k==3:v=[[65,128],[166,225],[256,65],[346,225],[447,128],[400,407],[112,407]]
+    elif k==4:v=[[255,45],[330,150],[350,220],[390,179],[430,310],[385,415],[256,466],[128,405],[83,315],[147,172],[165,267],[212,195]]
+    elif k==6:v=[[round(256+10*16*math.sin(t)**3,3),round(240-10*(13*math.cos(t)-5*math.cos(2*t)-2*math.cos(3*t)-math.cos(4*t)),3)] for t in [i*2*math.pi/64 for i in range(64)]]
+    elif k==7:v=[[270,40],[105,278],[222,278],[175,472],[418,201],[292,201]]
+    elif k==8:v=radial(8,210,55)
+    elif k==9:v=radial(16,185,115)
+    elif k==11:v=[[round(256+165*math.cos(t),3),round(256+165*math.sin(t),3)] for t in [(-math.pi/2+i*math.pi*1.6/40) for i in range(41)]]+[[320,315],[292,220],[325,125]]
+    elif k==12:v=radial(12,180,105)
+    elif k==13:v=[[256,55],[420,115],[409,295],[360,378],[256,463],[152,378],[103,295],[92,115]]
+    elif k==14:v=radial(24,205,75)
+    else:v=[]
+    if k==5:shapes=ring(200,95,35)+[path(radial(24,64)),{"ty":"fl","c":p([1,1,1,1]),"o":p(100),"r":2}]
+    elif k==10:shapes=ring(180,180,45)
+    else:shapes=[path(v),{"ty":"fl","c":p([1,1,1,1]),"o":p(100),"r":2 if k>2 else 1}]
+    data={"v":"5.7.4","fr":30,"ip":0,"op":30,"w":512,"h":512,"nm":item["name"],"ddd":0,"assets":[],"layers":[{"ddd":0,"ind":1,"ty":4,"nm":"Symbol","sr":1,"ks":{"o":p(100),"r":p(0),"p":p([0,0,0]),"a":p([0,0,0]),"s":p([100,100,100])},"ao":0,"shapes":shapes,"ip":0,"op":30,"st":0,"bm":0}]}
     raw=gzip.compress(json.dumps(data,separators=(",",":")).encode(),mtime=0)
     return hashlib.sha256(raw).hexdigest(),raw
 
 NON_UPGRADABLE_GIFTS={"tecno-charger","ai-hoshino"}
-UPGRADE_MODEL_KINDS={"plush-pepe","durovs-cap","heart-locket","precious-peach"}
+UPGRADE_MODEL_KINDS={"plush-pepe","durovs-cap","heart-locket","precious-peach","astral-shard","toy-bear","diamond-ring","kissed-frog","desk-calendar","santa-hat","lol-pop","jelly-bunny","sakura-flower","swiss-watch","loot-bag","eternal-rose"}
 
 def seed_upgrade_art(c):
     c.execute("UPDATE catalog_gifts SET upgrade_enabled=0 WHERE kind IN ('tecno-charger','ai-hoshino')")
