@@ -8076,6 +8076,708 @@
         "size": 25184,
         "weight": 19
       }
+    ],
+    "jester-hat": [
+      {
+        "name": "kitty_bells",
+        "path": "models/jester_hat/kitty_bells.tgs",
+        "sha": "517df13e7b6802335268fbe7e4c94a10d15d8c66",
+        "size": 29348,
+        "weight": 8
+      },
+      {
+        "name": "great_again",
+        "path": "models/jester_hat/great_again.tgs",
+        "sha": "6278dc5098c5bcde49cdca9ad85b81999561540d",
+        "size": 30408,
+        "weight": 8
+      },
+      {
+        "name": "neon_night",
+        "path": "models/jester_hat/neon_night.tgs",
+        "sha": "866eba7d54e829d0e64f89fb1532dff5d6059c54",
+        "size": 20566,
+        "weight": 8
+      },
+      {
+        "name": "neon_white",
+        "path": "models/jester_hat/neon_white.tgs",
+        "sha": "838cba2e684085de29dd076b2a6f557f4bdf27ce",
+        "size": 20283,
+        "weight": 8
+      },
+      {
+        "name": "gamer_clown",
+        "path": "models/jester_hat/gamer_clown.tgs",
+        "sha": "d74ff4b23e1caf63ca42b6967332c2c5403e0c88",
+        "size": 19904,
+        "weight": 8
+      },
+      {
+        "name": "froggy",
+        "path": "models/jester_hat/froggy.tgs",
+        "sha": "051bd5ee87024fff28b1e3b0bfe5cbb6cff86681",
+        "size": 28715,
+        "weight": 13
+      },
+      {
+        "name": "party_drink",
+        "path": "models/jester_hat/party_drink.tgs",
+        "sha": "0e1af298447f84317e766173cce01c3e795224b0",
+        "size": 19572,
+        "weight": 15
+      },
+      {
+        "name": "triboulet",
+        "path": "models/jester_hat/triboulet.tgs",
+        "sha": "177548c70d70e089128fe6b6e418242278ddd22a",
+        "size": 28841,
+        "weight": 15
+      },
+      {
+        "name": "jungle_bells",
+        "path": "models/jester_hat/jungle_bells.tgs",
+        "sha": "44171157c3b7105f79fe50d7eb91b8104f273d6b",
+        "size": 28821,
+        "weight": 13
+      },
+      {
+        "name": "gecko",
+        "path": "models/jester_hat/gecko.tgs",
+        "sha": "73d1fb23efb84781ea89ecbc02d1927765e814da",
+        "size": 28831,
+        "weight": 13
+      },
+      {
+        "name": "madcap",
+        "path": "models/jester_hat/madcap.tgs",
+        "sha": "2247f153ff10ea8c62bdb8d5f95c60037c551601",
+        "size": 28843,
+        "weight": 13
+      },
+      {
+        "name": "sugar_dust",
+        "path": "models/jester_hat/sugar_dust.tgs",
+        "sha": "d17161f131ad8b62816dddf94a4c76e525496ec4",
+        "size": 19633,
+        "weight": 15
+      },
+      {
+        "name": "party_time",
+        "path": "models/jester_hat/party_time.tgs",
+        "sha": "5738e57ed260c3c1c111ad2f1cc6fdebf827c913",
+        "size": 28762,
+        "weight": 13
+      },
+      {
+        "name": "dashed_prank",
+        "path": "models/jester_hat/dashed_prank.tgs",
+        "sha": "07f40673dafd643976122ac5a55eb4dca5f6a36b",
+        "size": 23339,
+        "weight": 10
+      },
+      {
+        "name": "sandy_beach",
+        "path": "models/jester_hat/sandy_beach.tgs",
+        "sha": "c8e3fa4471b1a1ae81a38fbb02548366d6385ce2",
+        "size": 19590,
+        "weight": 13
+      },
+      {
+        "name": "moonlit",
+        "path": "models/jester_hat/moonlit.tgs",
+        "sha": "716038d8332b41a298e1e37b6976cfd7834f604e",
+        "size": 28697,
+        "weight": 13
+      },
+      {
+        "name": "gingle_frost",
+        "path": "models/jester_hat/gingle_frost.tgs",
+        "sha": "16c1918e6513daaed8b5752d2571aa360ae8c30b",
+        "size": 28750,
+        "weight": 13
+      },
+      {
+        "name": "bumble_hat",
+        "path": "models/jester_hat/bumble_hat.tgs",
+        "sha": "2d6abad69fb8560ba2d05f2fdee9df1ad1cd5f50",
+        "size": 28684,
+        "weight": 13
+      },
+      {
+        "name": "beholder",
+        "path": "models/jester_hat/beholder.tgs",
+        "sha": "08320837d3b14ec9c34a38e9709f2e724eac1363",
+        "size": 29581,
+        "weight": 5
+      },
+      {
+        "name": "stardust",
+        "path": "models/jester_hat/stardust.tgs",
+        "sha": "19835ba42f1ff2f7183681c9152a9b092de0dc63",
+        "size": 28560,
+        "weight": 13
+      },
+      {
+        "name": "heartwarming",
+        "path": "models/jester_hat/heartwarming.tgs",
+        "sha": "203aa0e02d8d99aa78ffb42006abbcb4ba523099",
+        "size": 34664,
+        "weight": 8
+      },
+      {
+        "name": "star_kissed",
+        "path": "models/jester_hat/star_kissed.tgs",
+        "sha": "4cf65bcdf3017a763322fc22aea16fd463331a37",
+        "size": 28622,
+        "weight": 8
+      },
+      {
+        "name": "green_tassels",
+        "path": "models/jester_hat/green_tassels.tgs",
+        "sha": "a7a1710927c1c030ba483d339b867356d3426790",
+        "size": 26360,
+        "weight": 8
+      },
+      {
+        "name": "ripe_banana",
+        "path": "models/jester_hat/ripe_banana.tgs",
+        "sha": "6c4851d65d5f120d0081598f24ec2aec6900013e",
+        "size": 30453,
+        "weight": 8
+      },
+      {
+        "name": "comeback",
+        "path": "models/jester_hat/comeback.tgs",
+        "sha": "8589a883177205aea3f053c63d71bf32db53cb8a",
+        "size": 29535,
+        "weight": 5
+      },
+      {
+        "name": "dotted_joke",
+        "path": "models/jester_hat/dotted_joke.tgs",
+        "sha": "d8a25e8e40f966ffadc08e5e2f3f544f5aeb8910",
+        "size": 23391,
+        "weight": 10
+      },
+      {
+        "name": "meowscarade",
+        "path": "models/jester_hat/meowscarade.tgs",
+        "sha": "b28a8b0282cac5b9d1ee66e8ec455f7c489fc9c4",
+        "size": 31716,
+        "weight": 5
+      },
+      {
+        "name": "carousel",
+        "path": "models/jester_hat/carousel.tgs",
+        "sha": "9da8f6c168f51ba694a824cc9fc2a76e0cd27729",
+        "size": 28734,
+        "weight": 13
+      },
+      {
+        "name": "leprechaun",
+        "path": "models/jester_hat/leprechaun.tgs",
+        "sha": "7109cddbff66679d1df745a1ae747b1e3572fc71",
+        "size": 29526,
+        "weight": 5
+      },
+      {
+        "name": "blue_jaguar",
+        "path": "models/jester_hat/blue_jaguar.tgs",
+        "sha": "663f91b3301244a16dfe868b4c26263472996b81",
+        "size": 42205,
+        "weight": 8
+      },
+      {
+        "name": "golden_boy",
+        "path": "models/jester_hat/golden_boy.tgs",
+        "sha": "258aa068e2eca8bf14530ca695f5ffda89ed45cd",
+        "size": 27883,
+        "weight": 8
+      },
+      {
+        "name": "hellfire",
+        "path": "models/jester_hat/hellfire.tgs",
+        "sha": "b2caddb1a3dc11c6ab90838cbffb54bbf9c20447",
+        "size": 40585,
+        "weight": 5
+      },
+      {
+        "name": "fire_breather",
+        "path": "models/jester_hat/fire_breather.tgs",
+        "sha": "642b21fdfe845b7e8a799be3fe6b6492cd18fbed",
+        "size": 40084,
+        "weight": 5
+      },
+      {
+        "name": "leopard",
+        "path": "models/jester_hat/leopard.tgs",
+        "sha": "9e9899fd171ae8068a0c930d97484afdc0dd3d4c",
+        "size": 40656,
+        "weight": 8
+      },
+      {
+        "name": "witch’s_flame",
+        "path": "models/jester_hat/witch’s_flame.tgs",
+        "sha": "8d329987f732d80e42e23213d2116e0bc0ccbc36",
+        "size": 41686,
+        "weight": 5
+      },
+      {
+        "name": "confetti",
+        "path": "models/jester_hat/confetti.tgs",
+        "sha": "ffdaf68ef7dcd6256824df31aefee70fcc9324a1",
+        "size": 30017,
+        "weight": 5
+      },
+      {
+        "name": "aquarium",
+        "path": "models/jester_hat/aquarium.tgs",
+        "sha": "21146e582a9147e99f0dcdb82aba391282e242d5",
+        "size": 33859,
+        "weight": 5
+      },
+      {
+        "name": "funny_mood",
+        "path": "models/jester_hat/funny_mood.tgs",
+        "sha": "7be702d933889b85bbc09230ff609e2fd7d1783a",
+        "size": 27358,
+        "weight": 10
+      },
+      {
+        "name": "сourt_jester",
+        "path": "models/jester_hat/сourt_jester.tgs",
+        "sha": "a6290d35f8d7867461c1ac94b4210821098dbd01",
+        "size": 29400,
+        "weight": 5
+      },
+      {
+        "name": "spring_meadow",
+        "path": "models/jester_hat/spring_meadow.tgs",
+        "sha": "4b134c13e99b152bbd90e748e415346f571a3936",
+        "size": 38416,
+        "weight": 8
+      },
+      {
+        "name": "rainbow_joy",
+        "path": "models/jester_hat/rainbow_joy.tgs",
+        "sha": "899f8662a4fdb3718302fcdeab381d338d90ff64",
+        "size": 26948,
+        "weight": 10
+      },
+      {
+        "name": "jester_box",
+        "path": "models/jester_hat/jester_box.tgs",
+        "sha": "78cceb8643dc63682815406e9a8e03983bf52740",
+        "size": 37424,
+        "weight": 2
+      },
+      {
+        "name": "take_it_off",
+        "path": "models/jester_hat/take_it_off.tgs",
+        "sha": "e3e1da1b191ec4b88dc9cbac9e442c03683b8f19",
+        "size": 31327,
+        "weight": 5
+      },
+      {
+        "name": "thumbs_up",
+        "path": "models/jester_hat/thumbs_up.tgs",
+        "sha": "52b13d14ddeb15fca5561d49b389ab1efcb42247",
+        "size": 31692,
+        "weight": 2
+      },
+      {
+        "name": "holidays",
+        "path": "models/jester_hat/holidays.tgs",
+        "sha": "0a92b01f40f57d2883a16e3fdcb505aaa4167a7a",
+        "size": 27461,
+        "weight": 5
+      },
+      {
+        "name": "pepe_hop",
+        "path": "models/jester_hat/pepe_hop.tgs",
+        "sha": "d385adf467de635a71823c69b1ecccfa16929d3a",
+        "size": 36488,
+        "weight": 2
+      },
+      {
+        "name": "xmas_prank",
+        "path": "models/jester_hat/xmas_prank.tgs",
+        "sha": "ca3a1bec5a61a3563eb288aadc24ed7274c80423",
+        "size": 30775,
+        "weight": 8
+      },
+      {
+        "name": "evil_eye",
+        "path": "models/jester_hat/evil_eye.tgs",
+        "sha": "88a1205a6ab46b5b11fac914f15fca9846aacf7b",
+        "size": 28721,
+        "weight": 5
+      },
+      {
+        "name": "hellscape",
+        "path": "models/jester_hat/hellscape.tgs",
+        "sha": "e81e791aae9fb5b4c20d97205825cb69feba2ea3",
+        "size": 37019,
+        "weight": 2
+      },
+      {
+        "name": "mind_blown",
+        "path": "models/jester_hat/mind_blown.tgs",
+        "sha": "e735161dcdbe204d7a89e98b3150d860841c2907",
+        "size": 32347,
+        "weight": 2
+      },
+      {
+        "name": "harley-bee",
+        "path": "models/jester_hat/harley-bee.tgs",
+        "sha": "b38c1d9e184850a9af2b45ba28cf8846ab845662",
+        "size": 37976,
+        "weight": 5
+      },
+      {
+        "name": "ghost",
+        "path": "models/jester_hat/ghost.tgs",
+        "sha": "8a32fe264f3fbc89d18c79e93223c4ac28795308",
+        "size": 34316,
+        "weight": 5
+      },
+      {
+        "name": "lovely_twist",
+        "path": "models/jester_hat/lovely_twist.tgs",
+        "sha": "7b1a7eb735a0583bde3125aa7290a726bcc69131",
+        "size": 26356,
+        "weight": 8
+      },
+      {
+        "name": "sparkler",
+        "path": "models/jester_hat/sparkler.tgs",
+        "sha": "1e76ee9db707392ddd86abfedd99b697a3dc53e0",
+        "size": 32350,
+        "weight": 8
+      },
+      {
+        "name": "twinkle_boom",
+        "path": "models/jester_hat/twinkle_boom.tgs",
+        "sha": "d382ae126c02a0c4d3e7eb98c2f05b647eccb01b",
+        "size": 31170,
+        "weight": 8
+      },
+      {
+        "name": "comedian",
+        "path": "models/jester_hat/comedian.tgs",
+        "sha": "a4ac476e78a26e09f966e113f94e2521d6e793e7",
+        "size": 29412,
+        "weight": 10
+      },
+      {
+        "name": "twinkling_stars",
+        "path": "models/jester_hat/twinkling_stars.tgs",
+        "sha": "2a4a6fbfa6dda3e1bf0d5042c0cc301633950a36",
+        "size": 30394,
+        "weight": 10
+      },
+      {
+        "name": "whimsy_bells",
+        "path": "models/jester_hat/whimsy_bells.tgs",
+        "sha": "b145b0b0b43e9d3af59e8af99280b077bd81b893",
+        "size": 28566,
+        "weight": 13
+      },
+      {
+        "name": "chuckle_crown",
+        "path": "models/jester_hat/chuckle_crown.tgs",
+        "sha": "0a8318963e0d2e8098252899a4ac121472366a82",
+        "size": 28792,
+        "weight": 15
+      },
+      {
+        "name": "arlequin",
+        "path": "models/jester_hat/arlequin.tgs",
+        "sha": "cbc90625da6b990ec6af5d7ecf3599c571a702cc",
+        "size": 28598,
+        "weight": 13
+      },
+      {
+        "name": "motley_fool",
+        "path": "models/jester_hat/motley_fool.tgs",
+        "sha": "b94b8da94642226403ed99b347b51a66fb47f95e",
+        "size": 28687,
+        "weight": 15
+      },
+      {
+        "name": "funster",
+        "path": "models/jester_hat/funster.tgs",
+        "sha": "07cbc6794061487bfd018c8eddda7ae7446ceb63",
+        "size": 28884,
+        "weight": 13
+      },
+      {
+        "name": "carnival",
+        "path": "models/jester_hat/carnival.tgs",
+        "sha": "495d1e9d2a187fed91b7be0a21ee18391ec3de3f",
+        "size": 29001,
+        "weight": 13
+      },
+      {
+        "name": "blue_buffoon",
+        "path": "models/jester_hat/blue_buffoon.tgs",
+        "sha": "8a5f14b70096d9aedf98d1a7592f2465cbc97915",
+        "size": 28665,
+        "weight": 13
+      },
+      {
+        "name": "plum_swirl",
+        "path": "models/jester_hat/plum_swirl.tgs",
+        "sha": "28bf3a41733a9b9361b010d0da38e423750b2aaa",
+        "size": 28771,
+        "weight": 15
+      },
+      {
+        "name": "tropic_vibe",
+        "path": "models/jester_hat/tropic_vibe.tgs",
+        "sha": "ed078d931f4c8a8b8b21b411fed498c29834ca2f",
+        "size": 28493,
+        "weight": 13
+      },
+      {
+        "name": "so_cute!",
+        "path": "models/jester_hat/so_cute!.tgs",
+        "sha": "1c7a3358b5b19fa83f49845f4a55271b284257c5",
+        "size": 28766,
+        "weight": 13
+      },
+      {
+        "name": "trick_tones",
+        "path": "models/jester_hat/trick_tones.tgs",
+        "sha": "89ca222734620a742a517abcacffba3e6b0f6537",
+        "size": 28856,
+        "weight": 15
+      },
+      {
+        "name": "marshmallow",
+        "path": "models/jester_hat/marshmallow.tgs",
+        "sha": "bc3c37660d31a78baa626dfce24abb4035fce077",
+        "size": 28423,
+        "weight": 15
+      },
+      {
+        "name": "trickster",
+        "path": "models/jester_hat/trickster.tgs",
+        "sha": "1c1cda26f40a217f0dd2cb72c615e8f6f9735e05",
+        "size": 28675,
+        "weight": 15
+      },
+      {
+        "name": "forest_stream",
+        "path": "models/jester_hat/forest_stream.tgs",
+        "sha": "225252c5f24bb9718a3a89ac00b87f2b30d3809f",
+        "size": 28644,
+        "weight": 13
+      },
+      {
+        "name": "fancy",
+        "path": "models/jester_hat/fancy.tgs",
+        "sha": "69a02962a489c645535f7b64feffcc533954f766",
+        "size": 29024,
+        "weight": 15
+      },
+      {
+        "name": "hot_midday",
+        "path": "models/jester_hat/hot_midday.tgs",
+        "sha": "237bb75bdfd714a882a398a28bb9912c3e1e12c5",
+        "size": 28785,
+        "weight": 15
+      },
+      {
+        "name": "court_jester",
+        "path": "models/jester_hat/court_jester.tgs",
+        "sha": "1ca1b311befb2629c24f8ce395cac039df5a412a",
+        "size": 28479,
+        "weight": 15
+      },
+      {
+        "name": "sketchy",
+        "path": "models/jester_hat/sketchy.tgs",
+        "sha": "2b6dfc54ca9c1dcc127a99aaebd57eb6a05de79b",
+        "size": 27440,
+        "weight": 15
+      },
+      {
+        "name": "magic_trick",
+        "path": "models/jester_hat/magic_trick.tgs",
+        "sha": "b2be56e9814d825e2d64b18d8a6d4294bbb3c5fc",
+        "size": 32233,
+        "weight": 8
+      },
+      {
+        "name": "rigoletto",
+        "path": "models/jester_hat/rigoletto.tgs",
+        "sha": "7b5f8046c375c152ef21fdcd54afb5fc273673d1",
+        "size": 28579,
+        "weight": 15
+      },
+      {
+        "name": "inverse",
+        "path": "models/jester_hat/inverse.tgs",
+        "sha": "f9110be947d258caf37cb275dc90fa41d711aadf",
+        "size": 25864,
+        "weight": 13
+      },
+      {
+        "name": "jolly_orange",
+        "path": "models/jester_hat/jolly_orange.tgs",
+        "sha": "224781e6321a0da457df951a2c0cf757438fc43d",
+        "size": 28498,
+        "weight": 15
+      },
+      {
+        "name": "prankster",
+        "path": "models/jester_hat/prankster.tgs",
+        "sha": "ec53286d509dd6b3cdcc0deb2e4f82c329e0ff4d",
+        "size": 28493,
+        "weight": 13
+      },
+      {
+        "name": "fable",
+        "path": "models/jester_hat/fable.tgs",
+        "sha": "152c343885bac7f00c0982acda83de8c2340e44c",
+        "size": 31397,
+        "weight": 8
+      },
+      {
+        "name": "pinky_circus",
+        "path": "models/jester_hat/pinky_circus.tgs",
+        "sha": "8caa112c5ab721fb75c902c80ffeb04e40b703b5",
+        "size": 28978,
+        "weight": 10
+      },
+      {
+        "name": "lemon_spin",
+        "path": "models/jester_hat/lemon_spin.tgs",
+        "sha": "4f2a60a6b8713d2bba385713dba28fff2256cbf1",
+        "size": 28989,
+        "weight": 10
+      },
+      {
+        "name": "night_bounce",
+        "path": "models/jester_hat/night_bounce.tgs",
+        "sha": "a0d796d57cfa7ba64e60edd6e07b3cd0799f69aa",
+        "size": 29009,
+        "weight": 10
+      },
+      {
+        "name": "pierrot",
+        "path": "models/jester_hat/pierrot.tgs",
+        "sha": "e063ef6dadd751898c5b2b1c0de5c80097b2d523",
+        "size": 28360,
+        "weight": 15
+      },
+      {
+        "name": "comic",
+        "path": "models/jester_hat/comic.tgs",
+        "sha": "91b0ea671038053b892c2fe93d7b3e20d5474f75",
+        "size": 27656,
+        "weight": 13
+      },
+      {
+        "name": "phosphorus",
+        "path": "models/jester_hat/phosphorus.tgs",
+        "sha": "9b1ee2193970d6c06c9bfb5550244875db6afbec",
+        "size": 28954,
+        "weight": 10
+      },
+      {
+        "name": "witty_whisper",
+        "path": "models/jester_hat/witty_whisper.tgs",
+        "sha": "56dfbc8d2469e800f61488ec1dec5157f69a448a",
+        "size": 28489,
+        "weight": 15
+      },
+      {
+        "name": "dagonet",
+        "path": "models/jester_hat/dagonet.tgs",
+        "sha": "cbe9e31363f787bf39b3f9e43523b60b187901a9",
+        "size": 28721,
+        "weight": 13
+      },
+      {
+        "name": "bleached",
+        "path": "models/jester_hat/bleached.tgs",
+        "sha": "19994f93ea64fb0dab17d9a04ea062f504c6c346",
+        "size": 27572,
+        "weight": 15
+      },
+      {
+        "name": "harley_quinn",
+        "path": "models/jester_hat/harley_quinn.tgs",
+        "sha": "215f78de6bda180b2cf6585161f58bd37bc01db1",
+        "size": 29058,
+        "weight": 13
+      },
+      {
+        "name": "aurora",
+        "path": "models/jester_hat/aurora.tgs",
+        "sha": "a005652ef7fa82e779622f2a2597ea890ac0fe33",
+        "size": 27870,
+        "weight": 13
+      },
+      {
+        "name": "joy_dance",
+        "path": "models/jester_hat/joy_dance.tgs",
+        "sha": "a182ee4f23cc813d890342506bd4b706e3d6d08b",
+        "size": 28638,
+        "weight": 15
+      },
+      {
+        "name": "wanna_play?",
+        "path": "models/jester_hat/wanna_play?.tgs",
+        "sha": "1d6a5df365a1ec6dcdab80cc8c09ccc1a04b6efd",
+        "size": 32145,
+        "weight": 5
+      },
+      {
+        "name": "mystery_mask",
+        "path": "models/jester_hat/mystery_mask.tgs",
+        "sha": "3d34195c7f3acc8b61ecaa1565f61a08cea0df2c",
+        "size": 33741,
+        "weight": 5
+      },
+      {
+        "name": "pop_art",
+        "path": "models/jester_hat/pop_art.tgs",
+        "sha": "54c45d74f9cdc602aac7562e4911cdff7601c466",
+        "size": 28690,
+        "weight": 10
+      },
+      {
+        "name": "king_of_jokes",
+        "path": "models/jester_hat/king_of_jokes.tgs",
+        "sha": "56d7e8e8082b52b024e552d571c1334f5e114197",
+        "size": 33630,
+        "weight": 8
+      },
+      {
+        "name": "flirty",
+        "path": "models/jester_hat/flirty.tgs",
+        "sha": "456d86659b82e2e13376fd6786a76c2afbadf466",
+        "size": 35985,
+        "weight": 5
+      },
+      {
+        "name": "honk!",
+        "path": "models/jester_hat/honk!.tgs",
+        "sha": "d368f8bd242103f98b8044923420bb3d708ed925",
+        "size": 30169,
+        "weight": 7
+      },
+      {
+        "name": "azure_joker",
+        "path": "models/jester_hat/azure_joker.tgs",
+        "sha": "e933e860705c63043ca825594e6779b988bc8083",
+        "size": 28791,
+        "weight": 13
+      }
     ]
   }
 }
