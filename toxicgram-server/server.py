@@ -2566,7 +2566,7 @@ def profile_gifts(number:str,request:Request):
         rows=c.execute("""SELECT g.id,g.kind,g.serial,g.created,g.sender,COALESCE(d.visible,0) AS visible,
         COALESCE(d.anonymous,0) AS anonymous,COALESCE(d.message,'') AS message,gn.num AS num,COALESCE((SELECT MAX(price) FROM gift_receipts WHERE gift_id=g.id),0)/2 AS convert_stars FROM gifts g LEFT JOIN gift_numbers gn ON gn.gift_id=g.id
         LEFT JOIN gift_details d ON d.gift_id=g.id WHERE g.recipient=? AND NOT EXISTS(SELECT 1 FROM gift_sales sale WHERE sale.gift_id=g.id) AND (?=1 OR d.visible=1)
-        ORDER BY g.id DESC LIMIT 100""",(peer,int(peer==n))).fetchall()
+        ORDER BY g.id DESC""",(peer,int(peer==n))).fetchall()
         return {"received":[gift_row(x,peer==n,c) for x in rows]}
 
 class GiftTransfer(BaseModel):
@@ -2678,7 +2678,7 @@ def gift_catalog(request:Request,dynamic:bool=False):
     with db() as c:
         c.execute("INSERT OR IGNORE INTO wallets(number) VALUES (?)",(n,))
         balance=c.execute("SELECT balance FROM wallets WHERE number=?",(n,)).fetchone()[0]
-        rows=c.execute("SELECT id,kind,serial,created FROM gifts WHERE recipient=? AND NOT EXISTS(SELECT 1 FROM gift_sales sale WHERE sale.gift_id=gifts.id) ORDER BY id DESC LIMIT 100",(n,)).fetchall()
+        rows=c.execute("SELECT id,kind,serial,created FROM gifts WHERE recipient=? AND NOT EXISTS(SELECT 1 FROM gift_sales sale WHERE sale.gift_id=gifts.id) ORDER BY id DESC",(n,)).fetchall()
         catalog=catalog_rows(c,dynamic)
         return {"balance":balance,"catalog":catalog,"received":[gift_row(x,True,c) for x in rows]}
 
