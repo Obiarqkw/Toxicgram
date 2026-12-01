@@ -577,6 +577,26 @@ public final class ToxicgramRpc {
     }
     private static TLRPC.Message message(int a,JSONObject data,String self)throws Exception{
         rememberText(a,data,self);
+        JSONObject transfer=data.optJSONObject("gift_transfer");
+        if(transfer!=null&&transfer.optJSONObject("collectible")!=null){
+            try{
+                JSONObject info=transfer.getJSONObject("collectible");
+                JSONObject item=new JSONObject().put("gift_id",transfer.getString("catalog_gift_id"));
+                TLRPC.TL_messageService service=new TLRPC.TL_messageService();
+                service.id=Math.toIntExact(data.getLong("id"));service.date=data.getInt("created");
+                service.out=self.equals(data.optString("sender"));
+                service.peer_id=peerObject(service.out?data.getString("recipient"):data.getString("sender"));
+                service.from_id=peerObject(data.getString("sender"));
+                service.flags=256|(service.out?2:0);
+                TLRPC.TL_messageActionStarGiftUnique action=new TLRPC.TL_messageActionStarGiftUnique();
+                action.gift=uniqueGift(info,item,transfer.getString("recipient"));
+                // Do not set upgrade or channel peer: the original renderer selects
+                // the correct incoming/outgoing transfer caption for private chats.
+                action.upgrade=false;
+                service.action=action;
+                return service;
+            }catch(Exception e){org.telegram.messenger.FileLog.e("Toxicgram transfer card: "+e.getClass().getSimpleName());}
+        }
         JSONObject receipt=data.optJSONObject("gift");
         if(receipt!=null){
             try{
@@ -765,7 +785,7 @@ public final class ToxicgramRpc {
         TL_stars.starGiftAttributePattern p=new TL_stars.starGiftAttributePattern();p.name=attr.getString("name");p.rarity=giftRarity(attr);p.document=upgradeDocument(GIFT_BASE+900000+attr.getInt("id"),attr);return p;
     }
     private static TL_stars.TL_starGiftUnique uniqueGift(JSONObject data,JSONObject item,String owner)throws Exception{
-        TL_stars.TL_starGiftUnique g=new TL_stars.TL_starGiftUnique();g.id=840000000000000000L+data.getLong("id");g.gift_id=catalogId(item);g.title=data.getString("title");g.slug=data.getString("slug");g.num=data.getInt("num");g.owner_id=peerObject(owner);g.flags=1;
+        TL_stars.TL_starGiftUnique g=new TL_stars.TL_starGiftUnique();g.id=840000000000000000L+data.getLong("id");g.gift_id=catalogId(item);g.title=data.getString("title");g.slug=data.getString("slug");g.num=data.getInt("num");if(owner!=null&&!owner.isEmpty()){g.owner_id=peerObject(owner);g.flags=1;}
         g.availability_total=data.getInt("supply");g.availability_issued=Math.max(g.num,data.optInt("issued",g.num));g.attributes.add(upgradeModel(g.gift_id,data.getJSONObject("model")));g.attributes.add(upgradeBackdrop(data.getJSONObject("backdrop")));g.attributes.add(upgradePattern(data.getJSONObject("symbol")));return g;
     }
     private static int upgradeId(TL_stars.InputSavedStarGift gift)throws ApiError{
@@ -778,6 +798,15 @@ public final class ToxicgramRpc {
     }
     private static final java.util.Map<Long,UpgradeOrder> upgradeOrders=new java.util.concurrent.ConcurrentHashMap<>();
     private static TLObject gifts(int a,TLObject req)throws Exception{
+        if(req instanceof TL_stars.getUniqueStarGift){
+            TL_stars.getUniqueStarGift q=(TL_stars.getUniqueStarGift)req;
+            JSONObject data=http("GET","/v1/gifts/unique/"+android.net.Uri.encode(q.slug),null,token(a));
+            JSONObject owner=data.optJSONObject("owner");
+            TL_stars.TL_payments_uniqueStarGift result=new TL_stars.TL_payments_uniqueStarGift();
+            result.gift=uniqueGift(data.getJSONObject("collectible"),new JSONObject().put("gift_id",data.getString("catalog_gift_id")),owner==null?null:owner.getString("number"));
+            if(owner!=null)result.users.add(user(a,owner,false));
+            return result;
+        }
         if(req instanceof TL_stars.getStarGiftUpgradePreview){
             long id=((TL_stars.getStarGiftUpgradePreview)req).gift_id;
             JSONObject item=findGiftId(http("GET","/v1/gifts?dynamic=true",null,token(a)).getJSONArray("catalog"),id);

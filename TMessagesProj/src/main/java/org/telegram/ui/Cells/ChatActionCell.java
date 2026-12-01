@@ -1720,9 +1720,13 @@ public class ChatActionCell extends BaseCell implements DownloadController.FileD
                     .show();
                 return;
             }
-            new StarGiftSheet(getContext(), currentAccount, currentMessageObject.getDialogId(), themeDelegate)
-                .set(currentMessageObject)
-                .show();
+            if(org.telegram.tgnet.ToxicgramRpc.ENABLED){
+                StarGiftUniqueActionLayout.openToxicReceipt(getContext(),currentAccount,currentMessageObject,themeDelegate);
+            }else{
+                new StarGiftSheet(getContext(), currentAccount, currentMessageObject.getDialogId(), themeDelegate)
+                    .set(currentMessageObject)
+                    .show();
+            }
         } else if (currentMessageObject.messageOwner.action instanceof TLRPC.TL_messageActionSetChatTheme) {
             TLRPC.TL_messageActionSetChatTheme action = (TLRPC.TL_messageActionSetChatTheme) currentMessageObject.messageOwner.action;
             if (action.theme instanceof TLRPC.TL_chatThemeUniqueGift) {

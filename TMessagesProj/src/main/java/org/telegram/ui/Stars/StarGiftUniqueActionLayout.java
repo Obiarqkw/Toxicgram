@@ -671,9 +671,13 @@ public class StarGiftUniqueActionLayout {
                         .show();
                 }
             } else {
-                new StarGiftSheet(view.getContext(), currentAccount, currentMessageObject.getDialogId(), resourcesProvider)
-                    .set(currentMessageObject)
-                    .show();
+                if(org.telegram.tgnet.ToxicgramRpc.ENABLED){
+                    openToxicReceipt(view.getContext(),currentAccount,currentMessageObject,resourcesProvider);
+                }else{
+                    new StarGiftSheet(view.getContext(), currentAccount, currentMessageObject.getDialogId(), resourcesProvider)
+                        .set(currentMessageObject)
+                        .show();
+                }
             }
             buttonBounce.setPressed(false);
             bounce.setPressed(false);
@@ -691,6 +695,29 @@ public class StarGiftUniqueActionLayout {
 
     public void setOnMessageClickListener(Runnable onMessageClick) {
         this.onMessageClick = onMessageClick;
+    }
+
+    // Receipt message IDs are not saved gift IDs in Toxicgram. Resolve the
+    // current gift by its immutable slug before opening the original sheet.
+    public static void openToxicReceipt(android.content.Context context,int account,MessageObject message,Theme.ResourcesProvider provider){
+        if(message==null||!(message.messageOwner.action instanceof TLRPC.TL_messageActionStarGiftUnique))return;
+        TLRPC.TL_messageActionStarGiftUnique action=(TLRPC.TL_messageActionStarGiftUnique)message.messageOwner.action;
+        if(!(action.gift instanceof TL_stars.TL_starGiftUnique))return;
+        TL_stars.TL_starGiftUnique original=(TL_stars.TL_starGiftUnique)action.gift;
+        TL_stars.getUniqueStarGift req=new TL_stars.getUniqueStarGift();req.slug=original.slug;
+        org.telegram.tgnet.ConnectionsManager.getInstance(account).sendRequest(req,(response,error)->AndroidUtilities.runOnUIThread(()->{
+            if(response instanceof TL_stars.TL_payments_uniqueStarGift){
+                TL_stars.TL_payments_uniqueStarGift data=(TL_stars.TL_payments_uniqueStarGift)response;
+                MessagesController.getInstance(account).putUsers(data.users,false);
+                if(data.gift instanceof TL_stars.TL_starGiftUnique){
+                    new StarGiftSheet(context,account,message.getDialogId(),provider)
+                        .set(original.slug,(TL_stars.TL_starGiftUnique)data.gift,null).show();
+                    return;
+                }
+            }
+            final BaseFragment fragment=LaunchActivity.getSafeLastFragment();
+            if(fragment!=null)BulletinFactory.of(fragment).createSimpleBulletin(R.raw.error,"Не удалось загрузить коллекционный подарок").show();
+        }));
     }
 
     private Runnable onButtonClick;
