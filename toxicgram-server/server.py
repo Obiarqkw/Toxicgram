@@ -111,6 +111,7 @@ def init():
         CREATE TABLE IF NOT EXISTS avatars (number TEXT PRIMARY KEY, media_id TEXT UNIQUE NOT NULL);
         CREATE TABLE IF NOT EXISTS premium_subscriptions (number TEXT PRIMARY KEY, months INTEGER NOT NULL, price INTEGER NOT NULL, started INTEGER NOT NULL, paid_months INTEGER NOT NULL, paid_until INTEGER NOT NULL, renew INTEGER NOT NULL);
         CREATE TABLE IF NOT EXISTS premium_orders (number TEXT NOT NULL, request_id TEXT NOT NULL, months INTEGER NOT NULL, PRIMARY KEY(number,request_id));
+        CREATE TABLE IF NOT EXISTS premium_colors (number TEXT PRIMARY KEY, name_color INTEGER NOT NULL DEFAULT -1, profile_color INTEGER NOT NULL DEFAULT -1);
         CREATE TABLE IF NOT EXISTS gram_wallets (number TEXT PRIMARY KEY, balance INTEGER NOT NULL DEFAULT 0 CHECK(balance>=0));
         CREATE TABLE IF NOT EXISTS money_config (id INTEGER PRIMARY KEY CHECK(id=1), rate INTEGER NOT NULL CHECK(rate>0));
         INSERT OR IGNORE INTO money_config VALUES (1,100);
@@ -240,9 +241,10 @@ def public_profile(n,own=False):
         is_bot=bool(c.execute("SELECT 1 FROM bots WHERE number=?",(n,)).fetchone())
         rating=gift_rating(c,n)
         effect=c.execute("SELECT effect FROM profile_effects WHERE number=?",(n,)).fetchone()
+        colors=c.execute("SELECT name_color,profile_color FROM premium_colors WHERE number=?",(n,)).fetchone() if premium else None
         nft_name=bool(c.execute("SELECT 1 FROM collectible_names WHERE owner=?",(n,)).fetchone())
         nft_phone=bool(c.execute("SELECT 1 FROM collectible_numbers WHERE owner=?",(n,)).fetchone())
-    return {"collectible_username":nft_name,"collectible_number":nft_phone,"profile_effect":effect["effect"] if effect else "none","rating":rating,"is_bot":is_bot,"verification":dict(verification) if verification else None,"premium":premium,"first_name":names["first_name"] if names else (row["name"] if row else phone),"last_name":names["last_name"] if names else "","gift_count":gift_count,"avatar":avatar["media_id"] if avatar else "","number":n,"phone":phone,"name":row["name"] if row else phone,"username":(details["username"] or "") if details else "","bio":details["bio"] if details else ""}
+    return {"premium_name_color":colors["name_color"] if colors else -1,"premium_profile_color":colors["profile_color"] if colors else -1,"collectible_username":nft_name,"collectible_number":nft_phone,"profile_effect":effect["effect"] if effect else "none","rating":rating,"is_bot":is_bot,"verification":dict(verification) if verification else None,"premium":premium,"first_name":names["first_name"] if names else (row["name"] if row else phone),"last_name":names["last_name"] if names else "","gift_count":gift_count,"avatar":avatar["media_id"] if avatar else "","number":n,"phone":phone,"name":row["name"] if row else phone,"username":(details["username"] or "") if details else "","bio":details["bio"] if details else ""}
 
 def digest(s):
     return hmac.new(PEPPER.encode(), s.encode(), hashlib.sha256).hexdigest()
@@ -1086,7 +1088,25 @@ def premium_status(c,n):
     result.pop("number",None)
     result["active"]=bool(row and row["paid_until"]>int(time.time()))
     result["balance"]=wallet["balance"] if wallet else 1000
+    result["limits"]={"bio":320 if result["active"] else 160,"caption":2048 if result["active"] else 1024,"storage_mb":1000 if result["active"] else 500,"attachment_mb":48 if result["active"] else 24}
     return result
+
+class PremiumColor(BaseModel):
+    color:int=Field(ge=-1,le=6)
+    for_profile:bool=False
+
+@app.put("/v1/premium/color")
+def premium_color(body:PremiumColor,request:Request):
+    _,n=session(request)
+    with db() as c:
+        c.execute("BEGIN IMMEDIATE")
+        money_active(c,n)
+        if body.color!=-1 and not premium_status(c,n)["active"]:raise HTTPException(403,"PREMIUM_REQUIRED")
+        c.execute("INSERT OR IGNORE INTO premium_colors(number) VALUES (?)",(n,))
+        if body.for_profile:c.execute("UPDATE premium_colors SET profile_color=? WHERE number=?",(body.color,n))
+        else:c.execute("UPDATE premium_colors SET name_color=? WHERE number=?",(body.color,n))
+        c.commit()
+    return public_profile(n,own=True)
 
 class PremiumPurchase(BaseModel):
     months:int
@@ -1136,7 +1156,7 @@ def logout(request:Request):
 class ProfileUpdate(BaseModel):
     name: str = Field(min_length=1,max_length=64)
     username: str | None = Field(default=None,max_length=32)
-    bio: str | None = Field(default=None,max_length=160)
+    bio: str | None = Field(default=None,max_length=320)
 
 class MessageCreate(BaseModel):
     recipient: str = Field(max_length=40)
@@ -1186,6 +1206,7 @@ def update_profile(body:ProfileUpdate,request:Request):
             except sqlite3.IntegrityError:
                 raise HTTPException(409,"Username taken")
         if body.bio is not None:
+            if len(body.bio.strip())>160 and not premium_status(c,n)["active"]:raise HTTPException(403,"PREMIUM_REQUIRED")
             c.execute("UPDATE profile_details SET bio=? WHERE number=?",(body.bio.strip(),n))
         c.commit()
     return public_profile(n)
@@ -1194,7 +1215,7 @@ class ProfilePatch(BaseModel):
     first_name:str|None=Field(default=None,max_length=64)
     last_name:str|None=Field(default=None,max_length=64)
     username:str|None=Field(default=None,max_length=32)
-    bio:str|None=Field(default=None,max_length=160)
+    bio:str|None=Field(default=None,max_length=320)
 
 @app.put("/v1/profile/partial")
 @app.patch("/v1/profile")
@@ -1215,7 +1236,9 @@ def patch_profile(body:ProfilePatch,request:Request):
         if body.username is not None:
             try:c.execute("UPDATE profile_details SET username=? WHERE number=?",(body.username.lower() or None,n))
             except sqlite3.IntegrityError:raise HTTPException(409,"Username taken")
-        if body.bio is not None:c.execute("UPDATE profile_details SET bio=? WHERE number=?",(body.bio.strip(),n))
+        if body.bio is not None:
+            if len(body.bio.strip())>160 and not premium_status(c,n)["active"]:raise HTTPException(403,"PREMIUM_REQUIRED")
+            c.execute("UPDATE profile_details SET bio=? WHERE number=?",(body.bio.strip(),n))
         c.commit()
     return public_profile(n)
 
@@ -1536,11 +1559,13 @@ class Reaction(BaseModel):
 @app.put("/v1/messages/{mid}/reaction")
 def react(mid:int, body:Reaction, request:Request):
     _,n=session(request)
-    if body.emoji not in ("","👍","❤️","🔥","😂","😢","👎"):
-        raise HTTPException(400,"Unsupported reaction")
+    normal=("","👍","❤️","🔥","😂","😢","👎")
+    extra=("🥰","🤩","😍","👏","🎉","💯","⚡","🦄","💎","😎","🤯","🫡","🥳","💔","😱","🤔","🙈","👀","🤝","🏆")
+    if body.emoji not in normal+extra:raise HTTPException(400,"Unsupported reaction")
     with db() as c:
         c.execute("BEGIN IMMEDIATE")
         own_message(c,n,mid)
+        if body.emoji in extra and not premium_status(c,n)["active"]:raise HTTPException(403,"PREMIUM_REQUIRED")
         if body.emoji:
             c.execute("INSERT INTO reactions VALUES (?,?,?) ON CONFLICT(message_id,owner) DO UPDATE SET emoji=excluded.emoji",(mid,n,body.emoji))
         else:
@@ -1775,7 +1800,8 @@ def file_mime(raw,declared):
 def store_media(c,n,name,mime,raw):
     own=c.execute("SELECT COALESCE(SUM(size),0) FROM media WHERE owner=?",(n,)).fetchone()[0]
     total=c.execute("SELECT COALESCE(SUM(size),0) FROM media").fetchone()[0]
-    if own+len(raw)>USER_STORAGE or total+len(raw)>TOTAL_STORAGE:
+    quota=USER_STORAGE*(2 if premium_status(c,n)["active"] else 1)
+    if own+len(raw)>quota or total+len(raw)>TOTAL_STORAGE:
         raise HTTPException(507,"Storage quota exceeded")
     # Reserve room for SQLite WAL, account data and message writes.
     import shutil
@@ -1799,6 +1825,8 @@ def put_attachment(n,peer,name,declared,raw,kind="file",duration=0,width=0,heigh
                 if previous["signature"]!=signature:raise HTTPException(409,"Upload request mismatch")
                 return {"id":previous["id"],"attachment":previous["media_id"],"created":previous["created"]}
             if c.execute("SELECT 1 FROM attachment_orders WHERE sender=? AND request_id=?",(n,request_id)).fetchone():raise HTTPException(409,"Upload already used")
+        if len(caption)>1024 and not premium_status(c,n)["active"]:raise HTTPException(403,"PREMIUM_REQUIRED")
+        if len(raw)>(48 if premium_status(c,n)["active"] else 24)*1024*1024:raise HTTPException(413,"File too large")
         mime=file_mime(raw,declared)
         if kind=="voice" and mime not in ("audio/ogg","audio/mp4","audio/mpeg"):raise HTTPException(400,"Invalid voice message")
         if kind in ("round","video") and mime!="video/mp4":raise HTTPException(400,"Invalid video message")
@@ -1814,7 +1842,7 @@ def put_attachment(n,peer,name,declared,raw,kind="file",duration=0,width=0,heigh
 
 @app.post("/v1/attachments")
 async def upload_attachment(request:Request,recipient:str,name:str="file",mime:str="application/octet-stream",kind:str="file",duration:int=0,width:int=0,height:int=0,request_id:str="",caption:str=""):
-    if kind not in ("file","voice","round","photo","video") or not 0<=duration<=3600 or not 0<=width<=4096 or not 0<=height<=4096 or len(caption)>1024 or (request_id and not re.fullmatch(r"-?[0-9]{1,20}",request_id)):raise HTTPException(400,"Invalid attachment metadata")
+    if kind not in ("file","voice","round","photo","video") or not 0<=duration<=3600 or not 0<=width<=4096 or not 0<=height<=4096 or len(caption)>2048 or (request_id and not re.fullmatch(r"-?[0-9]{1,20}",request_id)):raise HTTPException(400,"Invalid attachment metadata")
     _,n=await run_in_threadpool(session,request)
     if not await run_in_threadpool(allow,"upload:"+n): raise HTTPException(429,"Too many uploads")
     peer=await run_in_threadpool(normalize_number,recipient)
@@ -1854,6 +1882,8 @@ def put_room_attachment(n,rid,name,declared,raw,kind,duration,width,height,reque
             if prior:
                 if prior["signature"]!=signature: raise HTTPException(409,"Upload request mismatch")
                 return {"id":prior["id"],"attachment":prior["media_id"],"created":prior["created"]}
+        if len(caption)>1024 and not premium_status(c,n)["active"]:raise HTTPException(403,"PREMIUM_REQUIRED")
+        if len(raw)>(48 if premium_status(c,n)["active"] else 24)*1024*1024:raise HTTPException(413,"File too large")
         mime=file_mime(raw,declared)
         if kind=="photo" and mime not in ("image/jpeg","image/png","image/webp"): raise HTTPException(400,"Invalid photo")
         if kind in ("video","round") and mime!="video/mp4": raise HTTPException(400,"Invalid video")
@@ -1869,7 +1899,7 @@ def put_room_attachment(n,rid,name,declared,raw,kind,duration,width,height,reque
 
 @app.post("/v1/rooms/{rid}/attachments")
 async def upload_room_attachment(rid:str,request:Request,name:str="file",mime:str="application/octet-stream",kind:str="file",duration:int=0,width:int=0,height:int=0,request_id:str="",caption:str=""):
-    if kind not in ("file","voice","round","photo","video") or not 0<=duration<=3600 or not 0<=width<=4096 or not 0<=height<=4096 or len(caption)>1024 or (request_id and not re.fullmatch(r"-?[0-9]{1,20}",request_id)):raise HTTPException(400,"Invalid attachment metadata")
+    if kind not in ("file","voice","round","photo","video") or not 0<=duration<=3600 or not 0<=width<=4096 or not 0<=height<=4096 or len(caption)>2048 or (request_id and not re.fullmatch(r"-?[0-9]{1,20}",request_id)):raise HTTPException(400,"Invalid attachment metadata")
     _,n=await run_in_threadpool(session,request)
     if not await run_in_threadpool(allow,"upload:"+n): raise HTTPException(429,"Too many uploads")
     name=re.sub(r"[\x00-\x1f/\\]","_",name.strip())[:120] or "file"

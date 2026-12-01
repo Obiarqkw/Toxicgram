@@ -882,6 +882,39 @@ class MoneyTests(unittest.TestCase):
                 server.ADMIN_KEY=old
 
 class StoryRatingTests(unittest.TestCase):
+    def test_premium_colors_and_limits(self):
+        with tempfile.TemporaryDirectory() as temp:
+            server.DB=str(Path(temp)/"test.sqlite3")
+            server.PEPPER="test-only-key-not-for-deployment-0000000"
+            server.TOKEN=""
+            with TestClient(server.app) as client:
+                def account(tid):
+                    n,code=server.issue(tid)
+                    login=client.post("/v1/auth/verify",json={"number":n,"code":code})
+                    return n,{"Authorization":"Bearer "+login.json()["access_token"]}
+                n,h=account(942)
+                other,ho=account(943)
+                path="/v1/premium/color"
+                self.assertEqual(client.put(path,headers=h,json={"color":3}).status_code,403)
+                self.assertEqual(client.put("/v1/profile/partial",headers=h,json={"bio":"a"*200}).status_code,403)
+                now=int(server.time.time())
+                with server.db() as c:
+                    c.execute("INSERT INTO premium_subscriptions VALUES (?,?,?,?,?,?,?)",(n,1,1499,now,1,now+86400,0))
+                self.assertEqual(client.get("/v1/premium",headers=h).json()["limits"]["attachment_mb"],48)
+                self.assertEqual(client.put(path,headers=h,json={"color":3}).status_code,200)
+                self.assertEqual(client.put(path,headers=h,json={"color":4,"for_profile":True}).status_code,200)
+                self.assertEqual(client.get("/v1/users/"+n,headers=ho).json()["premium_name_color"],3)
+                self.assertEqual(client.get("/v1/users/"+n,headers=ho).json()["premium_profile_color"],4)
+                self.assertEqual(client.put("/v1/profile/partial",headers=h,json={"bio":"a"*200}).status_code,200)
+                mid=client.post("/v1/messages",headers=h,json={"recipient":other,"text":"Hi"}).json()["id"]
+                self.assertEqual(client.put(f"/v1/messages/{mid}/reaction",headers=ho,json={"emoji":"💎"}).status_code,403)
+                self.assertEqual(client.put(f"/v1/messages/{mid}/reaction",headers=h,json={"emoji":"💎"}).status_code,200)
+                self.assertEqual(client.get("/v1/chats/"+n+"/messages",headers=ho).json()["messages"][-1]["reactions"][0]["emoji"],"💎")
+                with server.db() as c:c.execute("UPDATE premium_subscriptions SET paid_until=0 WHERE number=?",(n,))
+                self.assertEqual(client.get("/v1/users/"+n,headers=ho).json()["premium_name_color"],-1)
+                self.assertEqual(client.get("/v1/premium",headers=h).json()["limits"]["attachment_mb"],24)
+                self.assertEqual(client.put(path,headers=h,json={"color":-1}).status_code,200)
+
     def test_weekly_limit_premium_media_and_gift_rating(self):
         import time
         with tempfile.TemporaryDirectory() as temp:
