@@ -1905,11 +1905,11 @@ def get_media(mid:str,request:Request):
 CATALOG={"heart":{"name":"Сердце","emoji":"💝","price":50},"bear":{"name":"Мишка","emoji":"🧸","price":100},"rose":{"name":"Роза","emoji":"🌹","price":75},"star":{"name":"Звезда","emoji":"🌟","price":150},"crystal":{"name":"Кристалл","emoji":"💎","price":250}}
 CATALOG.update({"present":{"name":"Подарок","emoji":"🎁","price":100},"cake":{"name":"Торт","emoji":"🎂","price":120}})
 GIFT_ART={"heart":"email_setup_heart","star":"star_reaction","crystal":"wallet_diamond_blue","present":"gift","cake":"cake"}
-def memorial_animation(encoded):
+def memorial_animation(encoded, *, christmas=False):
     # Convert the bundled, quantized memorial illustration into vector-only Lottie.
     import zlib
     from collections import defaultdict
-    if hashlib.sha256(encoded.encode()).hexdigest()!="e3c9d7956124b6262594afb62e380944ab4c05b8a98d5d9c322a74811657e92b":
+    if hashlib.sha256(encoded.encode()).hexdigest()!=("b5be965bcec518de9858c6bb55328967d8db5507da380d35285a39e20e5d502f" if christmas else "e3c9d7956124b6262594afb62e380944ab4c05b8a98d5d9c322a74811657e92b"):
         raise ValueError("Unexpected memorial image checksum")
     raw=zlib.decompress(base64.b64decode(encoded,validate=True))
     n,count=raw[:2]
@@ -1931,6 +1931,7 @@ def memorial_animation(encoded):
     shapes=[]
     directions=[(1,0),(0,1),(-1,0),(0,-1)]
     for color,e in enumerate(edges):
+        if christmas and color==0: continue
         paths=[]
         while e:
             start=min(e)
@@ -1959,8 +1960,16 @@ def memorial_animation(encoded):
             rgba=[v/255 for v in palette[color*3:color*3+3]]+[1]
             shapes.append({"ty":"gr","it":paths+[{"ty":"fl","c":prop(rgba),"o":prop(100),"r":2},transform()]})
     animation={"v":"5.7.4","fr":30,"ip":0,"op":30,"w":512,"h":512,"nm":"Bananchik memorial","ddd":0,"assets":[],"layers":[{"ddd":0,"ind":1,"ty":4,"nm":"Memorial artwork","sr":1,"ks":{"o":prop(100),"r":prop(0),"p":prop([0,0,0]),"a":prop([0,0,0]),"s":prop([100,100,100])},"ao":0,"shapes":shapes,"ip":0,"op":30,"st":0,"bm":0}]}
+    if christmas:
+        animation["nm"]="Christmas Bear"
+        animation["op"]=60
+        layer=animation["layers"][0]
+        layer.update(nm="Christmas bear from supplied reference",op=60)
+        layer["ks"]["a"]=prop([256,256,0])
+        layer["ks"]["p"]=prop([256,256,0])
+        layer["ks"]["r"]={"a":1,"k":[{"t":0,"s":[0],"e":[-3],"i":{"x":[0.42],"y":[1]},"o":{"x":[0.58],"y":[0]}},{"t":15,"s":[-3],"e":[3],"i":{"x":[0.42],"y":[1]},"o":{"x":[0.58],"y":[0]}},{"t":45,"s":[3],"e":[0],"i":{"x":[0.42],"y":[1]},"o":{"x":[0.58],"y":[0]}},{"t":60,"s":[0]}]}
     data=gzip.compress(json.dumps(animation,separators=(",",":")).encode(),mtime=0)
-    if len(data)>256*1024: raise ValueError("Memorial artwork exceeds TGS size limit")
+    if len(data)>256*1024: raise ValueError("Artwork exceeds TGS size limit")
     return data
 
 def seed_catalog(c):
@@ -2014,6 +2023,12 @@ def seed_catalog(c):
         asset=hashlib.sha256(data).hexdigest()
         c.execute("INSERT OR IGNORE INTO gift_art VALUES (?,?)",(asset,data))
         c.execute("INSERT OR IGNORE INTO catalog_gifts(kind,name,emoji,price,supply,rarity,upgrade_enabled,asset) VALUES (?,?,?,?,?,?,?,?)",("bananchik","Бананчик","🕯️",15,0,"common",0,asset))
+    christmas=Path(__file__).with_name("christmas_bear_palette.b64")
+    if christmas.is_file() and not c.execute("SELECT 1 FROM catalog_gifts WHERE kind='christmas-bear'").fetchone():
+        data=memorial_animation(christmas.read_text().strip(),christmas=True)
+        asset=hashlib.sha256(data).hexdigest()
+        c.execute("INSERT OR IGNORE INTO gift_art VALUES (?,?)",(asset,data))
+        c.execute("INSERT INTO catalog_gifts(kind,name,emoji,price,supply,rarity,upgrade_enabled,asset) VALUES (?,?,?,?,?,?,?,?)",("christmas-bear","Новогодний мишка","🧸",50,0,"common",0,asset))
     charger=Path(__file__).with_name("tecno_charger.json")
     if charger.is_file() and not c.execute("SELECT 1 FROM catalog_gifts WHERE kind='tecno-charger'").fetchone():
         data=gzip.compress(charger.read_bytes(),mtime=0)

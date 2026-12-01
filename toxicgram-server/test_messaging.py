@@ -188,6 +188,28 @@ class MessagingTest(unittest.TestCase):
                 self.assertFalse({x["number"] for x in first["users"]}&{x["number"] for x in last["users"]})
                 self.assertEqual(client.get(f"/v1/rooms/{rid}/messages").status_code,401)
 
+    def test_christmas_bear_catalog(self):
+        import gzip,json
+        with tempfile.TemporaryDirectory() as temp:
+            server.DB=str(Path(temp)/"test.sqlite3")
+            server.PEPPER="test-only-key-not-for-deployment-0000000"
+            server.TOKEN=""
+            with TestClient(server.app) as client:
+                n,code=server.issue(993)
+                login=client.post("/v1/auth/verify",json={"number":n,"code":code})
+                h={"Authorization":"Bearer "+login.json()["access_token"]}
+                catalog=client.get("/v1/gifts?dynamic=true",headers=h).json()["catalog"]
+                bear=next(x for x in catalog if x["kind"]=="christmas-bear")
+                self.assertEqual(bear["price"],50)
+                self.assertEqual(bear["upgrade_enabled"],0)
+                artwork=client.get("/v1/gift-art/"+bear["asset"])
+                self.assertEqual(artwork.status_code,200)
+                model=json.loads(gzip.decompress(artwork.content))
+                self.assertEqual((model["w"],model["h"],model["op"]),(512,512,60))
+                result=client.post("/v1/gifts",headers=h,json={"recipient":n,"kind":"christmas-bear"})
+                self.assertEqual(result.status_code,200,result.text)
+                self.assertEqual(client.get("/v1/gifts",headers=h).json()["balance"],950)
+
     def test_official_channel_and_activity_rewards(self):
         with tempfile.TemporaryDirectory() as temp:
             server.DB=str(Path(temp)/"test.sqlite3")
