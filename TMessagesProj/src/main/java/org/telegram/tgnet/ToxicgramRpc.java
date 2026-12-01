@@ -690,7 +690,7 @@ public final class ToxicgramRpc {
     }
     public static synchronized String giftAnimationPath(long id){
         long index=id-GIFT_BASE;
-        if(index<0||index>=1000000)return null;
+        if(index<0||index>=1000000L+(1L<<48))return null;
         try{
             File dir=artDir();
             if(!dir.isDirectory()&&!dir.mkdirs())return null;
@@ -715,7 +715,7 @@ public final class ToxicgramRpc {
             return target.getAbsolutePath();
         }catch(Exception e){return null;}
     }
-    private static void downloadGiftArt(long id,String asset)throws Exception{
+    private static synchronized void downloadGiftArt(long id,String asset)throws Exception{
         if(!asset.matches("[a-f0-9]{64}"))throw new IOException("Invalid gift asset");
         File dir=artDir();if(!dir.isDirectory()&&!dir.mkdirs())throw new IOException("Cannot create artwork cache");
         File target=new File(dir,asset+".tgs");
@@ -768,7 +768,16 @@ public final class ToxicgramRpc {
         TL_stars.TL_starGiftAttributeRarity rarity=new TL_stars.TL_starGiftAttributeRarity();rarity.permille=attr.optInt("permille");return rarity;
     }
     private static TLRPC.TL_document upgradeDocument(long id,JSONObject attr)throws Exception{
-        String asset=attr.getString("asset");downloadGiftArt(id,asset);
+        String asset=attr.getString("asset");
+        if(!asset.matches("[a-f0-9]{64}"))throw new IOException("Invalid gift asset");
+        // Use the immutable artwork hash as the document identity. Families may
+        // reuse attribute IDs, but must never display another family's TGS.
+        id=GIFT_BASE+1000000L+Long.parseLong(asset.substring(0,12),16);
+        try{downloadGiftArt(id,asset);}catch(IOException e){
+            // A temporary artwork outage must not turn a genuine NFT receipt into plain text.
+            // Subsequent history/profile requests retry the download.
+            org.telegram.messenger.FileLog.e("Toxicgram collectible artwork unavailable: "+e.getClass().getSimpleName());
+        }
         TLRPC.TL_document d=new TLRPC.TL_document();d.id=id;d.access_hash=id;d.file_reference=asset.getBytes(StandardCharsets.UTF_8);d.date=1;d.dc_id=1;d.mime_type="application/x-tgsticker";
         String local=giftAnimationPath(id);d.size=local==null?0:new File(local).length();
         TLRPC.TL_documentAttributeSticker sticker=new TLRPC.TL_documentAttributeSticker();sticker.alt="✦";sticker.stickerset=new TLRPC.TL_inputStickerSetEmpty();d.attributes.add(sticker);
