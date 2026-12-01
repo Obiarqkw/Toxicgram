@@ -2030,12 +2030,20 @@ def seed_catalog(c):
         asset=hashlib.sha256(data).hexdigest()
         c.execute("INSERT OR IGNORE INTO gift_art VALUES (?,?)",(asset,data))
         c.execute("INSERT OR IGNORE INTO catalog_gifts(kind,name,emoji,price,supply,rarity,upgrade_enabled,asset) VALUES (?,?,?,?,?,?,?,?)",("bananchik","Бананчик","🕯️",15,0,"common",0,asset))
-    christmas=Path(__file__).with_name("christmas_bear_palette.b64")
-    if christmas.is_file() and not c.execute("SELECT 1 FROM catalog_gifts WHERE kind='christmas-bear'").fetchone():
-        data=memorial_animation(christmas.read_text().strip(),christmas=True)
+    christmas=Path(__file__).with_name("christmas_bear_v2.json")
+    c.execute("CREATE TABLE IF NOT EXISTS catalog_migrations (name TEXT PRIMARY KEY)")
+    if christmas.is_file() and not c.execute("SELECT 1 FROM catalog_migrations WHERE name='christmas-bear-vector-v2'").fetchone():
+        raw=christmas.read_bytes()
+        animation=json.loads(raw)
+        if animation.get("w")!=512 or animation.get("h")!=512 or not animation.get("layers") or animation.get("assets"):
+            raise ValueError("Invalid Christmas bear vector animation")
+        data=gzip.compress(raw,mtime=0)
+        if len(data)>64*1024:raise ValueError("Christmas bear TGS too large")
         asset=hashlib.sha256(data).hexdigest()
         c.execute("INSERT OR IGNORE INTO gift_art VALUES (?,?)",(asset,data))
-        c.execute("INSERT INTO catalog_gifts(kind,name,emoji,price,supply,rarity,upgrade_enabled,asset) VALUES (?,?,?,?,?,?,?,?)",("christmas-bear","Новогодний мишка","🧸",50,0,"common",0,asset))
+        c.execute("INSERT OR IGNORE INTO catalog_gifts(kind,name,emoji,price,supply,rarity,upgrade_enabled,asset) VALUES (?,?,?,?,?,?,?,?)",("christmas-bear","Новогодний мишка","🧸",50,0,"common",0,asset))
+        c.execute("UPDATE catalog_gifts SET asset=? WHERE kind='christmas-bear'",(asset,))
+        c.execute("INSERT INTO catalog_migrations VALUES (?)",("christmas-bear-vector-v2",))
     charger=Path(__file__).with_name("tecno_charger.json")
     if charger.is_file() and not c.execute("SELECT 1 FROM catalog_gifts WHERE kind='tecno-charger'").fetchone():
         data=gzip.compress(charger.read_bytes(),mtime=0)
