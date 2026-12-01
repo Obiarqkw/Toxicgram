@@ -264,10 +264,17 @@ class MessagingTest(unittest.TestCase):
                 artwork=client.get("/v1/gift-art/"+bear["asset"])
                 self.assertEqual(artwork.status_code,200)
                 model=json.loads(gzip.decompress(artwork.content))
-                self.assertEqual((model["w"],model["h"],model["op"]),(512,512,120))
-                self.assertEqual(model["fr"],60)
-                self.assertTrue(any(x["nm"]=="Waving paw" and x["ks"]["r"]["a"]==1 for x in model["layers"]))
-                self.assertEqual(len([x for x in model["layers"] if x["nm"]=="Blinking eye"]),2)
+                self.assertEqual((model["w"],model["h"],model["op"]),(512,512,30))
+                self.assertEqual(model["fr"],30)
+                self.assertEqual(len(model["layers"]),1)
+                self.assertEqual(len(model["layers"][0]["shapes"]),63)
+                def animated(value):
+                    if isinstance(value,dict):
+                        return value.get("a")==1 or any(animated(v) for v in value.values())
+                    if isinstance(value,list):return any(animated(v) for v in value)
+                    return False
+                self.assertFalse(animated(model))
+                self.assertLess(len(artwork.content),256*1024)
                 result=client.post("/v1/gifts",headers=h,json={"recipient":n,"kind":"christmas-bear"})
                 self.assertEqual(result.status_code,200,result.text)
                 self.assertEqual(client.get("/v1/gifts",headers=h).json()["balance"],950)

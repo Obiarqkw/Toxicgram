@@ -1912,22 +1912,23 @@ def get_media(mid:str,request:Request):
 CATALOG={"heart":{"name":"Сердце","emoji":"💝","price":50},"bear":{"name":"Мишка","emoji":"🧸","price":100},"rose":{"name":"Роза","emoji":"🌹","price":75},"star":{"name":"Звезда","emoji":"🌟","price":150},"crystal":{"name":"Кристалл","emoji":"💎","price":250}}
 CATALOG.update({"present":{"name":"Подарок","emoji":"🎁","price":100},"cake":{"name":"Торт","emoji":"🎂","price":120}})
 GIFT_ART={"heart":"email_setup_heart","star":"star_reaction","crystal":"wallet_diamond_blue","present":"gift","cake":"cake"}
-def memorial_animation(encoded, *, christmas=False):
+def memorial_animation(encoded, *, christmas=False, static_bear=False):
     # Convert the bundled, quantized memorial illustration into vector-only Lottie.
     import zlib
     from collections import defaultdict
-    if hashlib.sha256(encoded.encode()).hexdigest()!=("b5be965bcec518de9858c6bb55328967d8db5507da380d35285a39e20e5d502f" if christmas else "e3c9d7956124b6262594afb62e380944ab4c05b8a98d5d9c322a74811657e92b"):
+    if hashlib.sha256(encoded.encode()).hexdigest()!=("fd1c8123c2638a877649ce6c6548d4a941024168d4ecd97c83d7d47330dd5dbd" if static_bear else "b5be965bcec518de9858c6bb55328967d8db5507da380d35285a39e20e5d502f" if christmas else "e3c9d7956124b6262594afb62e380944ab4c05b8a98d5d9c322a74811657e92b"):
         raise ValueError("Unexpected memorial image checksum")
     raw=zlib.decompress(base64.b64decode(encoded,validate=True))
     n,count=raw[:2]
     palette=raw[2:2+count*3]
     pixels=raw[2+count*3:]
-    if (n,count)!=(96,24) or len(pixels)!=n*n or max(pixels)>=count:
+    if (n,count)!=((160,64) if static_bear else (96,24)) or len(pixels)!=n*n or max(pixels)>=count:
         raise ValueError("Invalid memorial image")
     edges=[defaultdict(set) for _ in range(count)]
     for y in range(n):
         for x in range(n):
             color=pixels[y*n+x]
+            if static_bear and color==0: continue
             e=edges[color]
             if y==0 or pixels[(y-1)*n+x]!=color: e[x,y].add((x+1,y))
             if x==n-1 or pixels[y*n+x+1]!=color: e[x+1,y].add((x+1,y+1))
@@ -1967,7 +1968,10 @@ def memorial_animation(encoded, *, christmas=False):
             rgba=[v/255 for v in palette[color*3:color*3+3]]+[1]
             shapes.append({"ty":"gr","it":paths+[{"ty":"fl","c":prop(rgba),"o":prop(100),"r":2},transform()]})
     animation={"v":"5.7.4","fr":30,"ip":0,"op":30,"w":512,"h":512,"nm":"Bananchik memorial","ddd":0,"assets":[],"layers":[{"ddd":0,"ind":1,"ty":4,"nm":"Memorial artwork","sr":1,"ks":{"o":prop(100),"r":prop(0),"p":prop([0,0,0]),"a":prop([0,0,0]),"s":prop([100,100,100])},"ao":0,"shapes":shapes,"ip":0,"op":30,"st":0,"bm":0}]}
-    if christmas:
+    if static_bear:
+        animation["nm"]="Christmas Bear static reference"
+        animation["layers"][0]["nm"]="Christmas bear from supplied reference"
+    elif christmas:
         animation["nm"]="Christmas Bear"
         animation["op"]=60
         layer=animation["layers"][0]
@@ -2030,20 +2034,15 @@ def seed_catalog(c):
         asset=hashlib.sha256(data).hexdigest()
         c.execute("INSERT OR IGNORE INTO gift_art VALUES (?,?)",(asset,data))
         c.execute("INSERT OR IGNORE INTO catalog_gifts(kind,name,emoji,price,supply,rarity,upgrade_enabled,asset) VALUES (?,?,?,?,?,?,?,?)",("bananchik","Бананчик","🕯️",15,0,"common",0,asset))
-    christmas=Path(__file__).with_name("christmas_bear_v2.json")
+    christmas=Path(__file__).with_name("christmas_bear_static_palette.b64")
     c.execute("CREATE TABLE IF NOT EXISTS catalog_migrations (name TEXT PRIMARY KEY)")
-    if christmas.is_file() and not c.execute("SELECT 1 FROM catalog_migrations WHERE name='christmas-bear-vector-v2'").fetchone():
-        raw=christmas.read_bytes()
-        animation=json.loads(raw)
-        if animation.get("w")!=512 or animation.get("h")!=512 or not animation.get("layers") or animation.get("assets"):
-            raise ValueError("Invalid Christmas bear vector animation")
-        data=gzip.compress(raw,mtime=0)
-        if len(data)>64*1024:raise ValueError("Christmas bear TGS too large")
+    if christmas.is_file() and not c.execute("SELECT 1 FROM catalog_migrations WHERE name='christmas-bear-static-v3'").fetchone():
+        data=memorial_animation(christmas.read_text().strip(),static_bear=True)
         asset=hashlib.sha256(data).hexdigest()
         c.execute("INSERT OR IGNORE INTO gift_art VALUES (?,?)",(asset,data))
         c.execute("INSERT OR IGNORE INTO catalog_gifts(kind,name,emoji,price,supply,rarity,upgrade_enabled,asset) VALUES (?,?,?,?,?,?,?,?)",("christmas-bear","Новогодний мишка","🧸",50,0,"common",0,asset))
         c.execute("UPDATE catalog_gifts SET asset=? WHERE kind='christmas-bear'",(asset,))
-        c.execute("INSERT INTO catalog_migrations VALUES (?)",("christmas-bear-vector-v2",))
+        c.execute("INSERT INTO catalog_migrations VALUES (?)",("christmas-bear-static-v3",))
     charger=Path(__file__).with_name("tecno_charger.json")
     if charger.is_file() and not c.execute("SELECT 1 FROM catalog_gifts WHERE kind='tecno-charger'").fetchone():
         data=gzip.compress(charger.read_bytes(),mtime=0)
