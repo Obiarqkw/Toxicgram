@@ -3414,6 +3414,10 @@ public class StarGiftSheet extends BottomSheetWithRecyclerListView implements No
     }
 
     public boolean canTransfer() {
+        if (org.telegram.tgnet.ToxicgramRpc.ENABLED) {
+            return walletCollectible == null && savedStarGift != null && isMine(currentAccount, dialogId)
+                && org.telegram.tgnet.ToxicgramRpc.giftTransferVersion(currentAccount, savedStarGift.msg_id) >= 0;
+        }
         if (getInputStarGift() == null) return false;
         TL_stars.TL_starGiftUnique gift;
         if (messageObject != null && messageObject.messageOwner != null && messageObject.messageOwner.action instanceof TLRPC.TL_messageActionStarGiftUnique) {
@@ -6921,7 +6925,55 @@ public class StarGiftSheet extends BottomSheetWithRecyclerListView implements No
         openTransfer();
     }
 
+    private boolean toxicTransferBusy;
+    private void openToxicTransfer() {
+        if (!canTransfer() || toxicTransferBusy) return;
+        final int id = savedStarGift.msg_id;
+        final int version = org.telegram.tgnet.ToxicgramRpc.giftTransferVersion(currentAccount, id);
+        final long self = UserConfig.getInstance(currentAccount).getClientUserId();
+        final String giftName = getGiftName();
+        final UserSelectorBottomSheet selector = new UserSelectorBottomSheet(getContext(), currentAccount, 0,
+            BirthdayController.getInstance(currentAccount).getState(), UserSelectorBottomSheet.TYPE_TRANSFER, true, resourcesProvider);
+        selector.setTitle("Передать подарок");
+        selector.setOnUserSelector(recipient -> {
+            if (recipient <= 0 || recipient == self) {
+                new AlertDialog.Builder(getContext(), resourcesProvider).setMessage("Выберите другого пользователя Toxicgram.")
+                    .setPositiveButton("OK", null).show();
+                return;
+            }
+            final String requestId = java.util.UUID.randomUUID().toString();
+            new AlertDialog.Builder(getContext(), resourcesProvider)
+                .setTitle("Передать подарок?")
+                .setMessage("Подарок «" + giftName + "» перейдёт пользователю " + DialogObject.getShortName(recipient)
+                    + ". Передача бесплатная. Подарок исчезнет из вашей коллекции.")
+                .setNegativeButton("Отмена", null)
+                .setPositiveButton("Передать", (d, w) -> {
+                    if (toxicTransferBusy) return;
+                    toxicTransferBusy = true;
+                    org.telegram.tgnet.ToxicgramRpc.transferOwnedGift(currentAccount, id, recipient, version, requestId, (data, error) -> {
+                        toxicTransferBusy = false;
+                        StarsController.getInstance(currentAccount).invalidateProfileGifts(self);
+                        StarsController.getInstance(currentAccount).invalidateProfileGifts(recipient);
+                        if (error != null) {
+                            new AlertDialog.Builder(getContext(), resourcesProvider).setTitle("Передача подарка")
+                                .setMessage(error).setPositiveButton("OK", null).show();
+                            return;
+                        }
+                        selector.dismiss();
+                        dismiss();
+                        BaseFragment last = LaunchActivity.getSafeLastFragment();
+                        if (last != null) last.presentFragment(ChatActivity.of(recipient));
+                    });
+                }).show();
+        });
+        selector.show();
+    }
+
     public void openTransfer() {
+        if (org.telegram.tgnet.ToxicgramRpc.ENABLED) {
+            openToxicTransfer();
+            return;
+        }
         if (currentHintView != null) {
             currentHintView.hide();
             currentHintView = null;

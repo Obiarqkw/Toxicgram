@@ -62,6 +62,23 @@ public final class ToxicgramRpc {
             org.telegram.messenger.AndroidUtilities.runOnUIThread(()->callback.done(data,failure));
         });
     }
+    // The generation changes on each transfer, including when a gift returns to its former owner.
+    private static final java.util.Map<String,Integer> giftTransferVersions=new java.util.concurrent.ConcurrentHashMap<>();
+    private static String giftTransferKey(int account,int id){return account+":"+prefs(account).getString("number","")+":"+id;}
+    public static int giftTransferVersion(int account,int id){return giftTransferVersions.getOrDefault(giftTransferKey(account,id),-1);}
+    public static void transferOwnedGift(int account,int id,long recipient,int version,String requestId,MoneyCallback callback){
+        IO.execute(()->{
+            JSONObject result=null;String error=null;
+            try {
+                String t=token(account),key=giftTransferKey(account,id);
+                result=http("POST","/v1/gifts/"+id+"/transfer",new JSONObject().put("recipient",canonical(recipient)).put("expected_version",version).put("request_id",requestId),t);
+                giftTransferVersions.remove(key);
+            } catch(ApiError e){error=e.code==404||e.code==409?"Подарок уже передан, недоступен или список устарел. Обновите профиль.":e.code==403?"Передача этому пользователю недоступна":"Не удалось передать подарок ("+e.code+")";}
+            catch(Exception e){error="Не удалось подтвердить передачу. Проверьте историю чата и список подарков.";}
+            final JSONObject data=result;final String failure=error;
+            org.telegram.messenger.AndroidUtilities.runOnUIThread(()->callback.done(data,failure));
+        });
+    }
     public interface PremiumCallback { void done(JSONObject data, String error); }
     public static void premiumRequest(int account, int months, boolean cancel, PremiumCallback callback){
         IO.execute(()->{
@@ -180,7 +197,17 @@ public final class ToxicgramRpc {
                 }
             }
             for(int i=0;i<incoming.length();i++){
-                TLRPC.Message m=message(a,incoming.getJSONObject(i),self);
+                JSONObject incomingRow=incoming.getJSONObject(i);
+                TLRPC.Message m=message(a,incomingRow,self);
+                if(incomingRow.optJSONObject("gift_transfer")!=null){
+                    final long other=m.peer_id.user_id;
+                    org.telegram.messenger.AndroidUtilities.runOnUIThread(()->{
+                        try {
+                            org.telegram.ui.Stars.StarsController.getInstance(a).invalidateProfileGifts(UserConfig.getInstance(a).getClientUserId());
+                            org.telegram.ui.Stars.StarsController.getInstance(a).invalidateProfileGifts(other);
+                        }catch(Exception ignored){}
+                    });
+                }
                 // The conversation can already have been loaded from history.
                 if(MessagesStorage.getInstance(a).getMessage(m.peer_id.user_id,m.id)!=null)continue;
                 TL_update.TL_updateNewMessage event=new TL_update.TL_updateNewMessage();event.message=m;events.add(event);
@@ -800,7 +827,9 @@ public final class ToxicgramRpc {
                 int index=matched++;
                 if(index<offset||index>=offset+limit)continue;
                 TL_stars.TL_savedStarGift g=new TL_stars.TL_savedStarGift();try{g.gift=collectible==null?gift(item,true):uniqueGift(collectible,item,owner);}catch(Exception e){org.telegram.messenger.FileLog.e("Toxicgram saved gift decode: "+e.getClass().getSimpleName());throw e;}g.date=row.getInt("created");g.can_upgrade=canUpgrade;
-                g.msg_id=Math.toIntExact(row.getLong("id"));g.flags=8;g.convert_stars=row.optLong("convert_stars");if(g.convert_stars>0)g.flags|=16;g.unsaved=!visible;g.name_hidden=row.optInt("anonymous")!=0;
+                g.msg_id=Math.toIntExact(row.getLong("id"));g.flags=8;
+                if(owner.equals(prefs(a).getString("number",""))&&row.has("transfer_version"))giftTransferVersions.put(giftTransferKey(a,g.msg_id),row.getInt("transfer_version"));
+                g.convert_stars=row.optLong("convert_stars");if(g.convert_stars>0)g.flags|=16;g.unsaved=!visible;g.name_hidden=row.optInt("anonymous")!=0;
                 String sender=row.optString("sender");if(sender.matches("TG-[0-9]{4}-[0-9]{4}")){g.from_id=peerObject(sender);g.flags|=2;try{result.users.add(user(a,http("GET","/v1/users/"+sender,null,t),sender.equals(prefs(a).getString("number",""))));}catch(Exception ignored){}}
                 String message=row.optString("message");if(!message.isEmpty()){g.message=new TLRPC.TL_textWithEntities();g.message.text=message;g.flags|=4;}
                 result.gifts.add(g);
