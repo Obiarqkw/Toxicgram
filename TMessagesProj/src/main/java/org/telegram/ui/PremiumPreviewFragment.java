@@ -590,6 +590,12 @@ public class PremiumPreviewFragment extends BaseFragment implements Notification
         if (type == FEATURES_PREMIUM) {
             if(isToxicPremiumScreen()){
                 premiumFeatures.add(new PremiumFeatureData(PREMIUM_FEATURE_PROFILE_BADGE,R.drawable.msg_premium_badge,"Премиум-значок","Особый значок рядом с именем в Toxicgram."));
+                premiumFeatures.add(new PremiumFeatureData(PREMIUM_FEATURE_LIMITS,R.drawable.msg_premium_limits,"Увеличенные лимиты","До 320 символов в описании, 2048 в подписи к файлу и 1000 МиБ хранилища."));
+                premiumFeatures.add(new PremiumFeatureData(PREMIUM_FEATURE_UPLOAD_LIMIT,R.drawable.msg_premium_uploads,"Больше размер файлов","До 48 МиБ на вложение вместо 24 МиБ."));
+                premiumFeatures.add(new PremiumFeatureData(PREMIUM_FEATURE_STORIES,R.drawable.msg_filled_stories,"Истории Premium","Без недельного лимита; срок 6, 12, 24 или 48 часов и длинные подписи."));
+                premiumFeatures.add(new PremiumFeatureData(PREMIUM_FEATURE_REACTIONS,R.drawable.msg_premium_reactions,"Дополнительные реакции","Дополнительные стандартные эмодзи в личных чатах."));
+                premiumFeatures.add(new PremiumFeatureData(PREMIUM_FEATURE_NAME_COLOR,R.drawable.premium_colors,"Цвет имени","Выберите цвет имени, видимый другим пользователям. Нажмите для настройки."));
+                premiumFeatures.add(new PremiumFeatureData(PREMIUM_FEATURE_APPLICATION_ICONS,R.drawable.msg_premium_icons,"Иконки приложения","Дополнительные иконки Toxicgram."));
             } else fillPremiumFeaturesList(premiumFeatures, currentAccount, false);
         } else {
             fillBusinessFeaturesList(premiumFeatures, currentAccount, false);
@@ -905,7 +911,22 @@ public class PremiumPreviewFragment extends BaseFragment implements Notification
             }
             if (view instanceof PremiumFeatureCell) {
                 PremiumFeatureCell cell = (PremiumFeatureCell) view;
-                if(isToxicPremiumScreen())return;
+                if(isToxicPremiumScreen()){
+                    if(cell.data.type==PREMIUM_FEATURE_NAME_COLOR){
+                        if(!getUserConfig().isPremium()){
+                            showDialog(new org.telegram.ui.ActionBar.AlertDialog.Builder(getParentActivity()).setTitle("Toxic Premium").setMessage("Для изменения цвета нужна активная подписка.").setPositiveButton("OK",null).create());
+                            return;
+                        }
+                        CharSequence[] colors={"Красный","Оранжевый","Фиолетовый","Зелёный","Бирюзовый","Синий","Розовый","По умолчанию"};
+                        showDialog(new org.telegram.ui.ActionBar.AlertDialog.Builder(getParentActivity()).setTitle("Цвет имени").setItems(colors,(dialog,which)->{
+                            org.telegram.tgnet.ToxicgramRpc.premiumColor(currentAccount,which==7?-1:which,false,(data,error)->{
+                                if(getParentActivity()==null)return;
+                                showDialog(new org.telegram.ui.ActionBar.AlertDialog.Builder(getParentActivity()).setTitle("Toxic Premium").setMessage(error==null?"Цвет имени сохранён.":error).setPositiveButton("OK",null).create());
+                            });
+                        }).create());
+                    }
+                    return;
+                }
 
                 if (type == FEATURES_BUSINESS && getUserConfig().isPremium()) {
                     if (cell.data.type == PREMIUM_FEATURE_BUSINESS_LOCATION) {

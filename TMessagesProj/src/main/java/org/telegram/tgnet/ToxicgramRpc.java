@@ -100,6 +100,29 @@ public final class ToxicgramRpc {
             org.telegram.messenger.AndroidUtilities.runOnUIThread(()->callback.done(data,failure));
         });
     }
+    public static void premiumColor(int account,int color,boolean forProfile,PremiumCallback callback){
+        IO.execute(()->{
+            JSONObject data=null;String error=null;
+            try{
+                String sessionToken=token(account);
+                data=http("PUT","/v1/premium/color",new JSONObject().put("color",color).put("for_profile",forProfile),sessionToken);
+                TLRPC.TL_user updated=user(account,data,true);
+                org.telegram.messenger.AndroidUtilities.runOnUIThread(()->{
+                    try{
+                        if(!sessionToken.equals(token(account)))return;
+                        MessagesController.getInstance(account).putUser(updated,false);
+                        UserConfig.getInstance(account).setCurrentUser(updated);
+                        UserConfig.getInstance(account).saveConfig(false);
+                        org.telegram.messenger.NotificationCenter.getInstance(account).postNotificationName(org.telegram.messenger.NotificationCenter.updateInterfaces,0);
+                    }catch(Exception ignored){}
+                });
+            }catch(ApiError e){error=e.code==403?"Требуется активный Toxic Premium":"Не удалось изменить цвет";}
+            catch(Exception e){error="Не удалось подключиться к серверу";}
+            final JSONObject result=data;final String failure=error;
+            org.telegram.messenger.AndroidUtilities.runOnUIThread(()->callback.done(result,failure));
+        });
+    }
+    private static int attachmentLimit(int account){return (UserConfig.getInstance(account).isPremium()?48:24)*1024*1024;}
     public static void probe(int account){
         if(!checking.add(account))return;
         PROBES.execute(()->{
@@ -150,7 +173,7 @@ public final class ToxicgramRpc {
             String t=token(a),self=prefs(a).getString("number","");
             if(self.isEmpty()){scheduleSync(a,p,5);return;}
             long cursor=prefs(a).getLong("sync_cursor_v1",0);
-            JSONObject response=http("GET","/v1/sync?after="+cursor+"&ghost="+option(a,"ghost")+"&deleted_after="+prefs(a).getLong("deleted_cursor",0),null,t);
+            JSONObject response=http("GET","/v1/sync?after="+cursor+"&ghost="+option(a,"ghost")+"&deleted_after="+prefs(a).getLong("deleted_cursor",0)+"&reaction_after="+prefs(a).getLong("reaction_cursor",0),null,t);
             if(!p.active||!t.equals(token(a)))return;
             showAccountFreeze(a,self,response.optJSONObject("account_freeze"));
             // Sync subscription expiration and purchases from other devices.
@@ -182,6 +205,7 @@ public final class ToxicgramRpc {
             JSONArray deleted=response.optJSONArray("deleted_messages");
             for(int i=0;deleted!=null&&i<deleted.length();i++){JSONObject row=deleted.getJSONObject(i);int id=row.getInt("message_id");rememberDeletion(a,id,row.getString("sender"));TL_update.TL_updateDeleteMessages event=new TL_update.TL_updateDeleteMessages();event.messages.add(id);events.add(event);}
             final long deletedNext=response.optLong("deleted_cursor",prefs(a).getLong("deleted_cursor",0));
+            final long reactionNext=response.optLong("reaction_cursor",prefs(a).getLong("reaction_cursor",0));
             for(int i=0;i<profiles.length();i++)users.add(user(a,profiles.getJSONObject(i),false));
             // Read markers precede message delivery to avoid replaying already-read
             // messages as unread after a reconnect.
@@ -211,6 +235,13 @@ public final class ToxicgramRpc {
                 // The conversation can already have been loaded from history.
                 if(MessagesStorage.getInstance(a).getMessage(m.peer_id.user_id,m.id)!=null)continue;
                 TL_update.TL_updateNewMessage event=new TL_update.TL_updateNewMessage();event.message=m;events.add(event);
+            }
+            JSONArray reactionEvents=response.optJSONArray("reaction_events");
+            for(int i=0;reactionEvents!=null&&i<reactionEvents.length();i++){
+                JSONObject row=reactionEvents.getJSONObject(i);
+                TL_update.TL_updateMessageReactions event=new TL_update.TL_updateMessageReactions();
+                event.peer=peerObject(self.equals(row.getString("sender"))?row.getString("recipient"):row.getString("sender"));
+                event.msg_id=row.getInt("message_id");event.reactions=reactionState(row.getJSONArray("reactions"));event.updateUnreadState=false;events.add(event);
             }
             java.util.ArrayList<TLRPC.Chat> roomChats=new java.util.ArrayList<>();
             long roomCursor=prefs(a).getLong("room_sync_cursor",0);
@@ -253,7 +284,7 @@ public final class ToxicgramRpc {
                     MessagesStorage.getInstance(a).getStorageQueue().postRunnable(()->{
                         try{
                             if(p.active&&t.equals(token(a))){
-                                prefs(a).edit().putLong("sync_cursor_v1",next).putLong("room_sync_cursor",nextRoom).putLong("deleted_cursor",deletedNext).commit();
+                                prefs(a).edit().putLong("sync_cursor_v1",next).putLong("room_sync_cursor",nextRoom).putLong("deleted_cursor",deletedNext).putLong("reaction_cursor",reactionNext).commit();
                                 p.failures=0;
                                 ConnectionsManager.onToxicgramConnectionStateChanged(ConnectionsManager.ConnectionStateConnected,a);
                                 scheduleSync(a,p,more?0:4);
@@ -431,7 +462,7 @@ public final class ToxicgramRpc {
         StagedFile(int a,File f){account=a;file=f;expires=System.currentTimeMillis()+3600000;}
     }
     public static TLRPC.InputFile stageUpload(int account,File file){
-        if(!file.isFile()||file.length()==0||file.length()>24*1024*1024)return null;
+        if(!file.isFile()||file.length()==0||file.length()>attachmentLimit(account))return null;
         staged.entrySet().removeIf(x->x.getValue().expires<System.currentTimeMillis());
         if(staged.size()>=300)return null;
         long id=new java.security.SecureRandom().nextLong();
@@ -510,7 +541,12 @@ public final class ToxicgramRpc {
         u.self=self;u.flags=2|4|(u.bot?0:16)|(u.username.isEmpty()?0:8)|(self?1024:0)|(u.bot?16384:0);
         if(u.bot){u.phone="";u.bot_info_version=1;}
         u.access_hash=u.id;u.flags|=1;
-        if(u.premium)u.flags|=268435456;
+        if(u.premium){
+            u.flags|=268435456;
+            int nameColor=p.optInt("premium_name_color",-1),profileColor=p.optInt("premium_profile_color",-1);
+            if(nameColor>=0){u.color=new TLRPC.TL_peerColor();u.color.flags=1;u.color.color=nameColor;u.flags2|=256;}
+            if(profileColor>=0){u.profile_color=new TLRPC.TL_peerColor();u.profile_color.flags=1;u.profile_color.color=profileColor;u.flags2|=512;}
+        }
         JSONObject verification=p.optJSONObject("verification");
         if(verification!=null){
             u.bot_verification_icon=920000000000000000L+verification.optInt("color")*6L+verification.optInt("symbol");
@@ -571,9 +607,21 @@ public final class ToxicgramRpc {
         m.peer_id=peerObject(other);m.from_id=peerObject(data.getString("sender"));
         m.flags=256|(m.out?2:0);m.media=new TLRPC.TL_messageMediaEmpty();
         if(data.optLong("edited")>0){m.edit_date=data.getInt("edited");m.flags|=32768;}
+        if(data.optJSONArray("reactions")!=null&&data.optJSONArray("reactions").length()>0){m.reactions=reactionState(data.optJSONArray("reactions"));m.flags|=1048576;}
         JSONObject attachment=data.optJSONObject("attachment");
         if(attachment!=null){m.media=attachmentMedia(a,attachment,m.date,null);m.flags|=512;}
         return m;
+    }
+    private static TLRPC.TL_messageReactions reactionState(JSONArray data)throws Exception{
+        TLRPC.TL_messageReactions result=new TLRPC.TL_messageReactions();
+        for(int i=0;data!=null&&i<data.length();i++){
+            JSONObject row=data.getJSONObject(i);
+            TLRPC.TL_reactionEmoji emoji=new TLRPC.TL_reactionEmoji();emoji.emoticon=row.getString("emoji");
+            TLRPC.TL_reactionCount count=new TLRPC.TL_reactionCount();count.reaction=emoji;count.count=row.getInt("count");
+            if(row.optInt("chosen")!=0){count.flags|=1;count.chosen_order=0;}
+            result.results.add(count);
+        }
+        return result;
     }
     public static void send(int account,TLObject request,RequestDelegate completion,RequestDelegateTimestamp timestamp){
         IO.execute(()->{
@@ -859,7 +907,7 @@ public final class ToxicgramRpc {
         TLRPC.TL_updates u=new TLRPC.TL_updates();u.date=(int)(System.currentTimeMillis()/1000L);return u;
     }
     private static void cacheMediaFile(int a,String asset,File target,File original)throws Exception{
-        if(original==null){fetchAsset(a,asset,target,24*1024*1024);return;}
+        if(original==null){fetchAsset(a,asset,target,50*1024*1024);return;}
         if(target.equals(original)||target.isFile()&&target.length()==original.length())return;
         File parent=target.getParentFile();if(parent==null)throw new IOException("Invalid cache directory");
         if(!parent.isDirectory()&&!parent.mkdirs())throw new IOException("Cache unavailable");
@@ -896,7 +944,7 @@ public final class ToxicgramRpc {
         File target=FileLoader.getInstance(a).getPathToAttach(d,false);
         try{
             if(original!=null&&!target.isFile()){File parent=target.getParentFile();if(parent!=null)parent.mkdirs();try(InputStream in=new FileInputStream(original);OutputStream out=new FileOutputStream(target)){byte[] b=new byte[32768];int n;while((n=in.read(b))!=-1)out.write(b,0,n);}}
-            else if(original==null)fetchAsset(a,asset,target,24*1024*1024);
+            else if(original==null)fetchAsset(a,asset,target,50*1024*1024);
         }catch(Exception ignored){}
         return m;
     }
@@ -947,13 +995,21 @@ public final class ToxicgramRpc {
             boolean room=isRoom(q.peer);
             String path=room?"/v1/rooms/"+roomMeta(a,roomPeerId(q.peer)).getString("id")+"/attachments?":"/v1/attachments?recipient="+android.net.Uri.encode(peer(a,q.peer))+"&";
             path+="kind="+kind+"&mime="+android.net.Uri.encode(mime)+"&name="+android.net.Uri.encode(name)+"&duration="+duration+"&width="+w+"&height="+h+"&request_id="+q.random_id+"&caption="+android.net.Uri.encode(q.message==null?"":q.message);
-            JSONObject sent=uploadBytes(a,"POST",path,source,24*1024*1024);
+            JSONObject sent=uploadBytes(a,"POST",path,source,attachmentLimit(a));
             JSONObject row=new JSONObject().put("id",sent.getString("attachment")).put("kind",kind).put("name",name).put("mime",mime).put("duration",duration).put("width",w).put("height",h).put("size",source.length());
             TLRPC.TL_updateShortSentMessage result=new TLRPC.TL_updateShortSentMessage();result.id=room?Math.addExact(ROOM_MESSAGE_BASE,sent.getInt("id")):sent.getInt("id");result.date=sent.getInt("created");result.out=true;result.flags=2|512;result.media=attachmentMedia(a,row,result.date,source);return result;
         }
         return null;
     }
     private static TLObject profileRpc(int a,TLObject req)throws Exception{
+        if(req instanceof TL_account.updateColor){
+            TL_account.updateColor q=(TL_account.updateColor)req;
+            if(q.color!=null&&(!(q.color instanceof TLRPC.TL_peerColor)||(q.color.flags&2)!=0))throw new ApiError(400,"TOXICGRAM_COLOR_NOT_SUPPORTED");
+            int color=q.color!=null&&(q.color.flags&1)!=0?q.color.color:-1;
+            try{http("PUT","/v1/premium/color",new JSONObject().put("color",color).put("for_profile",q.for_profile),token(a));}
+            catch(ApiError e){if(e.code==403)throw new ApiError(403,"PREMIUM_ACCOUNT_REQUIRED");throw e;}
+            return new TLRPC.TL_boolTrue();
+        }
         if(req instanceof TL_account.updateProfile){
             TL_account.updateProfile q=(TL_account.updateProfile)req;JSONObject body=new JSONObject();
             if((q.flags&1)!=0)body.put("first_name",q.first_name);
@@ -1197,7 +1253,7 @@ public final class ToxicgramRpc {
             }
             int period=q.period<=0||q.period==Integer.MAX_VALUE?86400:q.period;
             String path="/v1/stories/media?kind="+(video?"video":"photo")+"&audience=public&width="+width+"&height="+height+"&duration="+duration+"&period="+period+"&request_id="+Long.toUnsignedString(q.random_id)+"&caption="+android.net.Uri.encode(q.caption==null?"":q.caption);
-            JSONObject row=uploadBytes(a,"POST",path,source,24*1024*1024);
+            JSONObject row=uploadBytes(a,"POST",path,source,attachmentLimit(a));
             TL_stories.TL_updateStory event=new TL_stories.TL_updateStory();event.peer=peerObject(self);event.story=storyItem(a,row,source);
             TLRPC.TL_updates result=updates();result.updates.add(event);return result;
         }
@@ -1312,6 +1368,21 @@ public final class ToxicgramRpc {
             for(int i=messages.length()-1;i>=0;i--)result.messages.add(message(a,messages.getJSONObject(i),self));
             if(!other.equals(self))result.users.add(user(a,http("GET","/v1/users/"+other,null,t),false));
             return result;
+        }
+        if(req instanceof TLRPC.TL_messages_sendReaction){
+            TLRPC.TL_messages_sendReaction q=(TLRPC.TL_messages_sendReaction)req;
+            if(isRoom(q.peer)||q.reaction.size()>1)throw new ApiError(400,"REACTION_INVALID");
+            String emoji="";
+            if(!q.reaction.isEmpty()){
+                if(!(q.reaction.get(0) instanceof TLRPC.TL_reactionEmoji))throw new ApiError(400,"REACTION_INVALID");
+                emoji=((TLRPC.TL_reactionEmoji)q.reaction.get(0)).emoticon;
+            }
+            JSONObject data;
+            try{data=http("PUT","/v1/messages/"+q.msg_id+"/reaction",new JSONObject().put("emoji",emoji),token(a));}
+            catch(ApiError e){if(e.code==403)throw new ApiError(403,"PREMIUM_ACCOUNT_REQUIRED");if(e.code==400)throw new ApiError(400,"REACTION_INVALID");throw e;}
+            TL_update.TL_updateMessageReactions event=new TL_update.TL_updateMessageReactions();
+            event.peer=peerObject(peer(a,q.peer));event.msg_id=q.msg_id;event.reactions=reactionState(data.getJSONArray("reactions"));event.updateUnreadState=false;
+            TLRPC.TL_updates result=updates();result.updates.add(event);return result;
         }
         if(req instanceof TLRPC.TL_messages_sendMessage){
             TLRPC.TL_messages_sendMessage send=(TLRPC.TL_messages_sendMessage)req;
