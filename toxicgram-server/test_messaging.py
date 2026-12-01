@@ -188,6 +188,65 @@ class MessagingTest(unittest.TestCase):
                 self.assertFalse({x["number"] for x in first["users"]}&{x["number"] for x in last["users"]})
                 self.assertEqual(client.get(f"/v1/rooms/{rid}/messages").status_code,401)
 
+    def test_transfer_gifts_preserves_identity_and_notifies_both(self):
+        with tempfile.TemporaryDirectory() as temp:
+            server.DB=str(Path(temp)/"test.sqlite3")
+            server.PEPPER="test-only-key-not-for-deployment-0000000"
+            server.TOKEN=""
+            with TestClient(server.app) as client:
+                def account(tid):
+                    n,code=server.issue(tid)
+                    login=client.post("/v1/auth/verify",json={"number":n,"code":code})
+                    self.assertEqual(login.status_code,200)
+                    return n,{"Authorization":"Bearer "+login.json()["access_token"]}
+                a,ha=account(994)
+                b,hb=account(995)
+                c,hc=account(996)
+                client.put("/v1/profile",headers=ha,json={"name":"Alice"})
+                client.put("/v1/profile",headers=hb,json={"name":"Bob"})
+                for kind in ("heart","jester-hat"):
+                    purchase={"recipient":a,"kind":kind,"request_id":"purchase-"+kind}
+                    self.assertEqual(client.post("/v1/gifts",headers=ha,json=purchase).status_code,200)
+                    own=next(x for x in client.get("/v1/users/"+a+"/gifts",headers=ha).json()["received"] if x["kind"]==kind)
+                    gid=own["id"]
+                    if kind=="jester-hat":
+                        result=client.post(f"/v1/gifts/{gid}/upgrade",headers=ha,json={"expected_price":220})
+                        self.assertEqual(result.status_code,200,result.text)
+                    own=next(x for x in client.get("/v1/users/"+a+"/gifts",headers=ha).json()["received"] if x["id"]==gid)
+                    before=client.get("/v1/gifts",headers=ha).json()["balance"]
+                    path=f"/v1/gifts/{gid}/transfer"
+                    order={"recipient":b,"request_id":"transfer-order-"+kind,"expected_version":0}
+                    self.assertEqual(client.post(path,headers=hc,json=order).status_code,404)
+                    self.assertEqual(client.post(path,headers=ha,json=dict(order,recipient=a)).status_code,400)
+                    r=client.post(path,headers=ha,json=order)
+                    self.assertEqual(r.status_code,200,r.text)
+                    self.assertEqual(client.post(path,headers=ha,json=order).json(),r.json())
+                    self.assertEqual(client.post(path,headers=ha,json=dict(order,request_id="transfer-again-"+kind)).status_code,404)
+                    self.assertEqual(client.get("/v1/gifts",headers=ha).json()["balance"],before)
+                    self.assertEqual(client.post("/v1/gifts",headers=ha,json=purchase).status_code,200)
+                    self.assertFalse(any(x["id"]==gid for x in client.get("/v1/users/"+a+"/gifts",headers=ha).json()["received"]))
+                    received=next(x for x in client.get("/v1/users/"+b+"/gifts",headers=hb).json()["received"] if x["id"]==gid)
+                    self.assertEqual(received["serial"],own["serial"])
+                    self.assertEqual(received["num"],own["num"])
+                    self.assertEqual(received["collectible"],own["collectible"])
+                    self.assertEqual(received["sender"],a)
+                    self.assertEqual(received["transfer_version"],1)
+                    mid=r.json()["message_id"]
+                    for viewer,headers,other,phrase in ((a,ha,b,"Вы передали"),(b,hb,a,"Alice передал")):
+                        history=client.get("/v1/chats/"+other+"/messages",headers=headers).json()["messages"]
+                        receipt=next(x for x in history if x["id"]==mid)
+                        self.assertIn(phrase,receipt["text"])
+                        self.assertIsNone(receipt["gift"])
+                        self.assertEqual(receipt["gift_transfer"]["gift_id"],gid)
+                        sync=client.get("/v1/sync?after="+str(mid-1),headers=headers).json()["messages"]
+                        self.assertIn(mid,[x["id"] for x in sync])
+                    self.assertEqual(client.put(f"/v1/messages/{mid}",headers=ha,json={"text":"forged"}).status_code,400)
+                    self.assertEqual(client.delete(f"/v1/messages/{mid}?everyone=true",headers=ha).status_code,400)
+                    self.assertEqual(client.post(path,headers=hb,json={"recipient":a,"request_id":"return-order-"+kind,"expected_version":0}).status_code,409)
+                    self.assertEqual(client.post(path,headers=hb,json={"recipient":a,"request_id":"return-order-"+kind,"expected_version":1}).status_code,200)
+                    self.assertEqual(client.post(path,headers=ha,json=order).json(),r.json())
+                    self.assertTrue(any(x["id"]==gid for x in client.get("/v1/users/"+a+"/gifts",headers=ha).json()["received"]))
+
     def test_christmas_bear_catalog(self):
         import gzip,json
         with tempfile.TemporaryDirectory() as temp:

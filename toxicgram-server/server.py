@@ -125,6 +125,7 @@ def init():
         CREATE INDEX IF NOT EXISTS gift_receipts_gift_price ON gift_receipts(gift_id,price);
         CREATE INDEX IF NOT EXISTS room_members_number_room ON room_members(number,room_id);
         CREATE TABLE IF NOT EXISTS gift_orders (sender TEXT NOT NULL, request_id TEXT NOT NULL, gift_id INTEGER NOT NULL, PRIMARY KEY(sender,request_id));
+        CREATE TABLE IF NOT EXISTS gift_transfers (message_id INTEGER PRIMARY KEY,gift_id INTEGER NOT NULL,sender TEXT NOT NULL,recipient TEXT NOT NULL,request_id TEXT NOT NULL,version INTEGER NOT NULL,title TEXT NOT NULL,sender_name TEXT NOT NULL,recipient_name TEXT NOT NULL,UNIQUE(sender,request_id),UNIQUE(gift_id,version));
         CREATE TABLE IF NOT EXISTS catalog_gifts (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT UNIQUE NOT NULL, name TEXT NOT NULL, emoji TEXT NOT NULL DEFAULT '', price INTEGER NOT NULL, supply INTEGER NOT NULL DEFAULT 0, issued INTEGER NOT NULL DEFAULT 0, rarity TEXT NOT NULL DEFAULT 'common', upgrade_enabled INTEGER NOT NULL DEFAULT 0, active INTEGER NOT NULL DEFAULT 1, art TEXT NOT NULL DEFAULT '', asset TEXT NOT NULL DEFAULT '');
         CREATE TABLE IF NOT EXISTS gift_art (id TEXT PRIMARY KEY, data BLOB NOT NULL);
         CREATE TABLE IF NOT EXISTS gift_numbers (gift_id INTEGER PRIMARY KEY, num INTEGER NOT NULL);
@@ -1361,17 +1362,17 @@ def sync_messages(request:Request,after:int=0,ghost:bool=False,deleted_after:int
             c.execute("INSERT INTO presence VALUES (?,?) ON CONFLICT(number) DO UPDATE SET last_seen=excluded.last_seen",(n,now))
         rows=c.execute("""SELECT m.id,m.sender,m.recipient,m.body AS text,m.created,COALESCE(e.edited,0) AS edited
           FROM messages m LEFT JOIN message_edits e ON e.message_id=m.id
-          WHERE m.recipient=? AND m.sender<>? AND m.id>?
+          WHERE ((m.recipient=? AND m.sender<>?) OR (m.sender=? AND EXISTS(SELECT 1 FROM gift_transfers tr WHERE tr.message_id=m.id))) AND m.id>?
           AND NOT EXISTS(SELECT 1 FROM hidden_messages h WHERE h.owner=? AND h.message_id=m.id)
-          AND (?<>0 OR m.id>COALESCE((SELECT rs.last_id FROM read_state rs WHERE rs.owner=? AND rs.peer=m.sender),0))
-          ORDER BY m.id LIMIT 101""",(n,n,after,n,after,n)).fetchall()
+          AND (?<>0 OR m.sender=? OR m.id>COALESCE((SELECT rs.last_id FROM read_state rs WHERE rs.owner=? AND rs.peer=m.sender),0))
+          ORDER BY m.id LIMIT 101""",(n,n,n,after,n,after,n,n)).fetchall()
         batch=rows[:100]
-        cursor=batch[-1]["id"] if batch else max(after,c.execute("SELECT COALESCE(MAX(id),0) FROM messages WHERE recipient=?",(n,)).fetchone()[0])
+        cursor=batch[-1]["id"] if batch else max(after,c.execute("SELECT COALESCE(MAX(id),0) FROM messages WHERE recipient=? OR (sender=? AND EXISTS(SELECT 1 FROM gift_transfers tr WHERE tr.message_id=messages.id))",(n,n)).fetchone()[0])
         peers=c.execute("""SELECT peer,MAX(id) AS latest FROM (
           SELECT sender AS peer,id FROM messages WHERE recipient=? AND sender<>?
           UNION ALL SELECT recipient AS peer,id FROM messages WHERE sender=? AND recipient<>?)
           GROUP BY peer ORDER BY latest DESC LIMIT 100""",(n,n,n,n)).fetchall()
-        numbers=set(x["peer"] for x in peers)|set(x["sender"] for x in batch)
+        numbers=set(x["peer"] for x in peers)|{x["recipient"] if x["sender"]==n else x["sender"] for x in batch}
         statuses=[]
         for peer in numbers:
             st=visible_presence(c,n,peer)
@@ -1386,9 +1387,11 @@ def sync_messages(request:Request,after:int=0,ghost:bool=False,deleted_after:int
             attachment=c.execute("SELECT m.id,m.name,m.mime,m.size,COALESCE(d.kind,'file') AS kind,COALESCE(d.duration,0) AS duration,COALESCE(d.width,0) AS width,COALESCE(d.height,0) AS height FROM media m JOIN message_media a ON a.media_id=m.id LEFT JOIN attachment_details d ON d.media_id=m.id WHERE a.message_id=?",(item["id"],)).fetchone()
             item["attachment"]=dict(attachment) if attachment else None
             item["gift"]=gift_receipt(c,item["id"])
+            item["gift_transfer"]=gift_transfer_notice(c,item["id"],n)
+            if item["gift_transfer"]:item["text"]=item["gift_transfer"]["text"]
             delivered.append(item)
     profiles=[]
-    for peer in set(x["sender"] for x in batch):
+    for peer in {x["recipient"] if x["sender"]==n else x["sender"] for x in batch}:
         p=public_profile(peer)
         st=next((x for x in statuses if x["number"]==peer),{})
         p.update(st);profiles.append(p)
@@ -1422,6 +1425,8 @@ def history(number:str,request:Request,after:int=0,before:int=0):
             attachment=c.execute("SELECT m.id,m.name,m.mime,m.size,COALESCE(d.kind,'file') AS kind,COALESCE(d.duration,0) AS duration,COALESCE(d.width,0) AS width,COALESCE(d.height,0) AS height FROM media m JOIN message_media a ON a.media_id=m.id LEFT JOIN attachment_details d ON d.media_id=m.id WHERE a.message_id=?",(item["id"],)).fetchone()
             item["attachment"]=dict(attachment) if attachment else None
             item["gift"]=gift_receipt(c,item["id"])
+            item["gift_transfer"]=gift_transfer_notice(c,item["id"],n)
+            if item["gift_transfer"]:item["text"]=item["gift_transfer"]["text"]
             item["reactions"]=[dict(x) for x in c.execute("SELECT emoji,COUNT(*) AS count FROM reactions WHERE message_id=? GROUP BY emoji",(item["id"],))]
             item["read"]=bool(c.execute("SELECT 1 FROM read_state WHERE owner=? AND peer=? AND last_id>=?",(item["recipient"],item["sender"],item["id"])).fetchone()) or item["recipient"]==item["sender"]
             result.append(item)
@@ -1474,6 +1479,7 @@ def edit_message(mid:int, body:EditMessage, request:Request):
         c.execute("BEGIN IMMEDIATE")
         row=own_message(c,n,mid)
         if row["sender"]!=n: raise HTTPException(403,"Only sender can edit")
+        if c.execute("SELECT 1 FROM gift_transfers WHERE message_id=?",(mid,)).fetchone():raise HTTPException(400,"Cannot edit gift transfer receipt")
         if c.execute("SELECT 1 FROM message_media WHERE message_id=?",(mid,)).fetchone(): raise HTTPException(400,"Cannot edit an attachment")
         c.execute("UPDATE messages SET body=? WHERE id=?",(value,mid))
         c.execute("INSERT INTO message_edits VALUES (?,?) ON CONFLICT(message_id) DO UPDATE SET edited=excluded.edited",(mid,int(time.time())))
@@ -1488,6 +1494,7 @@ def delete_message(mid:int,request:Request,everyone:bool=False):
         row=own_message(c,n,mid)
         if everyone:
             if row["sender"]!=n: raise HTTPException(403,"Only sender can delete for everyone")
+            if c.execute("SELECT 1 FROM gift_transfers WHERE message_id=?",(mid,)).fetchone():raise HTTPException(400,"Cannot delete gift transfer receipt for everyone")
             c.execute("INSERT INTO message_tombstones(message_id,sender,recipient,deleted) VALUES (?,?,?,?)",(mid,row["sender"],row["recipient"],int(time.time())))
             c.execute("DELETE FROM media WHERE id IN (SELECT media_id FROM message_media WHERE message_id=?)",(mid,))
             c.execute("DELETE FROM message_media WHERE message_id=?",(mid,))
@@ -2486,7 +2493,15 @@ def gift_receipt(c,mid):
 
 def gift_row(row,own,c):
     item=dict(row)
+    last=c.execute("SELECT sender,version FROM gift_transfers WHERE gift_id=? ORDER BY version DESC LIMIT 1",(item["id"],)).fetchone()
+    if last:
+        # Keep the original purchase receipt intact; don't disclose its private note
+        # or anonymous purchaser to the new owner.
+        item["sender"]=last["sender"]
+        item["anonymous"]=0
+        item["message"]=""
     if item.get("anonymous") or not own: item.pop("sender",None)
+    if own:item["transfer_version"]=last["version"] if last else 0
     item["collectible"]=collectible_gift(c,item["id"])
     if item["collectible"]:item["convert_stars"]=0
     return item
@@ -2502,6 +2517,58 @@ def profile_gifts(number:str,request:Request):
         LEFT JOIN gift_details d ON d.gift_id=g.id WHERE g.recipient=? AND NOT EXISTS(SELECT 1 FROM gift_sales sale WHERE sale.gift_id=g.id) AND (?=1 OR d.visible=1)
         ORDER BY g.id DESC LIMIT 100""",(peer,int(peer==n))).fetchall()
         return {"received":[gift_row(x,peer==n,c) for x in rows]}
+
+class GiftTransfer(BaseModel):
+    recipient:str=Field(max_length=40)
+    request_id:str=Field(min_length=16,max_length=80)
+    expected_version:int=Field(ge=0,strict=True)
+
+def gift_transfer_notice(c,mid,viewer):
+    row=c.execute("SELECT gift_id,sender,recipient,title,sender_name,recipient_name,version FROM gift_transfers WHERE message_id=?",(mid,)).fetchone()
+    if not row:return None
+    item=dict(row)
+    if viewer==row["sender"]:
+        item["text"]=f'🎁 Вы передали подарок «{row["title"]}» пользователю {row["recipient_name"]}.'
+    else:
+        item["text"]=f'🎁 {row["sender_name"]} передал(а) вам подарок «{row["title"]}».'
+    return item
+
+@app.post("/v1/gifts/{gid}/transfer")
+def transfer_gift(gid:int,body:GiftTransfer,request:Request):
+    _,n=session(request)
+    peer=normalize_number(body.recipient)
+    if peer==n:raise HTTPException(400,"GIFT_TRANSFER_SELF")
+    if not allow("gift-transfer:"+n):raise HTTPException(429,"Too many requests")
+    with db() as c:
+        c.execute("BEGIN IMMEDIATE")
+        money_active(c,n)
+        prior=c.execute("SELECT * FROM gift_transfers WHERE sender=? AND request_id=?",(n,body.request_id)).fetchone()
+        if prior:
+            if prior["gift_id"]!=gid or prior["recipient"]!=peer or prior["version"]!=body.expected_version+1:raise HTTPException(409,"Order mismatch")
+            return {"ok":True,"gift_id":gid,"message_id":prior["message_id"],"version":prior["version"]}
+        row=upgrade_owned(c,gid,n)
+        money_active(c,peer)
+        if c.execute("SELECT 1 FROM blocks WHERE (owner=? AND peer=?) OR (owner=? AND peer=?)",(n,peer,peer,n)).fetchone():
+            raise HTTPException(403,"Gift unavailable")
+        version=c.execute("SELECT COALESCE(MAX(version),0) FROM gift_transfers WHERE gift_id=?",(gid,)).fetchone()[0]
+        if version!=body.expected_version:raise HTTPException(409,"GIFT_OWNERSHIP_CHANGED")
+        title=c.execute("SELECT name FROM catalog_gifts WHERE kind=?",(row["kind"],)).fetchone()
+        title=title["name"] if title else row["kind"]
+        collectible=collectible_gift(c,gid)
+        if collectible:title=f'{collectible["title"]} #{collectible["num"]}'
+        def name(number):
+            p=c.execute("SELECT name FROM profiles WHERE number=?",(number,)).fetchone()
+            return (p["name"] if p else number) or number
+        sender_name,recipient_name=name(n),name(peer)
+        now=int(time.time())
+        c.execute("UPDATE gifts SET recipient=? WHERE id=? AND recipient=?",(peer,gid,n))
+        # New owner chooses whether to display the gift publicly.
+        c.execute("INSERT INTO gift_details(gift_id,visible) VALUES (?,0) ON CONFLICT(gift_id) DO UPDATE SET visible=0",(gid,))
+        text=f'🎁 {sender_name} передал(а) подарок «{title}» пользователю {recipient_name}.'
+        mid=c.execute("INSERT INTO messages(sender,recipient,body,created) VALUES (?,?,?,?)",(n,peer,text,now)).lastrowid
+        c.execute("INSERT INTO gift_transfers VALUES (?,?,?,?,?,?,?,?,?)",(mid,gid,n,peer,body.request_id,version+1,title,sender_name,recipient_name))
+        c.commit()
+    return {"ok":True,"gift_id":gid,"message_id":mid,"version":version+1}
 
 class GiftVisibility(BaseModel):
     visible:bool
@@ -2535,7 +2602,7 @@ def send_gift(body:GiftSend,request:Request):
         c.execute("BEGIN IMMEDIATE")
         require_peer(c,peer)
         if body.request_id:
-            prior=c.execute("SELECT g.serial,g.kind,g.recipient FROM gift_orders o JOIN gifts g ON g.id=o.gift_id WHERE o.sender=? AND o.request_id=?",(n,body.request_id)).fetchone()
+            prior=c.execute("SELECT g.serial,g.kind,COALESCE((SELECT sender FROM gift_transfers tr WHERE tr.gift_id=g.id ORDER BY version LIMIT 1),g.recipient) AS recipient FROM gift_orders o JOIN gifts g ON g.id=o.gift_id WHERE o.sender=? AND o.request_id=?",(n,body.request_id)).fetchone()
             if prior:
                 if prior["kind"]!=body.kind or prior["recipient"]!=peer: raise HTTPException(409,"Order mismatch")
                 c.commit()
@@ -2576,7 +2643,7 @@ def gift_rating(c,n):
     # Count actual paid gifts once, excluding gifts to oneself and admin grants.
     points=c.execute("""SELECT COALESCE(SUM(p.price),0) FROM gifts g JOIN
        (SELECT gift_id,MAX(price) AS price FROM gift_receipts GROUP BY gift_id) p ON p.gift_id=g.id
-       WHERE g.sender=? AND g.recipient<>g.sender AND NOT EXISTS(SELECT 1 FROM gift_sales sale WHERE sale.gift_id=g.id)""",(n,)).fetchone()[0]
+       WHERE g.sender=? AND COALESCE((SELECT sender FROM gift_transfers tr WHERE tr.gift_id=g.id ORDER BY version LIMIT 1),g.recipient)<>g.sender AND NOT EXISTS(SELECT 1 FROM gift_sales sale WHERE sale.gift_id=g.id)""",(n,)).fetchone()[0]
     return {"points":points,"level":1+points//1000,"next_level_points":(points//1000+1)*1000}
 
 # Internal collectible upgrades. No blockchain minting or external payments.
