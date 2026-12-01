@@ -129,6 +129,7 @@ def init():
         CREATE INDEX IF NOT EXISTS room_members_number_room ON room_members(number,room_id);
         CREATE TABLE IF NOT EXISTS gift_orders (sender TEXT NOT NULL, request_id TEXT NOT NULL, gift_id INTEGER NOT NULL, PRIMARY KEY(sender,request_id));
         CREATE TABLE IF NOT EXISTS gift_transfers (message_id INTEGER PRIMARY KEY,gift_id INTEGER NOT NULL,sender TEXT NOT NULL,recipient TEXT NOT NULL,request_id TEXT NOT NULL,version INTEGER NOT NULL,title TEXT NOT NULL,sender_name TEXT NOT NULL,recipient_name TEXT NOT NULL,UNIQUE(sender,request_id),UNIQUE(gift_id,version));
+        CREATE TABLE IF NOT EXISTS gift_transfer_cards (message_id INTEGER PRIMARY KEY,collectible TEXT NOT NULL,catalog_id INTEGER NOT NULL);
         CREATE TABLE IF NOT EXISTS catalog_gifts (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT UNIQUE NOT NULL, name TEXT NOT NULL, emoji TEXT NOT NULL DEFAULT '', price INTEGER NOT NULL, supply INTEGER NOT NULL DEFAULT 0, issued INTEGER NOT NULL DEFAULT 0, rarity TEXT NOT NULL DEFAULT 'common', upgrade_enabled INTEGER NOT NULL DEFAULT 0, active INTEGER NOT NULL DEFAULT 1, art TEXT NOT NULL DEFAULT '', asset TEXT NOT NULL DEFAULT '');
         CREATE TABLE IF NOT EXISTS gift_art (id TEXT PRIMARY KEY, data BLOB NOT NULL);
         CREATE TABLE IF NOT EXISTS gift_numbers (gift_id INTEGER PRIMARY KEY, num INTEGER NOT NULL);
@@ -2577,11 +2578,46 @@ def gift_transfer_notice(c,mid,viewer):
     row=c.execute("SELECT gift_id,sender,recipient,title,sender_name,recipient_name,version FROM gift_transfers WHERE message_id=?",(mid,)).fetchone()
     if not row:return None
     item=dict(row)
+    snapshot=c.execute("SELECT collectible,catalog_id FROM gift_transfer_cards WHERE message_id=?",(mid,)).fetchone()
+    if snapshot:
+        item["collectible"]=json.loads(snapshot["collectible"])
+        item["catalog_gift_id"]=str(830000000000000000+snapshot["catalog_id"]-1)
+    else:
+        # Legacy receipts: upgrades are immutable. Match the exact recorded title
+        # and number so a later upgrade cannot turn a normal transfer into an NFT.
+        data=collectible_gift(c,row["gift_id"])
+        if data and row["title"]==f'{data["title"]} #{data["num"]}':
+            catalog=c.execute("SELECT id FROM catalog_gifts WHERE kind=?",(data["kind"],)).fetchone()
+            if catalog:
+                item["collectible"]=data
+                item["catalog_gift_id"]=str(830000000000000000+catalog["id"]-1)
     if viewer==row["sender"]:
         item["text"]=f'🎁 Вы передали подарок «{row["title"]}» пользователю {row["recipient_name"]}.'
     else:
         item["text"]=f'🎁 {row["sender_name"]} передал(а) вам подарок «{row["title"]}».'
     return item
+
+@app.get("/v1/gifts/unique/{slug}")
+def unique_gift_details(slug:str,request:Request):
+    _,n=session(request)
+    if not re.fullmatch(r"[a-z0-9-]{1,80}-[0-9]{1,12}",slug):raise HTTPException(404,"Gift not found")
+    kind,num=slug.rsplit("-",1)
+    with db() as c:
+        row=c.execute("""SELECT u.gift_id,u.attributes,g.recipient,cg.id AS catalog_id,COALESCE(d.visible,0) AS visible
+            FROM gift_upgrades u JOIN gifts g ON g.id=u.gift_id JOIN catalog_gifts cg ON cg.kind=g.kind
+            LEFT JOIN gift_details d ON d.gift_id=g.id WHERE u.kind=? AND u.num=?""",(kind,int(num))).fetchone()
+        if not row:raise HTTPException(404,"Gift not found")
+        owner=row["recipient"]
+        participant=c.execute("SELECT 1 FROM gift_transfers WHERE gift_id=? AND (sender=? OR recipient=?)",(row["gift_id"],n,n)).fetchone()
+        blocked=c.execute("SELECT 1 FROM blocks WHERE (owner=? AND peer=?) OR (owner=? AND peer=?)",(n,owner,owner,n)).fetchone()
+        if owner!=n and not participant and (not row["visible"] or blocked):raise HTTPException(404,"Gift not found")
+        # A previous holder may see the NFT but not the identity of a later
+        # private owner, unless directly involved in that latest transfer.
+        latest=c.execute("SELECT sender,recipient FROM gift_transfers WHERE gift_id=? ORDER BY version DESC LIMIT 1",(row["gift_id"],)).fetchone()
+        reveal=owner==n or (not blocked and (row["visible"] or (latest and n in (latest["sender"],latest["recipient"]))))
+        data=json.loads(row["attributes"])
+        catalog_id=str(830000000000000000+row["catalog_id"]-1)
+    return {"collectible":data,"catalog_gift_id":catalog_id,"owner":public_profile(owner,own=owner==n) if reveal else None}
 
 @app.post("/v1/gifts/{gid}/transfer")
 def transfer_gift(gid:int,body:GiftTransfer,request:Request):
@@ -2617,6 +2653,9 @@ def transfer_gift(gid:int,body:GiftTransfer,request:Request):
         text=f'🎁 {sender_name} передал(а) подарок «{title}» пользователю {recipient_name}.'
         mid=c.execute("INSERT INTO messages(sender,recipient,body,created) VALUES (?,?,?,?)",(n,peer,text,now)).lastrowid
         c.execute("INSERT INTO gift_transfers VALUES (?,?,?,?,?,?,?,?,?)",(mid,gid,n,peer,body.request_id,version+1,title,sender_name,recipient_name))
+        if collectible:
+            catalog=c.execute("SELECT id FROM catalog_gifts WHERE kind=?",(row["kind"],)).fetchone()
+            if catalog:c.execute("INSERT INTO gift_transfer_cards VALUES (?,?,?)",(mid,json.dumps(collectible,ensure_ascii=False),catalog["id"]))
         c.commit()
     return {"ok":True,"gift_id":gid,"message_id":mid,"version":version+1}
 

@@ -238,6 +238,17 @@ class MessagingTest(unittest.TestCase):
                         self.assertIn(phrase,receipt["text"])
                         self.assertIsNone(receipt["gift"])
                         self.assertEqual(receipt["gift_transfer"]["gift_id"],gid)
+                        card=receipt["gift_transfer"]
+                        if kind=="jester-hat":
+                            self.assertEqual(card["collectible"],own["collectible"])
+                            self.assertTrue(card["catalog_gift_id"].isdigit())
+                            info=client.get("/v1/gifts/unique/"+own["collectible"]["slug"],headers=headers)
+                            self.assertEqual(info.status_code,200,info.text)
+                            self.assertEqual(info.json()["owner"]["number"],b)
+                            self.assertEqual(info.json()["collectible"],own["collectible"])
+                            self.assertEqual(client.get("/v1/gifts/unique/"+own["collectible"]["slug"],headers=hc).status_code,404)
+                        else:
+                            self.assertNotIn("collectible",card)
                         sync=client.get("/v1/sync?after="+str(mid-1),headers=headers).json()["messages"]
                         self.assertIn(mid,[x["id"] for x in sync])
                     self.assertEqual(client.put(f"/v1/messages/{mid}",headers=ha,json={"text":"forged"}).status_code,400)
