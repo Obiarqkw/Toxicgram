@@ -411,6 +411,11 @@ public class MainActivity extends Activity {
             for(int i=0;i<arr.length();i++){
                 JSONObject msg=arr.optJSONObject(i);if(msg==null)continue;boolean mine=account.equals(msg.optString("sender"));long created=msg.optLong("created");String day=DateFormat.format("dd MMMM yyyy",new Date(created*1000L)).toString();
                 if(!day.equals(previousDay)){TextView date=label(day,12,Color.WHITE,true);date.setGravity(Gravity.CENTER);date.setPadding(dp(12),dp(5),dp(12),dp(5));date.setBackground(shape(0xff64758a,16));LinearLayout.LayoutParams datep=new LinearLayout.LayoutParams(-2,-2);datep.gravity=Gravity.CENTER;datep.setMargins(0,dp(8),0,dp(12));history.addView(date,datep);previousDay=day;}
+                JSONObject transfer=msg.optJSONObject("gift_transfer");
+                if(transfer!=null && transfer.optJSONObject("collectible")!=null){
+                    history.addView(nftTransferCard(transfer,mine,msg),new LinearLayout.LayoutParams(-1,-2));
+                    continue;
+                }
                 LinearLayout bubble=column();bubble.setPadding(dp(12),dp(8),dp(10),dp(6));GradientDrawable bg=new GradientDrawable();bg.setColor(mine?OUT:CARD);float rad=dp(16),tail=dp(4);bg.setCornerRadii(mine?new float[]{rad,rad,rad,rad,tail,tail,rad,rad}:new float[]{rad,rad,rad,rad,rad,rad,tail,tail});bubble.setBackground(bg);
                 JSONObject attachment=msg.optJSONObject("attachment");TextView body=label(msg.optString("text"),16,INK,false);body.setMaxWidth(Math.min(dp(310),(int)(getResources().getDisplayMetrics().widthPixels*.76)));body.setTextIsSelectable(false);bubble.addView(body,new LinearLayout.LayoutParams(-2,-2));if(attachment!=null){String aid=attachment.optString("id"),filename=attachment.optString("name","file"),mime=attachment.optString("mime");if(mime.startsWith("image/")){ImageView preview=new ImageView(this);preview.setScaleType(ImageView.ScaleType.CENTER_CROP);preview.setBackground(shape(CHAT,10));bubble.addView(preview,new LinearLayout.LayoutParams(dp(220),dp(150)));loadImage(aid,preview,512);preview.setOnClickListener(v->saveAttachment(aid,filename,mime));}TextView download=label("↓  Сохранить файл · "+(attachment.optLong("size")/1024)+" КБ",13,PURPLE,true);download.setPadding(0,dp(8),0,dp(5));bubble.addView(download);download.setOnClickListener(v->saveAttachment(aid,filename,mime));if(mime.startsWith("audio/")){TextView play=label("▶  Воспроизвести",16,PURPLE,true);play.setPadding(0,dp(8),0,dp(5));bubble.addView(play);play.setOnClickListener(v->playAudio(aid));}}JSONArray reactions=msg.optJSONArray("reactions");if(reactions!=null&&reactions.length()>0){StringBuilder emojis=new StringBuilder();for(int ri=0;ri<reactions.length();ri++){JSONObject rx=reactions.optJSONObject(ri);if(rx!=null)emojis.append(rx.optString("emoji")).append(" ").append(rx.optInt("count")).append("  ");}TextView reaction=label(emojis.toString().trim(),14,PURPLE,true);bubble.addView(reaction);}
                 TextView stamp=label((msg.optLong("edited")>0?"изм. ":"")+DateFormat.format("HH:mm",new Date(created*1000L)).toString()+(mine?(msg.optBoolean("read")?"  ✓✓":"  ✓"):""),11,mine?PURPLE:MUTED,false);stamp.setGravity(Gravity.RIGHT);LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(-1,-2);tp.topMargin=dp(3);bubble.addView(stamp,tp);LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-2,-2);bp.gravity=mine?Gravity.RIGHT:Gravity.LEFT;bp.bottomMargin=dp(5);history.addView(bubble,bp);View.OnLongClickListener actions=v->{messageActions(msg,mine,peer,name,info);return true;};bubble.setOnLongClickListener(actions);body.setOnLongClickListener(actions);
@@ -570,6 +575,68 @@ public class MainActivity extends Activity {
             for(int j=0;j<arr.length();j++){JSONObject msg=arr.optJSONObject(j);if(msg==null)continue;boolean mine=account.equals(msg.optString("sender"));LinearLayout bubble=column();bubble.setPadding(dp(12),dp(8),dp(12),dp(8));bubble.setBackground(shape(mine?OUT:CARD,16));if(!mine)bubble.addView(label(msg.optString("name"),13,PURPLE,true));TextView text=label(msg.optString("text"),16,INK,false);text.setMaxWidth((int)(getResources().getDisplayMetrics().widthPixels*.76));bubble.addView(text);TextView time=label(timeLabel(msg.optLong("created")),11,MUTED,false);time.setGravity(Gravity.RIGHT);bubble.addView(time);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-2,-2);p.gravity=mine?Gravity.RIGHT:Gravity.LEFT;p.bottomMargin=dp(6);list.addView(bubble,p);}sc.post(()->sc.fullScroll(View.FOCUS_DOWN));});}catch(Exception e){runOnUiThread(()->{loading[0]=false;if(!isDestroyed()&&page==current)info.setText("Не удалось обновить");});}});};
         if(canPost){LinearLayout compose=horizontal();compose.setPadding(dp(8),dp(6),dp(8),dp(6));EditText text=new EditText(this);text.setHint("Сообщение");text.setTextColor(INK);text.setHintTextColor(MUTED);text.setMaxLines(4);text.setFilters(new InputFilter[]{new InputFilter.LengthFilter(4000)});text.setBackground(shape(CARD,24));text.setPadding(dp(14),dp(10),dp(14),dp(10));compose.addView(text,new LinearLayout.LayoutParams(0,-2,1));ImageButton send=circleAction("send","Отправить",()->{});compose.addView(send,new LinearLayout.LayoutParams(dp(46),dp(46)));send.setOnClickListener(v->{String msg=text.getText().toString().trim();if(msg.isEmpty())return;send.setEnabled(false);String token=session;network.execute(()->{try{request("POST","/v1/rooms/"+rid+"/messages",data("text",msg),token);runOnUiThread(()->{if(!isDestroyed()&&page==current){send.setEnabled(true);if(text.getText().toString().trim().equals(msg))text.setText("");load.run();}});}catch(Exception e){runOnUiThread(()->{if(!isDestroyed()&&page==current){send.setEnabled(true);info.setText("Не удалось отправить");}});}});});layout.addView(compose);}else{TextView readOnly=label("Публикации доступны владельцу канала",13,MUTED,false);readOnly.setGravity(Gravity.CENTER);readOnly.setPadding(0,dp(12),0,dp(12));layout.addView(readOnly);}
         load.run();timer.postDelayed(new Runnable(){public void run(){if(isDestroyed()||page!=current)return;if(foreground)load.run();timer.postDelayed(this,5000);}},5000);
+    }
+
+    int nftColor(JSONObject data,String key,int fallback){
+        return data==null?fallback:0xff000000|(data.optInt(key,fallback)&0xffffff);
+    }
+    void nftArtwork(String asset,com.airbnb.lottie.LottieAnimationView view,boolean repeat){
+        if(!asset.matches("[a-f0-9]{64}"))return;
+        view.setRepeatCount(repeat?-1:0);
+        view.setFailureListener(error->{view.setContentDescription("Модель недоступна");});
+        // Lottie accepts decompressed JSON; the server stores original TGS.
+        mediaNetwork.execute(()->{
+            try{
+                HttpsURLConnection c=(HttpsURLConnection)new URL(BASE+"/v1/gift-art/"+asset).openConnection();
+                c.setConnectTimeout(10000);c.setReadTimeout(10000);
+                String json;
+                try(InputStream raw=c.getInputStream();java.util.zip.GZIPInputStream gzip=new java.util.zip.GZIPInputStream(raw);ByteArrayOutputStream out=new ByteArrayOutputStream()){
+                    byte[] buf=new byte[8192];int n;while((n=gzip.read(buf))!=-1){if(out.size()+n>4000000)throw new IOException("Gift too large");out.write(buf,0,n);}json=out.toString("UTF-8");
+                }finally{c.disconnect();}
+                runOnUiThread(()->{if(!isDestroyed()){view.setAnimationFromJson(json,asset);if(repeat)view.playAnimation();else view.setProgress(0.5f);}});
+            }catch(Exception e){runOnUiThread(()->view.setContentDescription("Модель недоступна"));}
+        });
+    }
+    TextView nftText(String value,int size,int color,boolean bold){
+        TextView t=label(value,size,color,bold);t.setGravity(Gravity.CENTER);return t;
+    }
+    LinearLayout nftTransferCard(JSONObject transfer,boolean mine,JSONObject msg){
+        JSONObject nft=transfer.optJSONObject("collectible"),back=nft.optJSONObject("backdrop"),model=nft.optJSONObject("model"),symbol=nft.optJSONObject("symbol");
+        LinearLayout outer=column();outer.setGravity(Gravity.CENTER_HORIZONTAL);outer.setPadding(0,dp(8),0,dp(8));
+        String title=nft.optString("title","Коллекционный подарок")+" #"+nft.optLong("num");
+        int center=nftColor(back,"center",0xff7458a4),edge=nftColor(back,"edge",0xff39265d),fg=Color.WHITE;
+        LinearLayout card=column();card.setGravity(Gravity.CENTER_HORIZONTAL);card.setPadding(dp(12),dp(12),dp(12),dp(10));
+        GradientDrawable gradient=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{center,edge});gradient.setCornerRadius(dp(18));card.setBackground(gradient);
+        outer.addView(card,new LinearLayout.LayoutParams(Math.min(dp(264),getResources().getDisplayMetrics().widthPixels-dp(48)),-2));
+        card.addView(nftText(mine?"Вы передали подарок":"Вам передали подарок",14,fg,true),new LinearLayout.LayoutParams(-1,-2));
+        FrameLayout artwork=new FrameLayout(this);card.addView(artwork,new LinearLayout.LayoutParams(-1,dp(150)));
+        if(symbol!=null){
+            com.airbnb.lottie.LottieAnimationView pattern=new com.airbnb.lottie.LottieAnimationView(this);
+            pattern.setAlpha(0.28f);FrameLayout.LayoutParams p=new FrameLayout.LayoutParams(dp(54),dp(54),Gravity.TOP|Gravity.RIGHT);artwork.addView(pattern,p);nftArtwork(symbol.optString("asset"),pattern,false);
+        }
+        com.airbnb.lottie.LottieAnimationView animation=new com.airbnb.lottie.LottieAnimationView(this);
+        FrameLayout.LayoutParams ap=new FrameLayout.LayoutParams(dp(146),dp(146),Gravity.CENTER);artwork.addView(animation,ap);
+        if(model!=null)nftArtwork(model.optString("asset"),animation,true);
+        card.addView(nftText(title,18,fg,true),new LinearLayout.LayoutParams(-1,-2));
+        card.addView(nftText(mine?"Получатель: "+transfer.optString("recipient_name"):"Отправитель: "+transfer.optString("sender_name"),13,fg,false),new LinearLayout.LayoutParams(-1,-2));
+        TextView open=nftText("Посмотреть подарок",15,fg,true);open.setBackground(shape(0x33ffffff,12));open.setPadding(0,dp(10),0,dp(10));
+        LinearLayout.LayoutParams op=new LinearLayout.LayoutParams(-1,-2);op.topMargin=dp(12);card.addView(open,op);
+        open.setOnClickListener(v->showNftTransferDetails(nft));
+        TextView stamp=nftText(DateFormat.format("HH:mm",new Date(msg.optLong("created")*1000L)).toString()+(mine?(msg.optBoolean("read")?"  ✓✓":"  ✓"):""),11,fg,false);card.addView(stamp,new LinearLayout.LayoutParams(-1,-2));
+        return outer;
+    }
+    void showNftTransferDetails(JSONObject nft){
+        String slug=nft.optString("slug");
+        if(!slug.matches("[a-z0-9-]{1,80}-[0-9]{1,12}"))return;
+        call("GET","/v1/gifts/unique/"+slug,null,result->{
+            JSONObject data=result.optJSONObject("collectible");if(data==null)data=nft;
+            StringBuilder details=new StringBuilder();
+            JSONObject owner=result.optJSONObject("owner");
+            details.append("Владелец: ").append(owner==null?"Скрыт":owner.optString("name","Скрыт")).append("\n\n");
+            String[] keys={"model","backdrop","symbol"},names={"Модель","Фон","Узор"};
+            for(int i=0;i<keys.length;i++){JSONObject attr=data.optJSONObject(keys[i]);if(attr!=null)details.append(names[i]).append(": ").append(attr.optString("name")).append(" · ").append(attr.optInt("permille")/10.0).append("%\n");}
+            new android.app.AlertDialog.Builder(this).setTitle(data.optString("title")+" #"+data.optLong("num")).setMessage(details.toString()).setPositiveButton("Закрыть",null).show();
+        },null,null);
     }
     void messageActions(JSONObject msg,boolean mine,String peer,String name,TextView info){
         long id=msg.optLong("id");String value=msg.optString("text");
