@@ -97,6 +97,8 @@ def init():
         WHEN EXISTS(SELECT 1 FROM collectible_names WHERE username=NEW.username COLLATE NOCASE AND owner<>NEW.number)
         BEGIN SELECT RAISE(ABORT,'Collectible username reserved'); END;
         CREATE TABLE IF NOT EXISTS reactions (message_id INTEGER NOT NULL, owner TEXT NOT NULL, emoji TEXT NOT NULL, PRIMARY KEY(message_id,owner));
+        CREATE TABLE IF NOT EXISTS reaction_changes (id INTEGER PRIMARY KEY AUTOINCREMENT,message_id INTEGER NOT NULL UNIQUE);
+        CREATE TRIGGER IF NOT EXISTS clear_reaction_change AFTER DELETE ON messages BEGIN DELETE FROM reaction_changes WHERE message_id=OLD.id; END;
         CREATE TABLE IF NOT EXISTS blocks (owner TEXT NOT NULL, peer TEXT NOT NULL, PRIMARY KEY(owner,peer));
         CREATE TABLE IF NOT EXISTS rooms (id TEXT PRIMARY KEY, owner TEXT NOT NULL, title TEXT NOT NULL, kind TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS room_members (room_id TEXT NOT NULL, number TEXT NOT NULL, PRIMARY KEY(room_id,number));
@@ -1371,7 +1373,7 @@ def claim_rewards(request:Request):
         return dict(reward_state(c,n,now),credited=data["available"])
 
 @app.get("/v1/sync")
-def sync_messages(request:Request,after:int=0,ghost:bool=False,deleted_after:int=0):
+def sync_messages(request:Request,after:int=0,ghost:bool=False,deleted_after:int=0,reaction_after:int=0):
     _,n=session(request)
     if after<0:raise HTTPException(400,"Invalid cursor")
     now=int(time.time())
@@ -1422,9 +1424,12 @@ def sync_messages(request:Request,after:int=0,ghost:bool=False,deleted_after:int
         freeze=freeze_status(c,n)
         launcher=c.execute("SELECT default_icon FROM launcher_config WHERE id=1").fetchone()[0]
         active_premium=premium_status(c,n)["active"]
+        changes=c.execute("""SELECT rc.id,rc.message_id,m.sender,m.recipient FROM reaction_changes rc JOIN messages m ON m.id=rc.message_id WHERE rc.id>? AND (m.sender=? OR m.recipient=?) AND NOT EXISTS(SELECT 1 FROM hidden_messages h WHERE h.owner=? AND h.message_id=m.id) ORDER BY rc.id LIMIT 101""",(max(0,reaction_after),n,n,n)).fetchall()
+        reaction_events=[dict(x,reactions=reaction_state(c,x["message_id"],n)) for x in changes[:100]]
+        reaction_cursor=changes[min(99,len(changes)-1)]["id"] if changes else max(0,reaction_after)
         deleted=c.execute("SELECT id,message_id,sender FROM message_tombstones WHERE recipient=? AND id>? AND deleted>? ORDER BY id LIMIT 101",(n,max(0,deleted_after),now-2592000)).fetchall()
     deletion_cursor=deleted[min(99,len(deleted)-1)]["id"] if deleted else max(0,deleted_after)
-    return {"deleted_messages":[dict(x) for x in deleted[:100]],"deleted_cursor":deletion_cursor,"messages":delivered,"users":profiles,"statuses":statuses,"cursor":cursor,"more":len(rows)>100 or len(deleted)>100,"server_time":now,"account_freeze":freeze,"launcher_icon_default":launcher,"premium_active":active_premium}
+    return {"reaction_events":reaction_events,"reaction_cursor":reaction_cursor,"deleted_messages":[dict(x) for x in deleted[:100]],"deleted_cursor":deletion_cursor,"messages":delivered,"users":profiles,"statuses":statuses,"cursor":cursor,"more":len(rows)>100 or len(deleted)>100 or len(changes)>100,"server_time":now,"account_freeze":freeze,"launcher_icon_default":launcher,"premium_active":active_premium}
 
 @app.get("/v1/chats/{number}/messages")
 def history(number:str,request:Request,after:int=0,before:int=0):
@@ -1450,7 +1455,7 @@ def history(number:str,request:Request,after:int=0,before:int=0):
             item["gift"]=gift_receipt(c,item["id"])
             item["gift_transfer"]=gift_transfer_notice(c,item["id"],n)
             if item["gift_transfer"]:item["text"]=item["gift_transfer"]["text"]
-            item["reactions"]=[dict(x) for x in c.execute("SELECT emoji,COUNT(*) AS count FROM reactions WHERE message_id=? GROUP BY emoji",(item["id"],))]
+            item["reactions"]=reaction_state(c,item["id"],n)
             item["read"]=bool(c.execute("SELECT 1 FROM read_state WHERE owner=? AND peer=? AND last_id>=?",(item["recipient"],item["sender"],item["id"])).fetchone()) or item["recipient"]==item["sender"]
             result.append(item)
     return {"messages":result}
@@ -1553,6 +1558,9 @@ def mark_read(number:str,body:MarkRead,request:Request):
         c.execute("INSERT INTO read_state VALUES (?,?,?) ON CONFLICT(owner,peer) DO UPDATE SET last_id=MAX(last_id,excluded.last_id)",(n,peer,last))
     return {"ok":True}
 
+def reaction_state(c,mid,viewer):
+    return [dict(x) for x in c.execute("SELECT emoji,COUNT(*) AS count,MAX(owner=?) AS chosen FROM reactions WHERE message_id=? GROUP BY emoji",(viewer,mid))]
+
 class Reaction(BaseModel):
     emoji: str = Field(max_length=16)
 
@@ -1564,14 +1572,19 @@ def react(mid:int, body:Reaction, request:Request):
     if body.emoji not in normal+extra:raise HTTPException(400,"Unsupported reaction")
     with db() as c:
         c.execute("BEGIN IMMEDIATE")
-        own_message(c,n,mid)
+        message=own_message(c,n,mid)
+        peer=message["recipient"] if message["sender"]==n else message["sender"]
+        if c.execute("SELECT 1 FROM blocks WHERE (owner=? AND peer=?) OR (owner=? AND peer=?)",(n,peer,peer,n)).fetchone():raise HTTPException(403,"Messaging unavailable")
         if body.emoji in extra and not premium_status(c,n)["active"]:raise HTTPException(403,"PREMIUM_REQUIRED")
         if body.emoji:
             c.execute("INSERT INTO reactions VALUES (?,?,?) ON CONFLICT(message_id,owner) DO UPDATE SET emoji=excluded.emoji",(mid,n,body.emoji))
         else:
             c.execute("DELETE FROM reactions WHERE message_id=? AND owner=?",(mid,n))
+        c.execute("DELETE FROM reaction_changes WHERE message_id=?",(mid,))
+        c.execute("INSERT INTO reaction_changes(message_id) VALUES (?)",(mid,))
+        result=reaction_state(c,mid,n)
         c.commit()
-    return {"ok":True}
+    return {"ok":True,"reactions":result}
 
 class BlockUpdate(BaseModel):
     blocked: bool

@@ -910,6 +910,10 @@ class StoryRatingTests(unittest.TestCase):
                 self.assertEqual(client.put(f"/v1/messages/{mid}/reaction",headers=ho,json={"emoji":"💎"}).status_code,403)
                 self.assertEqual(client.put(f"/v1/messages/{mid}/reaction",headers=h,json={"emoji":"💎"}).status_code,200)
                 self.assertEqual(client.get("/v1/chats/"+n+"/messages",headers=ho).json()["messages"][-1]["reactions"][0]["emoji"],"💎")
+                ev=client.get("/v1/sync?reaction_after=0",headers=ho).json()["reaction_events"][-1]
+                self.assertEqual(ev["message_id"],mid)
+                self.assertEqual(ev["reactions"][0]["chosen"],0)
+                self.assertEqual(client.get("/v1/sync?reaction_after="+str(ev["id"]),headers=ho).json()["reaction_events"],[])
                 with server.db() as c:c.execute("UPDATE premium_subscriptions SET paid_until=0 WHERE number=?",(n,))
                 self.assertEqual(client.get("/v1/users/"+n,headers=ho).json()["premium_name_color"],-1)
                 self.assertEqual(client.get("/v1/premium",headers=h).json()["limits"]["attachment_mb"],24)
