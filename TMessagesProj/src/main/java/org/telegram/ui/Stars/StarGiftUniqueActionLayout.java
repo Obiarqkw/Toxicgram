@@ -231,6 +231,8 @@ public class StarGiftUniqueActionLayout {
         h += dp(9.33f);
         if (repost) {
             title = new Text(gift.title, 14, AndroidUtilities.bold());
+        } else if (org.telegram.tgnet.ToxicgramRpc.ENABLED && !action.upgrade && action.resale_amount == null && action.peer == null && messageObject.getDialogId() != UserConfig.getInstance(currentAccount).getClientUserId()) {
+            title = new Text(out ? "Вы передали подарок" : "Вам передали подарок", 14, AndroidUtilities.bold());
         } else if (action.peer != null || UserObject.isService(messageObject.getDialogId())) {
             title = new Text(LocaleController.getString(R.string.Gift2UniqueTitle2), 14, AndroidUtilities.bold());
         } else if (messageObject.getDialogId() == UserConfig.getInstance(currentAccount).getClientUserId()) {
