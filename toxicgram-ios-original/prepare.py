@@ -57,6 +57,10 @@ def main():
         rows.append(bytes(row))
     (icons/"Icon.png").write_bytes(b"\x89PNG\r\n\x1a\n"+chunk(b"IHDR",struct.pack(">IIBBBBB",n,n,8,2,0,0,0))+chunk(b"IDAT",zlib.compress(b"".join(rows),9))+chunk(b"IEND",b""))
     edit("Telegram/BUILD",'    app_icons = [ ":{}_icon".format(name) for name in composer_icon_folders ],\n    alternate_icons = [\n        ":{}".format(name) for name in alternate_icon_folders\n    ],','    app_icons = glob(["Telegram-iOS/ToxicgramIcon.xcassets/**/*"]),\n    alternate_icons = [],')
+    # iOS 17 deployment target: replace deprecated diagnostic-only Mach-O APIs.
+    edit("submodules/BuildConfigExtra/Sources/BuildConfigExtra.m",
+         "    const NXArchInfo *archInfo = NXGetArchInfoFromCpuType(swap32(header->cputype), swap32(header->cpusubtype));\n    if (archInfo != NULL) {\n        printf(\"Architecture: %s\\n\", archInfo->name);\n    }",
+         "    // Log the Mach-O CPU fields directly; NXArchInfo was removed from supported iOS APIs.\n    printf(\"Architecture: CPU type %u, subtype %u\\n\", (unsigned)swap32(header->cputype), (unsigned)swap32(header->cpusubtype));")
     # The pinned rules_apple unconditionally embeds a device profile even when
     # upstream's disableProvisioningProfiles flag is set. Only skip this step
     # for the explicitly unsigned CI artifact; signed builds keep validation.
