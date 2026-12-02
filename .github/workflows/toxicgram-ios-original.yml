@@ -1,0 +1,131 @@
+name: Toxicgram original Telegram-iOS development build
+on:
+  push:
+    branches: [master]
+    paths: ['.github/workflows/toxicgram-ios-original.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: toxicgram-ios-original-launcher
+  cancel-in-progress: true
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      source_sha: ${{ steps.source.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ios-original
+          persist-credentials: false
+      - name: Record exact iOS revision
+        id: source
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - name: Validate overlay syntax and pinned revision
+        run: |
+          python3 -m py_compile toxicgram-ios-original/prepare.py
+          python3 -c 'import pathlib,re; assert re.fullmatch(r"[a-f0-9]{40}", pathlib.Path("toxicgram-ios-original/upstream.txt").read_text().strip())'
+          test -s toxicgram-ios-original/ToxicgramNative.swift
+      - name: Verify the overlay against the pinned upstream tree
+        run: |
+          set -euo pipefail
+          git init upstream-ios
+          git -C upstream-ios remote add origin https://github.com/TelegramMessenger/Telegram-iOS.git
+          git -C upstream-ios fetch --depth 1 origin "$(cat toxicgram-ios-original/upstream.txt)"
+          git -C upstream-ios checkout --detach FETCH_HEAD
+          git -C upstream-ios submodule update --init --depth 1 build-system/bazel-rules/rules_apple
+          python3 toxicgram-ios-original/prepare.py upstream-ios
+          git -C upstream-ios diff --check
+          grep -q -- '-Wno-error=deprecated-declarations' upstream-ios/build-system/Make/Make.py
+          grep -q -- '--keep_going' upstream-ios/build-system/Make/Make.py
+          python3 -c 'import json; d=json.load(open("upstream-ios/build-system/toxicgram-configuration.json")); assert d["bundle_id"] == "com.toxicgram.ios"'
+  build:
+    needs: preflight
+    runs-on: macos-26
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.preflight.outputs.source_sha }}
+          persist-credentials: false
+      - name: Fetch pinned original Telegram-iOS and submodules
+        run: |
+          set -euo pipefail
+          git init upstream-ios
+          git -C upstream-ios remote add origin https://github.com/TelegramMessenger/Telegram-iOS.git
+          git -C upstream-ios fetch --depth 1 origin "$(cat toxicgram-ios-original/upstream.txt)"
+          git -C upstream-ios checkout --detach FETCH_HEAD
+          git -C upstream-ios submodule update --init --recursive --depth 1 --jobs 8
+          git -C upstream-ios rev-parse HEAD
+      - name: Apply Toxicgram overlay
+        run: python3 toxicgram-ios-original/prepare.py upstream-ios
+      - name: Select compatible Xcode
+        run: |
+          set -euo pipefail
+          if [ -d /Applications/Xcode_26.6.app ]; then
+            sudo xcode-select -s /Applications/Xcode_26.6.app/Contents/Developer
+          fi
+          xcodebuild -version
+          test "$(xcodebuild -version | head -1)" = "Xcode 26.6"
+      - name: Parse Toxicgram Swift overlay and check Swift API models
+        run: |
+          set -euo pipefail
+          xcrun swiftc -frontend -parse toxicgram-ios-original/ToxicgramNative.swift
+          {
+            echo 'import Foundation'
+            sed -n '/^struct Profile: Decodable {/,/^enum Vault {/p' toxicgram-ios-original/ToxicgramNative.swift | sed '$d'
+          } > "$RUNNER_TEMP/toxicgram-models.swift"
+          xcrun swiftc -typecheck "$RUNNER_TEMP/toxicgram-models.swift"
+      - name: Restore compilation cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/toxicgram-bazel-cache
+          key: toxicgram-ios-bazel-xcode26.6-${{ hashFiles('toxicgram-ios-original/upstream.txt') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            toxicgram-ios-bazel-xcode26.6-${{ hashFiles('toxicgram-ios-original/upstream.txt') }}-
+      - name: Build original app target with Bazel
+        working-directory: upstream-ios
+        run: |
+          set -euo pipefail
+          python3 -u build-system/Make/Make.py --cacheDir="$HOME/toxicgram-bazel-cache" build --configurationPath=build-system/toxicgram-configuration.json --xcodeManagedCodesigning --configuration=release_arm64 --buildNumber="${{ github.run_number }}" 2>&1 | tee "$RUNNER_TEMP/toxicgram-bazel.log"
+      - name: Upload Bazel diagnostic log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Toxicgram-iOS-build-log
+          path: ${{ runner.temp }}/toxicgram-bazel.log
+          if-no-files-found: ignore
+      - name: Preserve build cache for the next attempt
+        if: always() && !cancelled()
+        uses: actions/cache/save@v4
+        continue-on-error: true
+        with:
+          path: ~/toxicgram-bazel-cache
+          key: toxicgram-ios-bazel-xcode26.6-${{ hashFiles('toxicgram-ios-original/upstream.txt') }}-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Collect unsigned original-source IPA
+        run: |
+          set -euo pipefail
+          test -f upstream-ios/bazel-bin/Telegram/Telegram.ipa
+          mkdir -p output
+          cp upstream-ios/bazel-bin/Telegram/Telegram.ipa output/Toxicgram-original-unsigned.ipa
+          unzip -tq output/Toxicgram-original-unsigned.ipa
+          unzip -l output/Toxicgram-original-unsigned.ipa | tail -1
+          python3 - <<'PY'
+          import zipfile, plistlib
+          with zipfile.ZipFile("output/Toxicgram-original-unsigned.ipa") as z:
+              candidates = [p for p in z.namelist() if p.startswith("Payload/") and p.endswith(".app/Info.plist") and p.count("/") == 2]
+              assert len(candidates) == 1, candidates
+              p = candidates[0]
+              info = plistlib.loads(z.read(p))
+              assert info["CFBundleIdentifier"] == "com.toxicgram.ios", info["CFBundleIdentifier"]
+              exe = p.rsplit("/", 1)[0] + "/" + info["CFBundleExecutable"]
+              assert z.getinfo(exe).file_size > 0
+              print("Verified", info["CFBundleIdentifier"], info["CFBundleExecutable"], z.getinfo(exe).file_size, "bytes")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Toxicgram-original-iOS-unsigned-IPA
+          path: output/Toxicgram-original-unsigned.ipa
+          if-no-files-found: error
