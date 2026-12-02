@@ -38,15 +38,21 @@ struct Room: Decodable { let id: String; let title: String; let kind: String }
 struct Rooms: Decodable { let rooms: [Room] }
 struct Message: Decodable, Identifiable {
     let id: Int; let sender: String; let text: String; let created: Int; let name: String?
+    let gift_transfer: GiftTransferNotice?
 }
 struct Messages: Decodable { let messages: [Message] }
 struct Sent: Decodable { let id: Int; let created: Int }
 struct Money: Decodable { let stars: Int; let gram_milli: Int }
-struct GiftModel: Decodable { let name: String; let asset: String?; let center: Int?; let edge: Int? }
+struct GiftModel: Decodable { let name: String; let asset: String?; let center: Int?; let edge: Int?; let permille: Int? }
 struct Collectible: Decodable {
-    let title: String; let num: Int; let model: GiftModel; let backdrop: GiftModel; let symbol: GiftModel
+    let title: String; let num: Int; let slug: String?; let model: GiftModel; let backdrop: GiftModel; let symbol: GiftModel
 }
-struct Gift: Decodable, Identifiable { let id: Int; let kind: String; let collectible: Collectible? }
+struct Gift: Decodable, Identifiable { let id: Int; let kind: String; let collectible: Collectible?; let transfer_version: Int? }
+struct GiftTransferNotice: Decodable {
+    let sender_name: String; let recipient_name: String; let collectible: Collectible?
+}
+struct UniqueGiftDetails: Decodable { let collectible: Collectible; let owner: Profile? }
+struct TransferResult: Decodable { let ok: Bool; let gift_id: Int; let message_id: Int; let version: Int }
 struct GiftList: Decodable { let received: [Gift] }
 struct GiftItem: Decodable { let kind: String; let name: String; let price: Int; let upgrade_price: Int?; let active: Int; let asset: String? }
 struct Catalog: Decodable { let balance: Int; let catalog: [GiftItem] }
@@ -267,6 +273,10 @@ struct Conversation: View {
                     LazyVStack(spacing: 8) {
                         ForEach(messages) { m in
                             let own = m.sender == session.profile?.number
+                            if let receipt = m.gift_transfer, let nft = receipt.collectible {
+                                NFTReceiptCard(nft: nft, own: own, person: own ? receipt.recipient_name : receipt.sender_name, created: m.created)
+                                    .id(m.id)
+                            } else {
                             HStack {
                                 if own { Spacer(minLength: 48) }
                                 VStack(alignment: .leading, spacing: 4) {
@@ -276,6 +286,7 @@ struct Conversation: View {
                                 }.padding(10).background(own ? Color.blue.opacity(0.17) : Color.gray.opacity(0.13), in: RoundedRectangle(cornerRadius: 17))
                                 if !own { Spacer(minLength: 48) }
                             }.id(m.id)
+                            }
                         }
                     }.padding(12)
                 }.onChange(of: messages.last?.id) { _, value in if let value { proxy.scrollTo(value, anchor: .bottom) } }
@@ -297,6 +308,7 @@ struct GiftsScreen: View {
     @State private var balance = 0
     @State private var error = ""
     @State private var selected: Gift?
+    @State private var transferSelected: Gift?
     @State private var quote: Quote?
     @State private var processing = false
     func reload() async {
@@ -323,10 +335,15 @@ struct GiftsScreen: View {
             List {
                 Section { Label("\(balance) Toxic Stars", systemImage: "star.fill").foregroundStyle(.orange) }
                 if !error.isEmpty { Text(error).foregroundStyle(.red).font(.footnote) }
-                Section("Моя коллекция") {
+                Section("Моя коллекция · \(gifts.count)") {
                     ForEach(gifts) { g in
                         VStack(alignment: .leading, spacing: 5) {
-                            if let n = g.collectible { if let asset = n.model.asset { GiftArt(asset: asset).frame(width: 92, height: 92) }; Text("\(n.title) #\(n.num)").bold(); Text("\(n.model.name) · \(n.backdrop.name) · \(n.symbol.name)").font(.caption).foregroundStyle(.secondary) }
+                            if let n = g.collectible {
+                                if let asset = n.model.asset { GiftArt(asset: asset).frame(width: 92, height: 92) }
+                                Text("\(n.title) #\(n.num)").bold()
+                                Text("\(n.model.name) · \(n.backdrop.name) · \(n.symbol.name)").font(.caption).foregroundStyle(.secondary)
+                                Button("Передать подарок") { transferSelected = g }.disabled(g.transfer_version == nil || processing)
+                            }
                             else {
                                 if let asset = catalog.first(where: { $0.kind == g.kind })?.asset, !asset.isEmpty { GiftArt(asset: asset).frame(width: 76, height: 76) }
                                 Text(catalog.first(where: { $0.kind == g.kind })?.name ?? g.kind)
@@ -339,10 +356,130 @@ struct GiftsScreen: View {
                     ForEach(catalog.filter { $0.active != 0 }, id: \.kind) { g in HStack { Text(g.name); Spacer(); Text("⭐ \(g.price)").foregroundStyle(.secondary) } }
                 }
             }.navigationTitle("Подарки").task { await reload() }.refreshable { await reload() }
+            .sheet(item: $transferSelected, onDismiss: { Task { await reload() } }) { gift in
+                NFTTransferScreen(gift: gift).environmentObject(session)
+            }
             .confirmationDialog("Улучшить за \(quote?.price ?? 0) звёзд?", isPresented: Binding(get: { selected != nil }, set: { if !$0 && !processing { selected = nil } }), titleVisibility: .visible) {
                 if let g = selected, let q = quote { Button("Подтвердить") { Task { await upgrade(g, q) } } }
                 Button("Отмена", role: .cancel) { selected = nil; quote = nil }
             }
+        }
+    }
+}
+struct NFTReceiptCard: View {
+    let nft: Collectible
+    let own: Bool
+    let person: String
+    let created: Int
+    @State private var showDetails = false
+    static func color(_ rgb: Int?, fallback: Int) -> Color {
+        let v = rgb ?? fallback
+        return Color(red: Double((v >> 16) & 255) / 255, green: Double((v >> 8) & 255) / 255, blue: Double(v & 255) / 255)
+    }
+    var body: some View {
+        VStack(spacing: 8) {
+            ZStack {
+                if let asset = nft.symbol.asset {
+                    GiftArt(asset: asset).frame(width: 48, height: 48).opacity(0.35).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+                }
+                if let asset = nft.model.asset { GiftArt(asset: asset).frame(width: 116, height: 116) }
+            }.frame(height: 126)
+            Text(own ? "Вы передали подарок" : "Вам передали подарок").font(.subheadline.bold())
+            Text("\(nft.title) #\(nft.num)").font(.headline)
+            Text(person).font(.caption)
+            VStack(alignment: .leading, spacing: 5) {
+                HStack { Text("Модель"); Spacer(); Text(nft.model.name).bold() }
+                HStack { Text("Фон"); Spacer(); Text(nft.backdrop.name).bold() }
+                HStack { Text("Узор"); Spacer(); Text(nft.symbol.name).bold() }
+            }.font(.caption)
+            Button { showDetails = true } label: {
+                Text("Посмотреть подарок").font(.subheadline.bold()).frame(maxWidth: .infinity).padding(10).background(.white.opacity(0.18), in: Capsule())
+            }.buttonStyle(.plain)
+            Text(Date(timeIntervalSince1970: Double(created)), style: .time).font(.caption2).frame(maxWidth: .infinity, alignment: .trailing)
+        }.padding(14).foregroundStyle(.white).frame(maxWidth: 270)
+            .background(LinearGradient(colors: [Self.color(nft.backdrop.center, fallback: 0x7458a4), Self.color(nft.backdrop.edge, fallback: 0x39265d)], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 22))
+            .frame(maxWidth: .infinity)
+            .sheet(isPresented: $showDetails) { NFTDetailsScreen(snapshot: nft) }
+    }
+}
+struct NFTDetailsScreen: View {
+    @EnvironmentObject var session: Session
+    @Environment(\.dismiss) var dismiss
+    let snapshot: Collectible
+    @State private var current: UniqueGiftDetails?
+    @State private var error = ""
+    var nft: Collectible { current?.collectible ?? snapshot }
+    func attribute(_ title: String, _ model: GiftModel) -> some View {
+        HStack {
+            Text(title); Spacer(); Text(model.name)
+            if let rarity = model.permille { Text(String(format: "%.1f%%", Double(rarity) / 10)).foregroundStyle(.secondary) }
+        }
+    }
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    if let asset = nft.model.asset { GiftArt(asset: asset).frame(height: 180).frame(maxWidth: .infinity) }
+                    Text("\(nft.title) #\(nft.num)").font(.headline)
+                    if let current { Text("Владелец: \(current.owner?.name ?? "Скрыт")") }
+                    if !error.isEmpty { Text(error).font(.caption).foregroundStyle(.secondary) }
+                }
+                Section("Характеристики") {
+                    attribute("Модель", nft.model)
+                    attribute("Фон", nft.backdrop)
+                    attribute("Узор", nft.symbol)
+                }
+            }.navigationTitle("Коллекционный подарок").navigationBarTitleDisplayMode(.inline)
+                .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Закрыть") { dismiss() } } }
+                .task {
+                    guard let slug = snapshot.slug else { return }
+                    do { current = try await session.api.get("/v1/gifts/unique/\(API.segment(slug))") }
+                    catch { self.error = "Не удалось обновить сведения о владельце" }
+                }
+        }
+    }
+}
+struct NFTTransferScreen: View {
+    @EnvironmentObject var session: Session
+    @Environment(\.dismiss) var dismiss
+    let gift: Gift
+    @State private var recipient = ""
+    @State private var processing = false
+    @State private var confirmation = false
+    @State private var error = ""
+    @State private var requestID = UUID().uuidString
+    var target: String { recipient.trimmingCharacters(in: .whitespacesAndNewlines) }
+    func transfer() async {
+        guard !processing, !target.isEmpty, let version = gift.transfer_version else { return }
+        processing = true; defer { processing = false }
+        do {
+            let result: TransferResult = try await session.api.post("/v1/gifts/\(gift.id)/transfer", ["recipient": target, "expected_version": version, "request_id": requestID])
+            if result.ok { dismiss() } else { error = "Передача не подтверждена сервером" }
+        } catch { self.error = error.localizedDescription }
+    }
+    var body: some View {
+        NavigationStack {
+            Form {
+                if let nft = gift.collectible {
+                    Section {
+                        if let asset = nft.model.asset { GiftArt(asset: asset).frame(height: 140).frame(maxWidth: .infinity) }
+                        Text("\(nft.title) #\(nft.num)").bold()
+                    }
+                }
+                Section("Получатель") {
+                    TextField("Номер пользователя Toxicgram", text: $recipient).textInputAutocapitalization(.never).autocorrectionDisabled().disabled(processing)
+                        .onChange(of: recipient) { _, _ in requestID = UUID().uuidString }
+                }
+                if !error.isEmpty { Text(error).foregroundStyle(.red) }
+                Button("Передать навсегда") { confirmation = true }.disabled(processing || target.isEmpty || target == session.profile?.number)
+                if processing { ProgressView() }
+            }.navigationTitle("Передача NFT").navigationBarTitleDisplayMode(.inline)
+                .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Отмена") { dismiss() }.disabled(processing) } }
+                .interactiveDismissDisabled(processing)
+                .confirmationDialog("Передать подарок пользователю \(target)?", isPresented: $confirmation, titleVisibility: .visible) {
+                    Button("Подтвердить передачу", role: .destructive) { Task { await transfer() } }
+                    Button("Отмена", role: .cancel) {}
+                } message: { Text("Владелец изменится. Отменить передачу нельзя.") }
         }
     }
 }
