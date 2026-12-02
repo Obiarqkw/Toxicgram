@@ -6,12 +6,12 @@ import json, pathlib, sys, struct, zlib, binascii, shutil
 root=pathlib.Path(sys.argv[1]).resolve()
 overlay=pathlib.Path(__file__).resolve().parent
 
-def edit(path, old, new, expected_count=1):
+def edit(path, old, new, expected_count=1, replace_count=-1):
     p=root/path
     s=p.read_text()
     if s.count(old)!=expected_count:
         raise RuntimeError(f"Upstream anchor changed: {path}: {old[:120]}")
-    p.write_text(s.replace(old,new),encoding="utf-8")
+    p.write_text(s.replace(old,new,replace_count),encoding="utf-8")
 
 def main():
     import subprocess
@@ -62,7 +62,7 @@ def main():
     # for the explicitly unsigned CI artifact; signed builds keep validation.
     edit("build-system/bazel-rules/rules_apple/apple/internal/ios_rules.bzl",
          "    if platform_prerequisites.platform.is_device:\n        processor_partials.append(\n            partials.provisioning_profile_partial(\n                actions = actions,\n                profile_artifact = provisioning_profile,",
-         "    if platform_prerequisites.platform.is_device and (provisioning_profile or \"disable_legacy_signing\" not in features):\n        processor_partials.append(\n            partials.provisioning_profile_partial(\n                actions = actions,\n                profile_artifact = provisioning_profile,")
+         "    if platform_prerequisites.platform.is_device and (provisioning_profile or \"disable_legacy_signing\" not in features):\n        processor_partials.append(\n            partials.provisioning_profile_partial(\n                actions = actions,\n                profile_artifact = provisioning_profile,",5,1)
     # Explicitly disable unported extensions and real provisioning for development.
     edit("build-system/Make/Make.py","        if self.disable_provisioning_profiles:\n            combined_arguments += ['--//Telegram:disableProvisioningProfiles']\n\n        combined_arguments += self.common_args\n        combined_arguments += self.common_build_args","        if self.disable_provisioning_profiles:\n            combined_arguments += ['--//Telegram:disableProvisioningProfiles']\n        combined_arguments += ['--//Telegram:disableExtensions', '--features=disable_legacy_signing']\n\n        combined_arguments += self.common_args\n        combined_arguments += self.common_build_args",2)
     edit("build-system/Make/Make.py","    bazel_command_line.set_split_swiftmodules(arguments.enableParallelSwiftmoduleGeneration)\n\n    bazel_command_line.invoke_build()","    bazel_command_line.set_split_swiftmodules(arguments.enableParallelSwiftmoduleGeneration)\n    bazel_command_line.set_disable_provisioning_profiles()\n\n    bazel_command_line.invoke_build()")
