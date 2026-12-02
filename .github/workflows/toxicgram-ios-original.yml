@@ -10,8 +10,18 @@ concurrency:
   group: toxicgram-ios-original-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate overlay syntax and pinned revision
+        run: |
+          python3 -m py_compile toxicgram-ios-original/prepare.py
+          python3 -c 'import pathlib,re; assert re.fullmatch(r"[a-f0-9]{40}", pathlib.Path("toxicgram-ios-original/upstream.txt").read_text().strip())'
+          test -s toxicgram-ios-original/ToxicgramNative.swift
   build:
-    runs-on: macos-latest
+    runs-on: macos-26
     timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
@@ -34,11 +44,20 @@ jobs:
           fi
           xcodebuild -version
           test "$(xcodebuild -version | head -1)" = "Xcode 26.6"
+      - name: Parse Toxicgram Swift overlay
+        run: xcrun swiftc -frontend -parse toxicgram-ios-original/ToxicgramNative.swift
       - name: Build original app target with Bazel
         working-directory: upstream-ios
         run: |
           set -euo pipefail
-          python3 -u build-system/Make/Make.py --cacheDir="$HOME/toxicgram-bazel-cache" build --configurationPath=build-system/toxicgram-configuration.json --xcodeManagedCodesigning --configuration=release_arm64 --buildNumber="${{ github.run_number }}"
+          python3 -u build-system/Make/Make.py --cacheDir="$HOME/toxicgram-bazel-cache" build --configurationPath=build-system/toxicgram-configuration.json --xcodeManagedCodesigning --configuration=release_arm64 --buildNumber="${{ github.run_number }}" 2>&1 | tee "$RUNNER_TEMP/toxicgram-bazel.log"
+      - name: Upload Bazel diagnostic log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Toxicgram-iOS-build-log
+          path: ${{ runner.temp }}/toxicgram-bazel.log
+          if-no-files-found: ignore
       - name: Collect unsigned original-source IPA
         run: |
           set -euo pipefail
