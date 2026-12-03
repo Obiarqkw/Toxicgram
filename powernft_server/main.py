@@ -26,11 +26,20 @@ class Login(BaseModel):
     last_name:str|None=Field(default=None,max_length=128)
     username:str|None=Field(default=None,max_length=128)
     photo_url:str|None=Field(default=None,max_length=2048)
+class Design(BaseModel):
+    model_config=ConfigDict(extra="forbid")
+    gift_id:int=Field(gt=0,lt=2**63)
+    title:str=Field(max_length=100)
+    model:str=Field(min_length=1,max_length=150)
+    backdrop:str=Field(min_length=1,max_length=150)
+    pattern:str=Field(min_length=1,max_length=150)
+    number:int=Field(gt=0,le=999999999)
 class Profile(BaseModel):
     model_config=ConfigDict(extra="forbid")
     visible:bool=False
     slugs:list[Annotated[str,Field(pattern=r"^[A-Za-z0-9]{2,64}-[0-9]{1,12}$")]]=Field(default_factory=list,max_length=100)
     alias:str=Field(default="",max_length=40)
+    designs:list[Design]=Field(default_factory=list,max_length=30)
 def token_digest(s): return hashlib.sha256(s.encode()).hexdigest()
 def user(auth):
     if not auth or not auth.startswith("Bearer ") or len(auth)>180: raise HTTPException(401,"Authentication required")
@@ -77,14 +86,17 @@ def remove(authorization:str|None=Header(default=None)):
 @app.get("/v1/profiles/{uid}")
 def profile(uid:int):
     with db() as c: row=c.execute("SELECT body,updated FROM profiles WHERE uid=?",(uid,)).fetchone()
-    if not row: raise HTTPException(404,"No public collection")
-    p=json.loads(row[0])
-    if not p["visible"]: raise HTTPException(404,"No public collection")
-    return {"id":uid,"alias":p["alias"],"slugs":p["slugs"],"updated":row[1],"kind":"local_preview_not_owned_assets"}
+    arrows=arrow_count(uid)
+    p=json.loads(row[0]) if row else {}
+    if not p.get("visible"):
+        if not arrows: raise HTTPException(404,"No public collection")
+        p={}
+    return {"id":uid,"alias":p.get("alias",""),"slugs":p.get("slugs",[]),"designs":p.get("designs",[]),"arrows":arrows,"updated":row[1] if row else 0,"kind":"local_preview_not_owned_assets"}
 
 @app.get("/v1/me")
 def identity(authorization:str|None=Header(default=None)):
-    return {"id":user(authorization)}
+    uid=user(authorization)
+    return {"id":uid,"admin":is_admin(uid),"arrows":arrow_count(uid)}
 @app.get("/login",response_class=__import__("fastapi.responses",fromlist=["HTMLResponse"]).HTMLResponse)
 def login_page():
     bot=os.getenv("TELEGRAM_LOGIN_BOT_USERNAME","")
@@ -105,9 +117,40 @@ with db() as c:
     c.execute("CREATE TABLE IF NOT EXISTS bot_subscribers(uid INTEGER PRIMARY KEY)")
     c.execute("CREATE TABLE IF NOT EXISTS bot_outbox(id INTEGER PRIMARY KEY AUTOINCREMENT, uid INTEGER NOT NULL, body TEXT NOT NULL)")
     c.execute("CREATE TABLE IF NOT EXISTS bot_state(key TEXT PRIMARY KEY, value INTEGER NOT NULL)")
+    c.execute("CREATE TABLE IF NOT EXISTS powergram_support(uid INTEGER PRIMARY KEY, arrows INTEGER NOT NULL CHECK(arrows BETWEEN 0 AND 100))")
+    c.execute("CREATE TABLE IF NOT EXISTS powergram_support_audit(id INTEGER PRIMARY KEY AUTOINCREMENT, admin INTEGER NOT NULL, uid INTEGER NOT NULL, old_count INTEGER NOT NULL, new_count INTEGER NOT NULL, changed INTEGER NOT NULL)")
     c.execute("CREATE TABLE IF NOT EXISTS bot_auth(code TEXT PRIMARY KEY, uid INTEGER NOT NULL, digest TEXT NOT NULL UNIQUE, expires INTEGER NOT NULL, state INTEGER NOT NULL DEFAULT 0)")
     c.execute("CREATE INDEX IF NOT EXISTS bot_auth_uid ON bot_auth(uid,expires)")
 bot_state={"running":False}
+def is_admin(uid):
+    return str(uid) in {x.strip() for x in os.getenv("POWERGRAM_ADMIN_IDS","").split(",") if x.strip()}
+def arrow_count(uid):
+    with db() as c:
+        row=c.execute("SELECT arrows FROM powergram_support WHERE uid=?",(uid,)).fetchone()
+    return row[0] if row else 0
+class SupportGrant(BaseModel):
+    model_config=ConfigDict(extra="forbid")
+    id:int=Field(gt=0,lt=2**53)
+    arrows:int=Field(ge=0,le=100)
+def set_arrows(admin,uid,arrows):
+    if not is_admin(admin): raise HTTPException(403,"Admin only")
+    if not 0<uid<2**53 or not 0<=arrows<=100: raise HTTPException(422,"Invalid grant")
+    with db() as c:
+        c.execute("BEGIN IMMEDIATE")
+        row=c.execute("SELECT arrows FROM powergram_support WHERE uid=?",(uid,)).fetchone()
+        old=row[0] if row else 0
+        c.execute("INSERT INTO powergram_support VALUES(?,?) ON CONFLICT(uid) DO UPDATE SET arrows=excluded.arrows",(uid,arrows))
+        c.execute("INSERT INTO powergram_support_audit(admin,uid,old_count,new_count,changed) VALUES(?,?,?,?,?)",(admin,uid,old,arrows,int(time.time())))
+    return {"id":uid,"arrows":arrows}
+@app.put("/v1/admin/support")
+def admin_support(p:SupportGrant,authorization:str|None=Header(default=None)):
+    return set_arrows(user(authorization),p.id,p.arrows)
+@app.get("/v1/admin/support")
+def admin_list(authorization:str|None=Header(default=None)):
+    if not is_admin(user(authorization)): raise HTTPException(403,"Admin only")
+    with db() as c: rows=c.execute("SELECT uid,arrows FROM powergram_support WHERE arrows>0 ORDER BY uid LIMIT 200").fetchall()
+    return {"users":[{"id":uid,"arrows":arrows} for uid,arrows in rows]}
+
 
 class BotAuthStart(BaseModel):
     model_config=ConfigDict(extra="forbid")
@@ -197,7 +240,11 @@ async def send(uid, body, keyboard=None):
     if keyboard: data["reply_markup"]=keyboard
     return await call("sendMessage",data)
 async def command(uid, name):
-    if name=="start":
+    if name=="admin":
+        if not is_admin(uid): await send(uid,"Нет доступа к админ-панели. Ваш Telegram ID: "+str(uid)); return
+        with db() as c: rows=c.execute("SELECT uid,arrows FROM powergram_support WHERE arrows>0 ORDER BY uid LIMIT 40").fetchall()
+        await send(uid,"Админ-панель Powergram\n/arrow ID количество — установить стрелки (0 — снять).\n\n"+("\n".join(str(u)+" ◆ "+str(n) for u,n in rows) or "Нет награждённых"))
+    elif name=="start":
         with db() as c: c.execute("INSERT OR IGNORE INTO bot_subscribers VALUES(?)",(uid,))
         await send(uid,"👋 Добро пожаловать в PowerNFT Auth!\n\nПодтвердите аккаунт и публикуйте локальную коллекцию для пользователей Powergram. Подарки PowerNFT не подтверждают владение настоящими NFT.\n\nВыберите действие:",menu())
     elif name=="auth":
@@ -247,6 +294,16 @@ async def process_update(update):
     name=parts[0][1:].split("@")[0].lower()
     if name=="start" and len(parts)==2 and re.fullmatch(r"pn_[A-Za-z0-9_-]{32}",parts[1]):
         await auth_prompt(uid,parts[1][3:]); return
+    if name=="arrow":
+        if not is_admin(uid): await send(uid,"Нет доступа."); return
+        args=text.split()
+        try:
+            if len(args)!=3: raise ValueError()
+            target=int(args[1]); count=int(args[2])
+            set_arrows(uid,target,count)
+        except (ValueError,HTTPException):
+            await send(uid,"Формат: /arrow ID количество (0–100)."); return
+        await send(uid,"Стрелки обновлены: "+str(target)+" ◆ "+str(count)); return
     await command(uid,name)
 async def bot_loop():
     commands=[("start","Главное меню"),("auth","Авторизация PowerNFT"),("profile","Мой профиль"),("nft","Моя коллекция"),("status","Статус сервера"),("help","Инструкция"),("stop","Отключить уведомления")]
