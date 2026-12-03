@@ -119,6 +119,48 @@ def preferences(s):
     # Required attribution is retained; no fork is presented as endorsed by exteraGram.
     return s
 edit(prefs,preferences)
+# PowerNFT entry point. Keep the upstream plugin ID and author intact.
+# The supplied Chimera 1.1.4 EAF is not a native .plugin and must not be
+# auto-executed or disguised as one. Route only an already installed plugin.
+def powernft_preferences(s):
+    s=require_replace(s,'        SOURCE_CODE;', '        SOURCE_CODE,\n        POWERNFT;')
+    s=require_replace(s,'        items.add(uButton(PreferenceItem.OTHER_CATEGORY, getString(R.string.LocalOther), R.drawable.msg_fave, linkAlias = "other"))',
+        '        items.addIf(PluginsController.isPluginEngineSupported(), uButton(PreferenceItem.POWERNFT, "PowerNFT", R.drawable.msg_plugins))\n        items.add(uButton(PreferenceItem.OTHER_CATEGORY, getString(R.string.LocalOther), R.drawable.msg_fave, linkAlias = "other"))')
+    s=require_replace(s,'            PreferenceItem.PLUGINS_CATEGORY -> presentFragment(PluginsActivity())',
+        '''            PreferenceItem.PLUGINS_CATEGORY -> presentFragment(PluginsActivity())
+            PreferenceItem.POWERNFT -> {
+                val plugin = PluginsController.getInstance().plugins.values.firstOrNull {
+                    it.getId() == "chimeranft" || it.getId() == "chimeranft_dex"
+                }
+                if (plugin != null && plugin.isEnabled()) {
+                    PluginsController.openPluginSettings(plugin.getId())
+                } else {
+                    val activity = parentActivity ?: return
+                    showDialog(org.telegram.ui.ActionBar.AlertDialog.Builder(activity)
+                        .setTitle("PowerNFT")
+                        .setMessage(getString(R.string.PowerNftUnavailable))
+                        .setPositiveButton(getString(R.string.Plugins)) { _, _ ->
+                            presentFragment(PluginsActivity())
+                        }
+                        .setNegativeButton(getString(R.string.Cancel), null)
+                        .create())
+                }
+            }''')
+    return s
+edit(prefs,powernft_preferences)
+for locale,message in [
+    ("values", "PowerNFT is a local profile-customization feature based on Chimera NFT by @ChimeraDevelopers. A compatible, verified plugin must be installed and enabled first. The supplied EAF package is not supported by this plugin engine. Visual assets are not real Telegram assets."),
+    ("values-ru", "PowerNFT — локальное оформление профиля на основе Chimera NFT от @ChimeraDevelopers. Сначала требуется установить и включить совместимый проверенный плагин. Формат EAF не поддерживается текущим движком. Визуальные активы не являются настоящими активами Telegram."),
+]:
+    folder=res/locale
+    folder.mkdir(parents=True,exist_ok=True)
+    (folder/"powernft.xml").write_text('<resources><string name="PowerNftUnavailable">'+message+'</string></resources>',encoding="utf-8")
+# Display the PowerNFT brand in the plugin manager without rewriting the
+# original identity, version, author, update metadata, or compiled payload.
+plugin_model=app/"src/full/java/com/exteragram/messenger/plugins/Plugin.kt"
+edit(plugin_model,lambda s:require_replace(s,'    fun getName(): String = name',
+    '    fun getName(): String = if (id == "chimeranft" || id == "chimeranft_dex") "PowerNFT" else name'))
+
 updater=app/"src/main/java/com/exteragram/messenger/updater/UpdaterUtils.java"
 def disable_upstream_updater(s):
     a=s.index("        RemoteUtils.getMessages(",s.index("public static void getAppUpdate("))
