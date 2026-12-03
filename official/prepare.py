@@ -31,12 +31,50 @@ for p in (app/"src/main/res").glob("values*/strings.xml"):
 # Use the approved Powergram launcher art; do not use exteraGram branding as ours.
 image=Image.open("official/powergram-icon.webp").convert("RGBA")
 res=app/"src/main/res"
-dest=res/"drawable-nodpi"
-dest.mkdir(parents=True,exist_ok=True)
-image.save(dest/"powergram_launcher.webp",lossless=True)
+# Native launcher resources: 48dp legacy, 108dp adaptive with 66dp safe zone.
+from PIL import ImageChops
+image=ImageOps.exif_transpose(image)
+rgb=image.convert("RGB")
+edge=[rgb.getpixel((x,y)) for x,y in [(0,0),(rgb.width-1,0),(0,rgb.height-1),(rgb.width-1,rgb.height-1)]]
+bg=tuple(sorted(p[i] for p in edge)[1] for i in range(3))
+if max(bg)-min(bg)<25 or max(bg)<80:
+    bg=(255,129,10)
+for density,scale in [("mdpi",1),("hdpi",1.5),("xhdpi",2),("xxhdpi",3),("xxxhdpi",4)]:
+    folder=res/("mipmap-"+density)
+    folder.mkdir(parents=True,exist_ok=True)
+    size=round(108*scale)
+    safe=round(64*scale)
+    art=ImageOps.contain(image,(safe,safe),Image.Resampling.LANCZOS)
+    canvas=Image.new("RGBA",(size,size),bg+(255,))
+    canvas.alpha_composite(art,((size-art.width)//2,(size-art.height)//2))
+    canvas.save(folder/"powergram_adaptive_art.png")
+    # Theme mask derived from the artwork, excluding its background.
+    diff=ImageChops.difference(art.convert("RGB"),Image.new("RGB",art.size,bg))
+    channels=diff.split()
+    mask=ImageChops.lighter(ImageChops.lighter(channels[0],channels[1]),channels[2]).point(lambda x:max(0,min(255,(x-35)*3)))
+    mask=ImageChops.multiply(mask,art.getchannel("A"))
+    mono=Image.new("RGBA",(size,size))
+    glyph=Image.new("RGBA",art.size,(255,255,255,255))
+    glyph.putalpha(mask)
+    mono.alpha_composite(glyph,((size-art.width)//2,(size-art.height)//2))
+    mono.save(folder/"powergram_mono.png")
+    legacy=ImageOps.fit(canvas,(round(48*scale),round(48*scale)),method=Image.Resampling.LANCZOS,bleed=0.15)
+    legacy.save(folder/"powergram_launcher.png")
+    legacy.save(folder/"powergram_launcher_round.png")
+values=res/"values"/"powergram_launcher_colors.xml"
+values.write_text('<resources><color name="powergram_launcher_background">#%02x%02x%02x</color></resources>' % bg,encoding="utf-8")
+for version in (26,33):
+    folder=res/("mipmap-anydpi-v"+str(version))
+    folder.mkdir(parents=True,exist_ok=True)
+    xml='<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><background android:drawable="@color/powergram_launcher_background"/><foreground android:drawable="@mipmap/powergram_adaptive_art"/>'
+    if version>=33:
+        xml+='<monochrome android:drawable="@mipmap/powergram_mono"/>'
+    xml+='</adaptive-icon>'
+    for name in ("powergram_launcher","powergram_launcher_round"):
+        (folder/(name+".xml")).write_text(xml,encoding="utf-8")
 manifest=app/"src/main/AndroidManifest.xml"
 def app_manifest(s):
-    s=require_replace(s,'android:label="@string/exteraAppName"','android:label="@string/exteraAppName"\n        android:icon="@drawable/powergram_launcher"\n        android:roundIcon="@drawable/powergram_launcher"')
+    s=require_replace(s,'android:label="@string/exteraAppName"','android:label="@string/exteraAppName"\n        android:icon="@mipmap/powergram_launcher"\n        android:roundIcon="@mipmap/powergram_launcher_round"')
     s=require_replace(s,'android:allowBackup="true"','android:allowBackup="false"')
     s=require_replace(s,'<meta-data\n            android:name="com.google.android.maps.v2.API_KEY"','<meta-data android:name="firebase_messaging_auto_init_enabled" android:value="false" />\n        <meta-data android:name="firebase_analytics_collection_enabled" android:value="false" />\n        <meta-data android:name="firebase_crashlytics_collection_enabled" android:value="false" />\n        <meta-data\n            android:name="com.google.android.maps.v2.API_KEY"')
     return s
@@ -45,8 +83,8 @@ edit(manifest,app_manifest)
 # Keep both manifests identical to avoid an Android manifest merger conflict.
 debug_manifest=app/"config/debug/AndroidManifest.xml"
 def debug_app_manifest(s):
-    s=require_replace(s,'android:icon="@mipmap/ic_launcher_beta"','android:icon="@drawable/powergram_launcher"')
-    s=require_replace(s,'android:roundIcon="@mipmap/ic_launcher_beta"','android:roundIcon="@drawable/powergram_launcher"')
+    s=require_replace(s,'android:icon="@mipmap/ic_launcher_beta"','android:icon="@mipmap/powergram_launcher"')
+    s=require_replace(s,'android:roundIcon="@mipmap/ic_launcher_beta"','android:roundIcon="@mipmap/powergram_launcher_round"')
     return s
 edit(debug_manifest,debug_app_manifest)
 # Keep alias names and registry synchronized. Android allows alias class names
@@ -55,7 +93,7 @@ aliases=app/"src/main/AndroidManifest-appicons.xml"
 def alias_manifest(s):
     s=s.replace('android:name="com.exteragram.messenger.','android:name="'+pkg+'.')
     def default(m):
-        return m.group(0).replace('<activity-alias','<activity-alias android:icon="@drawable/powergram_launcher" android:roundIcon="@drawable/powergram_launcher"',1)
+        return m.group(0).replace('<activity-alias','<activity-alias android:icon="@mipmap/powergram_launcher" android:roundIcon="@mipmap/powergram_launcher_round"',1)
     return re.sub(r'<activity-alias\s+android:name="'+re.escape(pkg)+r'\.DefaultIcon".*?</activity-alias>',default,s,count=1,flags=re.S)
 edit(aliases,alias_manifest)
 registry=app/"src/main/java/com/exteragram/messenger/appicons/GeneratedAppIcons.java"
