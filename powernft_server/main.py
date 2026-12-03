@@ -57,6 +57,9 @@ def login(p:Login):
         try: c.execute("INSERT INTO used_login VALUES(?,?)",(expected,now+300))
         except sqlite3.IntegrityError: raise HTTPException(409,"Proof already used")
         c.execute("INSERT INTO sessions VALUES(?,?,?)",(token_digest(token),p.id,now+30*86400))
+    # Notification is queued only for users who initiated a private chat with the bot.
+    with db() as c:
+        c.execute("INSERT INTO bot_outbox(uid,body) SELECT uid,? FROM bot_subscribers WHERE uid=?",("✅ Аккаунт PowerNFT успешно подтверждён. Подключите токен PowerNFT в настройках приложения. Никому его не отправляйте.",p.id))
     return {"token":token,"id":p.id}
 @app.put("/v1/me")
 def publish(p:Profile,authorization:str|None=Header(default=None)):
@@ -88,3 +91,125 @@ def login_page():
     if not re.fullmatch(r"[A-Za-z0-9_]{5,32}",bot) or not os.getenv("TELEGRAM_LOGIN_BOT_TOKEN"):
         raise HTTPException(503,"PowerNFT Telegram Login is not configured")
     return """<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PowerNFT</title><body style="font:16px system-ui;max-width:560px;margin:40px auto;padding:20px"><h1>PowerNFT</h1><p>Confirm your Telegram identity using the official Telegram widget. Only your public collection is shared. Never enter Telegram passwords or login codes on this site.</p><script>async function onTelegramAuth(u){try{let r=await fetch('/v1/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(u)});if(!r.ok)throw Error('Verification failed');let d=await r.json();document.getElementById('token').value=d.token;document.getElementById('status').textContent='Copy this PowerNFT token into your own app. Do not share it.'}catch(e){document.getElementById('status').textContent='Verification failed; retry.'}}</script><script async src="https://telegram.org/js/telegram-widget.js?22" data-telegram-login="BOT_NAME" data-size="large" data-onauth="onTelegramAuth(user)"></script><p id="status"></p><input id="token" readonly style="width:100%" autocomplete="off"></body></html>""".replace("BOT_NAME",bot)
+
+# Dedicated PowerNFT bot; one polling worker in the API process.
+import asyncio
+import urllib.request
+import urllib.error
+import logging
+from contextlib import suppress
+
+BOT_BASE="https://powernft-api-production.up.railway.app"
+bot_log=logging.getLogger("powernft.bot")
+with db() as c:
+    c.execute("CREATE TABLE IF NOT EXISTS bot_subscribers(uid INTEGER PRIMARY KEY)")
+    c.execute("CREATE TABLE IF NOT EXISTS bot_outbox(id INTEGER PRIMARY KEY AUTOINCREMENT, uid INTEGER NOT NULL, body TEXT NOT NULL)")
+    c.execute("CREATE TABLE IF NOT EXISTS bot_state(key TEXT PRIMARY KEY, value INTEGER NOT NULL)")
+bot_state={"running":False}
+def bot_call(method, params=None, timeout=12):
+    token=os.getenv("TELEGRAM_LOGIN_BOT_TOKEN","")
+    if not token: raise RuntimeError("Bot not configured")
+    req=urllib.request.Request("https://api.telegram.org/bot"+token+"/"+method,
+        data=json.dumps(params or {}).encode(),headers={"Content-Type":"application/json"})
+    with urllib.request.urlopen(req,timeout=timeout) as response:
+        payload=json.load(response)
+    if not payload.get("ok"): raise RuntimeError("Bot API rejected request")
+    return payload.get("result")
+async def call(method, params=None, timeout=12):
+    return await asyncio.to_thread(bot_call,method,params,timeout)
+def menu():
+    return {"inline_keyboard":[[{"text":"🔐 Авторизация PowerNFT","url":BOT_BASE+"/login"}],
+        [{"text":"👤 Мой профиль","callback_data":"profile"},{"text":"🎁 Коллекция","callback_data":"nft"}],
+        [{"text":"📡 Статус","callback_data":"status"},{"text":"❔ Помощь","callback_data":"help"}]]}
+async def send(uid, body, keyboard=None):
+    data={"chat_id":uid,"text":body,"link_preview_options":{"is_disabled":True}}
+    if keyboard: data["reply_markup"]=keyboard
+    return await call("sendMessage",data)
+async def command(uid, name):
+    if name=="start":
+        with db() as c: c.execute("INSERT OR IGNORE INTO bot_subscribers VALUES(?)",(uid,))
+        await send(uid,"👋 Добро пожаловать в PowerNFT Auth!\n\nПодтвердите аккаунт и публикуйте локальную коллекцию для пользователей Powergram. Подарки PowerNFT не подтверждают владение настоящими NFT.\n\nВыберите действие:",menu())
+    elif name=="auth":
+        await send(uid,"🔐 Откройте официальную страницу авторизации PowerNFT. После подтверждения вставьте полученный токен в настройки Powergram. Не отправляйте боту пароль, код входа или токен.",menu())
+    elif name in ("profile","nft"):
+        with db() as c:
+            row=c.execute("SELECT body FROM profiles WHERE uid=?",(uid,)).fetchone()
+            verified=c.execute("SELECT 1 FROM sessions WHERE uid=? AND expires>? LIMIT 1",(uid,int(time.time()))).fetchone()
+        p=json.loads(row[0]) if row else {}
+        if name=="profile":
+            await send(uid,"👤 PowerNFT\nTelegram ID: "+str(uid)+"\nАвторизация: "+("подтверждена" if verified else "не подтверждена")+"\nКоллекция: "+("опубликована" if p.get("visible") else "не опубликована")+"\nПсевдоним: "+(p.get("alias") or "не задан")+"\nNFT в коллекции: "+str(len(p.get("slugs",[]))),menu())
+        else:
+            slugs=p.get("slugs",[])
+            if not slugs:
+                await send(uid,"🎁 Коллекция пуста. Добавьте публичные NFT в Powergram и опубликуйте коллекцию.",menu())
+            else:
+                await send(uid,"🎁 Ваша локальная коллекция • "+str(len(slugs))+" NFT\nЭто ссылки для предпросмотра, не подтверждение владения.",menu())
+                for i in range(0,len(slugs),30):
+                    await send(uid,"\n".join("https://t.me/nft/"+s for s in slugs[i:i+30]))
+    elif name=="status":
+        await send(uid,"📡 PowerNFT API работает.\nБаза данных доступна.\nБот подключён.",menu())
+    elif name=="stop":
+        with db() as c:
+            c.execute("DELETE FROM bot_subscribers WHERE uid=?",(uid,))
+            c.execute("DELETE FROM bot_outbox WHERE uid=?",(uid,))
+        await send(uid,"Уведомления отключены. Для включения отправьте /start.")
+    else:
+        await send(uid,"❔ Как подключить PowerNFT:\n1. /auth — подтвердите аккаунт.\n2. Скопируйте токен в Powergram → PowerNFT → Подключить токен.\n3. Добавьте NFT и опубликуйте коллекцию.\n4. /profile и /nft — просмотр данных.\n/stop — отключить уведомления.\nБот не запрашивает коды Telegram.",menu())
+async def process_update(update):
+    cb=update.get("callback_query")
+    if cb:
+        msg=cb.get("message") or {}
+        uid=cb.get("from",{}).get("id")
+        if msg.get("chat",{}).get("type")!="private" or msg.get("chat",{}).get("id")!=uid: return
+        await call("answerCallbackQuery",{"callback_query_id":cb["id"]})
+        if cb.get("data") in ("profile","nft","status","help"): await command(uid,cb["data"])
+        return
+    msg=update.get("message") or {}
+    uid=msg.get("from",{}).get("id")
+    if not uid or msg.get("chat",{}).get("type")!="private" or msg.get("chat",{}).get("id")!=uid: return
+    text=msg.get("text","")
+    if not text.startswith("/"): return
+    name=text.split()[0][1:].split("@")[0].lower()
+    await command(uid,name)
+async def bot_loop():
+    commands=[("start","Главное меню"),("auth","Авторизация PowerNFT"),("profile","Мой профиль"),("nft","Моя коллекция"),("status","Статус сервера"),("help","Инструкция"),("stop","Отключить уведомления")]
+    configured=False
+    while True:
+        try:
+            if not configured:
+                if not os.getenv("TELEGRAM_LOGIN_BOT_TOKEN"):
+                    await asyncio.sleep(15); continue
+                await call("deleteWebhook",{"drop_pending_updates":False})
+                await call("setMyCommands",{"commands":[{"command":k,"description":v} for k,v in commands]})
+                configured=True
+            with db() as c:
+                row=c.execute("SELECT value FROM bot_state WHERE key='offset'").fetchone()
+                offset=row[0] if row else 0
+                pending=c.execute("SELECT id,uid,body FROM bot_outbox ORDER BY id LIMIT 20").fetchall()
+            for oid,uid,body in pending:
+                try: await send(uid,body)
+                except urllib.error.HTTPError as e:
+                    if e.code not in (400,403): raise
+                with db() as c: c.execute("DELETE FROM bot_outbox WHERE id=?",(oid,))
+            updates=await call("getUpdates",{"offset":offset,"timeout":15,"allowed_updates":["message","callback_query"]},22)
+            bot_state["running"]=True
+            for update in updates:
+                try: await process_update(update)
+                except Exception: bot_log.warning("PowerNFT bot command failed")
+                with db() as c:
+                    c.execute("INSERT INTO bot_state VALUES('offset',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",(update["update_id"]+1,))
+        except asyncio.CancelledError: raise
+        except Exception as e:
+            bot_state["running"]=False
+            bot_log.warning("PowerNFT polling retry: %s",type(e).__name__)
+            await asyncio.sleep(5)
+@app.on_event("startup")
+async def start_bot():
+    app.state.bot_task=asyncio.create_task(bot_loop())
+@app.on_event("shutdown")
+async def stop_bot():
+    app.state.bot_task.cancel()
+    with suppress(asyncio.CancelledError): await app.state.bot_task
+@app.get("/bot/status")
+def bot_status():
+    return {"configured":bool(os.getenv("TELEGRAM_LOGIN_BOT_TOKEN")),"polling":bot_state["running"]}
