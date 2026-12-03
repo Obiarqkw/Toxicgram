@@ -64,22 +64,9 @@ jobs:
           set +o pipefail
           yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses >/dev/null
           set -o pipefail
-          # API 37 may only be available in a preview channel on the runner.
-          "$SDKMANAGER" --sdk_root="$SDK_ROOT" --channel=3 --list > "$RUNNER_TEMP/powergram-sdk-packages.txt"
-          grep -E 'platforms;android-|ndk;29\.|cmake;4\.' "$RUNNER_TEMP/powergram-sdk-packages.txt" || true
-          "$SDKMANAGER" --sdk_root="$SDK_ROOT" --channel=3 "build-tools;36.0.0" "ndk;29.0.14206865" "cmake;4.0.2"
-          if [[ ! -f "$SDK_ROOT/platforms/android-37/android.jar" ]]; then
-            "$SDKMANAGER" --sdk_root="$SDK_ROOT" --channel=3 "platforms;android-37" || true
-          fi
-          if [[ ! -f "$SDK_ROOT/platforms/android-37/android.jar" ]]; then
-            echo "::warning::API 37 not available; attempting a compatibility build against API 36 (upstream targetSdk remains 36)."
-            "$SDKMANAGER" --sdk_root="$SDK_ROOT" --channel=3 "platforms;android-36"
-            test -f "$SDK_ROOT/platforms/android-36/android.jar"
-            for f in upstream/TMessagesProj/build.gradle upstream/baselineprofile/build.gradle; do
-              grep -q 'compileSdkVersion 37' "$f"
-              sed -i 's/compileSdkVersion 37/compileSdkVersion 36/g' "$f"
-            done
-          fi
+          # SDK Manager lists API 37 using the explicit major.minor package ID.
+          "$SDKMANAGER" --sdk_root="$SDK_ROOT" --channel=3 "platforms;android-37.0" "platforms;android-36" "build-tools;36.0.0" "ndk;29.0.14206865" "cmake;4.0.2"
+          test -f "$SDK_ROOT/platforms/android-37.0/android.jar"
           python -m pip install pillow
       - name: Prepare isolated app and signing
         env:
@@ -101,11 +88,59 @@ jobs:
             keytool -genkeypair -keystore upstream/TMessagesProj/config/exteraGram.jks -storepass "$SIGN_PASSWORD" -keypass "$SIGN_PASSWORD" -alias powergram -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Powergram Development" -storetype PKCS12
           fi
           python official/prepare.py
+      - name: Configure Maven Central mirror
+        run: |
+          mkdir -p "$HOME/.gradle/init.d"
+          cat > "$HOME/.gradle/init.d/powergram-central.gradle" <<'GRADLE'
+          import org.gradle.api.artifacts.repositories.MavenArtifactRepository
+
+          def centralMirror = 'https://maven-central.storage-download.googleapis.com/maven2/'
+          // Only the known public Kotlin dependencies precede the plugin portal.
+          gradle.beforeSettings { settings ->
+              def repos = settings.pluginManagement.repositories
+              repos.maven {
+                  name = 'PowergramKotlinCentralMirror'
+                  url = uri(centralMirror)
+                  content {
+                      includeGroupByRegex('org[.]jetbrains[.]kotlin([.].*)?')
+                      includeGroupByRegex('org[.]jetbrains[.]kotlinx([.].*)?')
+                  }
+              }
+              if (settings.settingsDir.name == 'buildSrc') {
+                  repos.gradlePluginPortal()
+              }
+              settings.dependencyResolutionManagement.repositories.withType(MavenArtifactRepository).configureEach { repo ->
+                  if (repo.url?.host in ['repo.maven.apache.org', 'repo1.maven.org']) {
+                      repo.url = uri(centralMirror)
+                  }
+              }
+          }
+          gradle.beforeProject { project ->
+              [project.buildscript.repositories, project.repositories].each { repos ->
+                  repos.withType(MavenArtifactRepository).configureEach { repo ->
+                      if (repo.url?.host in ['repo.maven.apache.org', 'repo1.maven.org']) {
+                          repo.url = uri(centralMirror)
+                      }
+                  }
+              }
+          }
+          GRADLE
       - name: Compile full ARM64 version with Python plugins
         working-directory: upstream
         run: |
+          set -euo pipefail
           chmod +x gradlew
-          ./gradlew :TMessagesProj:assembleFullArm64Debug --no-daemon --max-workers=2 -Dorg.gradle.jvmargs="-Xmx5g -XX:MaxMetaspaceSize=1g"
+          log="$RUNNER_TEMP/powergram-gradle.log"
+          for attempt in 1 2 3; do
+            if ./gradlew :TMessagesProj:assembleFullArm64Debug --no-daemon --max-workers=2 --console=plain -Dorg.gradle.jvmargs="-Xmx5g -XX:MaxMetaspaceSize=1g" 2>&1 | tee "$log"; then
+              exit 0
+            fi
+            if [[ "$attempt" -eq 3 ]] || ! grep -Eiq 'status code (429|502|503|504)|Too Many Requests|Read timed out|Connection reset' "$log"; then
+              exit 1
+            fi
+            echo "::warning::Transient dependency download failure; retrying Gradle."
+            sleep "$((attempt * 45))"
+          done
       - name: Verify APK and collect source overlay
         run: |
           set -euo pipefail
