@@ -481,6 +481,8 @@ object PowerNftSync {
         } finally { conn.disconnect() }
     }
     private val supporters = java.util.concurrent.ConcurrentHashMap<Long, Int>()
+    private val collectibleCounts = java.util.concurrent.ConcurrentHashMap<Long, Int>()
+    @JvmStatic fun designCount(uid: Long): Int = collectibleCounts[uid] ?: 0
     @JvmStatic fun arrowCount(uid: Long): Int = supporters[uid] ?: 0
     @JvmStatic fun refreshSupport(fragment: BaseFragment, uid: Long, changed: Runnable) {
         if (uid <= 0) return
@@ -490,7 +492,9 @@ object PowerNftSync {
                 if (fragment.parentActivity == null || fragment.isFinished || result == null) return@runOnUIThread
                 val count = result.optInt("arrows", 0).coerceIn(0,100)
                 val old = supporters.put(uid, count) ?: 0
-                if (old != count) changed.run()
+                val n = result.optJSONArray("designs")?.length() ?: 0
+                val oldN = collectibleCounts.put(uid,n) ?: 0
+                if (old != count || oldN != n) changed.run()
             }
         }.start()
     }
@@ -561,9 +565,10 @@ def powernft_profile(s):
     s=require_replace(s,"        exteraRow = -1;","        exteraRow = -1;\n        powerNftRow = -1;")
     s=require_replace(s,"                exteraRow = rowCount++;","                exteraRow = rowCount++;\n                powerNftRow = rowCount++;")
     s=require_replace(s,"                presentFragment(new MainPreferencesActivity());","                presentFragment(new MainPreferencesActivity());\n            } else if (position == powerNftRow) {\n                if (myProfile || userId == getUserConfig().getClientUserId()) presentFragment(new com.exteragram.messenger.preferences.PowerNftActivity());\n                else com.exteragram.messenger.preferences.PowerNftSync.showProfile(ProfileActivity.this, userId);")
-    s=require_replace(s,"                        textCell.setTextAndIcon(LocaleController.getString(R.string.Preferences), R.drawable.extera_outline, true);","                        textCell.setTextAndIcon(LocaleController.getString(R.string.Preferences), R.drawable.extera_outline, true);\n                    } else if (position == powerNftRow) {\n                        int arrows = com.exteragram.messenger.preferences.PowerNftSync.arrowCount(userId);\n                        textCell.setTextAndIcon(\"PowerNFT\" + (arrows > 0 ? \" · ◆ \" + arrows : \" · \" + (java.util.Locale.getDefault().getLanguage().equals(\"ru\") ? \"Коллекция\" : \"Collection\")), arrows > 0 ? R.drawable.powergram_support_arrow : R.drawable.extera_outline, true);")
+    s=require_replace(s,"                        textCell.setTextAndIcon(LocaleController.getString(R.string.Preferences), R.drawable.extera_outline, true);","                        textCell.setTextAndIcon(LocaleController.getString(R.string.Preferences), R.drawable.extera_outline, true);\n                    } else if (position == powerNftRow) {\n                        int arrows = com.exteragram.messenger.preferences.PowerNftSync.arrowCount(userId);\n                        int designs = com.exteragram.messenger.preferences.PowerNftSync.designCount(userId);\n                        textCell.setTextAndIcon(\"PowerNFT · \" + designs + \" NFT\" + (arrows > 0 ? \" · ◆ \" + arrows : \"\"), arrows > 0 ? R.drawable.powergram_support_arrow : R.drawable.extera_outline, true);")
     s=require_replace(s,"                if (ExteraConfig.getShowIdAndDc() != 0) idDcRow = rowCount++;\n                if (userInfo != null) {","                if (ExteraConfig.getShowIdAndDc() != 0) idDcRow = rowCount++;\n                if (user != null && !isBot && currentEncryptedChat == null) powerNftRow = rowCount++;\n                if (userInfo != null) {")
-    s=require_replace(s,"        super.onResume();\n        mainTabsHiddenByScroll = false;","        super.onResume();\n        if (userId > 0 && currentEncryptedChat == null) com.exteragram.messenger.preferences.PowerNftSync.refreshSupport(this, userId, () -> { if (listAdapter != null) listAdapter.notifyDataSetChanged(); });\n        mainTabsHiddenByScroll = false;")
+    s=require_replace(s,"        super.onResume();\n        mainTabsHiddenByScroll = false;","        super.onResume();\n        if (userId > 0 && currentEncryptedChat == null) com.exteragram.messenger.preferences.PowerNftSync.refreshSupport(this, userId, () -> { if (listAdapter != null) listAdapter.notifyDataSetChanged(); updateProfileData(false); });\n        mainTabsHiddenByScroll = false;")
+    s=require_replace(s,"                nameTextView.setRightDrawable(rightDrawable1);\n                nameTextView.setRightDrawable2(rightDrawable2);\n\n                rightIconIsStatus = hasStatus;","                if (com.exteragram.messenger.preferences.PowerNftSync.arrowCount(userId) > 0 && rightDrawable1 == null && rightDrawable2 == null && getContext() != null) {\n                    rightDrawable1 = androidx.core.content.ContextCompat.getDrawable(getContext(), R.drawable.powergram_support_arrow);\n                    nameTextViewRightDrawableContentDescription = \"Powergram supporter\";\n                }\n                nameTextView.setRightDrawable(rightDrawable1);\n                nameTextView.setRightDrawable2(rightDrawable2);\n\n                rightIconIsStatus = hasStatus;")
     # Other profiles: add an explicit menu action, no automatic contact uploads.
     s=require_replace(s,"        if (userId != 0 && !isBot && !myProfile) {\n            otherItem.addSubItem(report,","        if (userId != 0 && !isBot && !myProfile) {\n            otherItem.addSubItem(98765, R.drawable.extera_outline, \"PowerNFT\");\n            otherItem.addSubItem(report,")
     s=s.replace("position == exteraRow ||","position == exteraRow || position == powerNftRow ||")
