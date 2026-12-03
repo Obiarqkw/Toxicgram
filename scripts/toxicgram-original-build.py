@@ -8,16 +8,12 @@ root=Path("TMessagesProj")
 # Recolor the approved artwork, retaining the white emblem and shading.
 from PIL import Image
 icon_dir=root/"src/main/res/drawable-nodpi"
-# Original Powergram emblem; internal resource names stay compatible.
-from PIL import ImageDraw
-source=Image.new("RGB",(512,512),(12,26,48))
-draw=ImageDraw.Draw(source)
-for y in range(512):
-    t=y/511
-    draw.line((0,y,512,y), fill=(int(15+14*t),int(48+48*t),int(94+88*t)))
-draw.rounded_rectangle((76,76,436,436),radius=100,fill=(16,34,65),outline=(95,195,255),width=10)
-draw.polygon([(278,106),(160,284),(242,284),(218,406),(352,222),(268,222)],fill=(255,219,83))
-source.save(icon_dir/"toxicgram_launcher_image.webp",format="WEBP",lossless=True)
+# User-provided orange Powergram artwork, resized for launcher use.
+import hashlib
+art=Path("scripts/powergram-icon.webp").read_bytes()
+assert hashlib.sha256(art).hexdigest()=="dcd6ec63bbe11fe1d1449db68d510009e04d57db57556dc4475ae7a02e406bf5"
+(icon_dir/"toxicgram_launcher_image.webp").write_bytes(art)
+source=Image.open(icon_dir/"toxicgram_launcher_image.webp").convert("RGB")
 hsv=source.convert("HSV")
 for name,shift,dim in [("vintage",100,1),("aqua",46,1),("premium",148,1),("turbo",190,1),("nox",0,0.43)]:
     pixels=[((h+shift)%256,s,int(v*dim)) if s>35 else (h,s,v) for h,s,v in hsv.getdata()]
@@ -25,19 +21,19 @@ for name,shift,dim in [("vintage",100,1),("aqua",46,1),("premium",148,1),("turbo
     image.convert("RGB").save(icon_dir/("toxicgram_icon_"+name+".png"))
 english={
     "AppName":"Powergram","AppNameBeta":"Powergram Dev",
-    "YourPhone":"Your Powergram number","StartText":"Enter the virtual number issued by your existing Toxicgram registration bot.",
-    "StartTextPasskey":"Enter the virtual number issued by your existing Toxicgram registration bot.",
-    "SentAppCode":"Enter the six-digit code from your existing Toxicgram registration bot. Use /code in the bot to request it.",
+    "YourPhone":"Your Powergram number","StartText":"Enter the virtual number issued by your Powergram registration bot.",
+    "StartTextPasskey":"Enter the virtual number issued by your Powergram registration bot.",
+    "SentAppCode":"Enter the six-digit code from your Powergram registration bot. Use /code in the bot to request it.",
     "SentAppCodeWithPhone":"Enter the six-digit Powergram bot code for %1$s.",
-    "SentAppCodeTitle":"Check your existing Toxicgram registration bot",
+    "SentAppCodeTitle":"Check your Powergram registration bot",
 }
 russian={
     "AppName":"Powergram","AppNameBeta":"Powergram Dev",
-    "YourPhone":"Ваш номер Powergram","StartText":"Введите виртуальный номер, полученный в регистрационном боте Toxicgram.",
-    "StartTextPasskey":"Введите виртуальный номер, полученный в регистрационном боте Toxicgram.",
-    "SentAppCode":"Введите шестизначный код регистрационного бота Toxicgram. Для нового кода отправьте боту /code.",
-    "SentAppCodeWithPhone":"Введите шестизначный код регистрационного бота Toxicgram для %1$s.",
-    "SentAppCodeTitle":"Проверьте сообщения регистрационного бота Toxicgram",
+    "YourPhone":"Ваш номер Powergram","StartText":"Введите виртуальный номер, полученный в регистрационном боте Powergram.",
+    "StartTextPasskey":"Введите виртуальный номер, полученный в регистрационном боте Powergram.",
+    "SentAppCode":"Введите шестизначный код регистрационного бота Powergram. Для нового кода отправьте боту /code.",
+    "SentAppCodeWithPhone":"Введите шестизначный код регистрационного бота Powergram для %1$s.",
+    "SentAppCodeTitle":"Проверьте сообщения регистрационного бота Powergram",
 }
 for f in root.glob("src/main/res/values*/strings.xml"):
     s=f.read_text(encoding="utf-8")
@@ -107,4 +103,11 @@ for name in ["ProfileActivity.java","ToxicExtrasActivity.java","ToxicRewardsActi
     target=root/"src/main/java/org/telegram/ui"/name
     data=target.read_text(encoding="utf-8")
     data=data.replace("Настройки Toxicgram","Настройки Powergram").replace("Toxic Stars","Power Stars").replace("Toxic Premium","Power Premium").replace("Виртуальный баланс Toxicgram","Виртуальный баланс Powergram")
+    target.write_text(data,encoding="utf-8")
+
+# Brand visible settings and plugin captions; don't rename plugin module/API identifiers.
+for name in ["ToxicPluginsActivity.java","ToxicPythonActivity.java","SettingsActivity.java","LaunchActivity.java"]:
+    target=root/"src/main/java/org/telegram/ui"/name
+    data=target.read_text(encoding="utf-8")
+    data=data.replace("Настройки Toxicgram","Настройки Powergram").replace("Toxic Stars","Power Stars").replace("Toxic Premium","Power Premium").replace("Toxicgram Plugin API","Powergram Plugin API").replace("формате Toxicgram API","формате Powergram API").replace("манифест Toxicgram API","манифест Powergram API")
     target.write_text(data,encoding="utf-8")
