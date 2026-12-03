@@ -166,8 +166,12 @@ class PowerNftActivity : BasePreferencesActivity() {
         items.add(UItem.asRippleCheck(6, tr("Декоративная Premium-метка", "Decorative Premium label")).setChecked(prefs.getBoolean("premium", false)))
         items.add(UItem.asShadow())
         items.add(UItem.asHeader(tr("Синхронизация PowerNFT", "PowerNFT sync")))
-        items.add(UItem.asButton(9, tr("Подтвердить Telegram ID", "Verify Telegram ID")))
-        items.add(UItem.asButton(10, tr("Подключить токен PowerNFT", "Connect PowerNFT token")))
+        items.add(UItem.asButton(9, tr("Подключить через бота", "Connect via bot"),
+            if (securePrefs.contains("token")) tr("Подключено", "Connected") else tr("Не подключено", "Not connected")))
+        if (securePrefs.contains("pending_code")) {
+            items.add(UItem.asButton(10, tr("Проверить подтверждение", "Check approval"), securePrefs.getString("pending_code", "")?.takeLast(6) ?: ""))
+            items.add(UItem.asButton(13, tr("Отменить запрос", "Cancel request")))
+        }
         items.add(UItem.asButton(11, tr("Опубликовать коллекцию", "Publish collection")))
         items.add(UItem.asButton(12, tr("Скрыть коллекцию", "Unpublish collection")))
         items.add(UItem.asShadow())
@@ -191,27 +195,105 @@ class PowerNftActivity : BasePreferencesActivity() {
     }
     private val securePrefs get() = requireNotNull(parentActivity).getSharedPreferences(
         "powernft_auth_" + UserConfig.getInstance(currentAccount).getClientUserId(), Context.MODE_PRIVATE)
-    private fun connectToken() {
+    private var authBusy = false
+    private var polling = false
+    private var pollGeneration = 0
+    private fun clearPending() {
+        pollGeneration++
+        securePrefs.edit().remove("pending_code").remove("pending_proof").remove("pending_until").apply()
+        refresh()
+    }
+    private fun startBotAuth() {
+        if (authBusy) return
         val activity = parentActivity ?: return
-        val input = EditText(activity)
-        input.setSingleLine(true)
-        input.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
-        showDialog(AlertDialog.Builder(activity).setTitle("PowerNFT").setView(input)
-            .setNegativeButton(tr("Отмена", "Cancel"), null)
-            .setPositiveButton(tr("Подключить", "Connect")) { _, _ ->
-                val token = input.text.toString().trim()
-                if (!token.matches(Regex("[A-Za-z0-9_-]{43}"))) {
-                    message(tr("Неверный формат токена PowerNFT.", "Invalid PowerNFT token.")); return@setPositiveButton
+        val uid = UserConfig.getInstance(currentAccount).getClientUserId()
+        if (uid <= 0) { message(tr("Сначала войдите в Telegram.", "Sign into Telegram first.")); return }
+        val account = currentAccount
+        val store = securePrefs
+        val bytes = ByteArray(32).also { java.security.SecureRandom().nextBytes(it) }
+        val proof = android.util.Base64.encodeToString(bytes, android.util.Base64.URL_SAFE or android.util.Base64.NO_WRAP or android.util.Base64.NO_PADDING)
+        clearPending()
+        authBusy = true
+        Thread {
+            val result = try { PowerNftSync.request("POST", "/v1/bot-auth/start", proof,
+                org.json.JSONObject().put("id", uid)) } catch (e: Exception) { null }
+            org.telegram.messenger.AndroidUtilities.runOnUIThread {
+                authBusy = false
+                if (parentActivity == null || isFinished || currentAccount != account ||
+                    UserConfig.getInstance(account).getClientUserId() != uid) return@runOnUIThread
+                val code = result?.optString("code") ?: ""
+                if (!code.matches(Regex("[A-Za-z0-9_-]{32}"))) {
+                    message(tr("Не удалось создать запрос. Проверьте подключение.", "Could not create request. Check connection.")); return@runOnUIThread
                 }
-                syncRequest("GET", "/v1/me", token, null) { result ->
-                    if (result.optLong("id") != UserConfig.getInstance(currentAccount).getClientUserId()) {
-                        message(tr("Подтвердите текущий аккаунт Telegram.", "Verify the current Telegram account."))
-                    } else {
-                        securePrefs.edit().putString("token", token).apply()
-                        message(tr("Аккаунт подключён.", "Account connected."))
+                store.edit().putString("pending_code", code).putString("pending_proof", proof)
+                    .putLong("pending_until", System.currentTimeMillis() + 300000L).apply()
+                refresh()
+                showDialog(AlertDialog.Builder(activity).setTitle("PowerNFT")
+                    .setMessage(tr("Подтвердите запрос в боте. Сравните код запроса: ", "Approve in the bot. Compare request code: ") + code.takeLast(6) +
+                        "\nTelegram ID: " + uid)
+                    .setNegativeButton(tr("Отмена", "Cancel")) { _, _ -> clearPending() }
+                    .setPositiveButton(tr("Открыть бота", "Open bot")) { _, _ ->
+                        org.telegram.messenger.browser.Browser.openUrl(activity, "tg://resolve?domain=PowerNftauth_bot&start=pn_" + code)
+                        pollBotAuth(false)
+                    }.create())
+            }
+        }.start()
+    }
+    private fun pollBotAuth(manual: Boolean) {
+        if (parentActivity == null || isFinished || isPaused || polling) return
+        val store = securePrefs
+        val code = store.getString("pending_code", null) ?: return
+        val proof = store.getString("pending_proof", null) ?: return
+        if (System.currentTimeMillis() >= store.getLong("pending_until", 0L)) {
+            clearPending()
+            message(tr("Запрос истёк. Подключитесь заново.", "Request expired. Connect again."))
+            return
+        }
+        val account = currentAccount
+        val uid = UserConfig.getInstance(account).getClientUserId()
+        val generation = pollGeneration
+        polling = true
+        Thread {
+            val result = try { PowerNftSync.request("POST", "/v1/bot-auth/poll", proof,
+                org.json.JSONObject().put("code", code)) } catch (e: Exception) { null }
+            org.telegram.messenger.AndroidUtilities.runOnUIThread {
+                polling = false
+                if (parentActivity == null || isFinished || currentAccount != account ||
+                    UserConfig.getInstance(account).getClientUserId() != uid) return@runOnUIThread
+                if (generation != pollGeneration || store.getString("pending_code", null) != code) {
+                    pollBotAuth(false); return@runOnUIThread
+                }
+                when (result?.optString("status")) {
+                    "approved" -> {
+                        if (result.optLong("id") != uid) {
+                            clearPending()
+                            if (!isPaused) message(tr("Аккаунты не совпадают.", "Account mismatch."))
+                        } else {
+                            store.edit().putString("token", proof).apply()
+                            clearPending()
+                            if (!isPaused) message(tr("Аккаунт PowerNFT подключён.", "PowerNFT account connected."))
+                        }
+                    }
+                    "expired", "denied" -> {
+                        clearPending()
+                        if (!isPaused) message(tr("Запрос истёк или отменён.", "Request expired or denied."))
+                    }
+                    else -> {
+                        if (!isPaused) {
+                            if (manual) message(if (result == null) tr("Сервер недоступен. Повторите попытку.", "Server unavailable. Retry.")
+                                else tr("Ожидается подтверждение в боте.", "Waiting for bot approval."))
+                            org.telegram.messenger.AndroidUtilities.runOnUIThread({
+                                if (generation == pollGeneration) pollBotAuth(false)
+                            }, 3000L)
+                        }
                     }
                 }
-            }.create())
+            }
+        }.start()
+    }
+    override fun onResume() {
+        super.onResume()
+        pollBotAuth(false)
     }
     private fun syncRequest(method: String, path: String, token: String, body: org.json.JSONObject?, done: (org.json.JSONObject) -> Unit) {
         val account = currentAccount
@@ -227,7 +309,7 @@ class PowerNftActivity : BasePreferencesActivity() {
     }
     private fun publish(visible: Boolean) {
         val token = securePrefs.getString("token", null)
-        if (token == null) { message(tr("Сначала подтвердите Telegram ID и подключите токен.", "Verify Telegram ID and connect a token first.")); return }
+        if (token == null) { message(tr("Сначала подключитесь через бота.", "Connect via the bot first.")); return }
         val payload = if (visible) org.json.JSONObject().put("visible", true)
             .put("slugs", org.json.JSONArray(publicSlugs())).put("alias", prefs.getString("alias", "") ?: "") else null
         syncRequest(if (visible) "PUT" else "DELETE", "/v1/me", token, payload) {
@@ -319,8 +401,9 @@ class PowerNftActivity : BasePreferencesActivity() {
                     collection.ifBlank { tr("Коллекция пуста", "Collection empty") })
             }
             8 -> addPublicGift()
-            9 -> org.telegram.messenger.browser.Browser.openUrl(parentActivity, PowerNftSync.BASE + "/login")
-            10 -> connectToken()
+            9 -> startBotAuth()
+            10 -> pollBotAuth(true)
+            13 -> clearPending()
             11 -> {
                 val activity = parentActivity ?: return
                 showDialog(AlertDialog.Builder(activity).setTitle("PowerNFT")
@@ -381,7 +464,7 @@ object PowerNftSync {
                 conn.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
             }
             val code = conn.responseCode
-            if (code == 404) return JSONObject().put("missing", true)
+            if (code == 404 && method == "GET" && path.startsWith("/v1/profiles/")) return JSONObject().put("missing", true)
             if (code !in 200..299) error("HTTP " + code)
             return conn.inputStream.bufferedReader(Charsets.UTF_8).use { JSONObject(it.readText()) }
         } finally { conn.disconnect() }
