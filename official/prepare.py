@@ -119,159 +119,127 @@ def preferences(s):
     # Required attribution is retained; no fork is presented as endorsed by exteraGram.
     return s
 edit(prefs,preferences)
-# PowerNFT: inspect EAF packages without executing unverified compiled code.
-# Native executable payload support requires a reviewed upstream runtime.
+# PowerNFT: independent local profile collection, no EAF/native payload.
 powernft_class = app/"src/main/java/com/exteragram/messenger/preferences/PowerNftActivity.kt"
 powernft_class.write_text(r'''
 package com.exteragram.messenger.preferences
 
-import android.app.Activity
-import android.content.Intent
-import android.net.Uri
+import android.content.Context
 import android.view.View
-import com.exteragram.messenger.plugins.PluginsController
-import org.telegram.messenger.AndroidUtilities
-import org.telegram.messenger.LocaleController
+import android.widget.EditText
+import android.text.InputType
 import org.telegram.messenger.R
+import org.telegram.messenger.UserConfig
 import org.telegram.ui.ActionBar.AlertDialog
 import org.telegram.ui.Components.UItem
 import org.telegram.ui.Components.UniversalAdapter
 import java.util.ArrayList
 import java.util.Locale
-import java.io.File
-import java.util.zip.ZipFile
-import java.security.MessageDigest
 
 class PowerNftActivity : BasePreferencesActivity() {
     private val ru get() = Locale.getDefault().language == "ru"
     private fun tr(r: String, e: String): String = if (ru) r else e
-    private var busy = false
-    private var report = ""
-    override fun getTitle(): String = "PowerNFT"
+    private val prefs get() = requireNotNull(parentActivity).getSharedPreferences(
+        "powernft_" + UserConfig.getInstance(currentAccount).getClientUserId(), Context.MODE_PRIVATE)
+    private data class Gift(val name: String, val emoji: String)
+    private val gifts = listOf(
+        Gift("Plush Pepe", "🐸"), Gift("Durov's Cap", "🧢"),
+        Gift("Heart Locket", "💝"), Gift("Precious Peach", "🍑"),
+        Gift("Astral Shard", "💎"), Gift("Toy Bear", "🧸"),
+        Gift("Swiss Watch", "⌚"), Gift("Jelly Bunny", "🐰"),
+        Gift("Diamond Ring", "💍"), Gift("Sakura Flower", "🌸"),
+        Gift("Jester Hat", "🎭"), Gift("Lol Pop", "🍭"))
+    private val owned get() = prefs.getStringSet("gifts", emptySet())?.toSet() ?: emptySet()
+    private fun refresh() { listView.adapter?.update(true) }
+    override fun getTitle() = "PowerNFT"
     override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
-        items.add(UItem.asHeader(tr("Пакеты EAF", "EAF packages")))
-        items.add(UItem.asButton(1, R.drawable.msg_plugins, tr("Проверить файл EAF", "Inspect EAF package")))
-        items.add(UItem.asButton(2, R.drawable.msg_info, tr("Состояние движка", "Runtime status")))
-        items.add(UItem.asButton(3, R.drawable.msg_plugins, tr("Открыть настройки плагина", "Open plugin settings")))
+        if (parentActivity == null) return
+        val enabled = prefs.getBoolean("enabled", true)
+        items.add(UItem.asHeader(tr("Локальная коллекция • не активы Telegram", "Local collection • not Telegram assets")))
+        items.add(UItem.asRippleCheck(1, tr("Включить предпросмотр", "Enable preview")).setChecked(enabled))
+        items.add(UItem.asButton(2, tr("Предпросмотр профиля", "Profile preview")))
         items.add(UItem.asShadow())
+        items.add(UItem.asHeader(tr("Оформление", "Customization")))
+        items.add(UItem.asButton(3, tr("Псевдоним", "Display alias"), prefs.getString("alias", "") ?: ""))
+        items.add(UItem.asButton(4, tr("Тестовые звёзды", "Demo Stars"), prefs.getLong("stars", 0).toString()))
+        items.add(UItem.asButton(5, tr("Тестовые GRAM", "Demo GRAM"), prefs.getLong("gram", 0).toString()))
+        items.add(UItem.asRippleCheck(6, tr("Декоративная Premium-метка", "Decorative Premium label")).setChecked(prefs.getBoolean("premium", false)))
+        items.add(UItem.asShadow())
+        items.add(UItem.asHeader(tr("Коллекция", "Collection") + " • " + owned.size + "/" + gifts.size))
+        gifts.forEachIndexed { index, gift ->
+            items.add(UItem.asButton(100 + index, gift.emoji + " " + gift.name, if (gift.name in owned) "✓" else "+"))
+        }
+        items.add(UItem.asShadow())
+        items.add(UItem.asButton(7, tr("Сбросить локальные данные", "Reset local data")))
     }
     private fun message(text: String) {
         val activity = parentActivity ?: return
         showDialog(AlertDialog.Builder(activity).setTitle("PowerNFT").setMessage(text)
-            .setPositiveButton(LocaleController.getString(R.string.OK), null).create())
+            .setPositiveButton(tr("Закрыть", "Close"), null).create())
+    }
+    private fun editValue(key: String, label: String, numeric: Boolean) {
+        val activity = parentActivity ?: return
+        val input = EditText(activity)
+        input.setSingleLine(true)
+        input.inputType = if (numeric) InputType.TYPE_CLASS_NUMBER else InputType.TYPE_CLASS_TEXT
+        input.setText(if (numeric) prefs.getLong(key, 0).toString() else prefs.getString(key, "") ?: "")
+        input.setSelection(input.text.length)
+        showDialog(AlertDialog.Builder(activity).setTitle(label).setView(input)
+            .setNegativeButton(tr("Отмена", "Cancel"), null)
+            .setPositiveButton(tr("Сохранить", "Save")) { _, _ ->
+                val value = input.text.toString().trim()
+                if (numeric) {
+                    val number = value.toLongOrNull()
+                    if (number != null && number in 0L..999999999L) prefs.edit().putLong(key, number).apply()
+                    else message(tr("Введите число от 0 до 999999999.", "Enter a number from 0 to 999999999."))
+                } else prefs.edit().putString(key, value.take(40)).apply()
+                refresh()
+            }.create())
     }
     override fun onClick(item: UItem, view: View, position: Int, x: Float, y: Float) {
         when (item.id) {
-            1 -> {
-                if (busy) return
-                val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
-                    addCategory(Intent.CATEGORY_OPENABLE)
-                    type = "*/*"
+            1 -> { prefs.edit().putBoolean("enabled", !prefs.getBoolean("enabled", true)).apply(); refresh() }
+            2 -> {
+                if (!prefs.getBoolean("enabled", true)) {
+                    message(tr("Предпросмотр выключен.", "Preview disabled.")); return
                 }
-                try { startActivityForResult(intent, 8731) }
-                catch (e: Exception) { message(tr("Не удалось открыть файлы", "Could not open files")) }
+                val alias = prefs.getString("alias", "")?.ifBlank { "PowerNFT" } ?: "PowerNFT"
+                val premium = if (prefs.getBoolean("premium", false)) " • Premium (demo)" else ""
+                val collection = gifts.filter { it.name in owned }.joinToString("\n") { it.emoji + " " + it.name }
+                message(tr("ЛОКАЛЬНЫЙ ПРЕДПРОСМОТР", "LOCAL PREVIEW") + "\n\n" + alias + premium +
+                    "\n⭐ " + prefs.getLong("stars", 0) + " Stars (demo)" +
+                    "\n💎 " + prefs.getLong("gram", 0) + " GRAM (demo)\n\n" +
+                    collection.ifBlank { tr("Коллекция пуста", "Collection empty") })
             }
-            2 -> message(report.ifEmpty { tr("Проверка EAF доступна. Исполнение скомпилированных пакетов и нативных библиотек не поддерживается. NFT-функции пока не активны.", "EAF inspection is available. Compiled packages and native libraries cannot run yet. NFT functions are inactive.") })
-            3 -> {
-                val plugin = PluginsController.getInstance().plugins.values.firstOrNull {
-                    it.getId() == "chimeranft" || it.getId() == "chimeranft_dex"
-                }
-                if (plugin != null && plugin.isEnabled()) PluginsController.openPluginSettings(plugin.getId())
-                else message(tr("Совместимый плагин не установлен или выключен.", "Compatible plugin is not installed or enabled."))
+            3 -> editValue("alias", tr("Псевдоним", "Display alias"), false)
+            4 -> editValue("stars", tr("Тестовые звёзды", "Demo Stars"), true)
+            5 -> editValue("gram", tr("Тестовые GRAM", "Demo GRAM"), true)
+            6 -> { prefs.edit().putBoolean("premium", !prefs.getBoolean("premium", false)).apply(); refresh() }
+            7 -> {
+                val activity = parentActivity ?: return
+                showDialog(AlertDialog.Builder(activity).setTitle("PowerNFT")
+                    .setMessage(tr("Удалить настройки и коллекцию?", "Delete local settings and collection?"))
+                    .setNegativeButton(tr("Отмена", "Cancel"), null)
+                    .setPositiveButton(tr("Сбросить", "Reset")) { _, _ -> prefs.edit().clear().apply(); refresh() }.create())
+            }
+            in 100 until 100 + gifts.size -> {
+                val name = gifts[item.id - 100].name
+                val selected = owned.toMutableSet()
+                if (!selected.add(name)) selected.remove(name)
+                prefs.edit().putStringSet("gifts", selected).apply()
+                refresh()
             }
         }
-    }
-    override fun onActivityResultFragment(requestCode: Int, resultCode: Int, data: Intent?) {
-        super.onActivityResultFragment(requestCode, resultCode, data)
-        if (requestCode != 8731 || resultCode != Activity.RESULT_OK || busy) return
-        val uri: Uri = data?.data ?: return
-        val context = parentActivity?.applicationContext ?: return
-        busy = true
-        Thread {
-            var temp: File? = null
-            val result = try {
-                val file = File.createTempFile("powernft-", ".eaf", context.cacheDir)
-                temp = file
-                val digest = MessageDigest.getInstance("SHA-256")
-                val input = context.contentResolver.openInputStream(uri) ?: error("No input")
-                input.use { stream ->
-                    file.outputStream().use { out ->
-                        val buffer = ByteArray(65536)
-                        var total = 0L
-                        while (true) {
-                            val n = stream.read(buffer)
-                            if (n < 0) break
-                            total += n
-                            require(total <= 64L * 1024 * 1024) { "Package exceeds 64 MiB" }
-                            digest.update(buffer, 0, n)
-                            out.write(buffer, 0, n)
-                        }
-                    }
-                }
-                ZipFile(file).use { zip ->
-                    val entries = zip.entries().toList()
-                    require(entries.size <= 1024) { "Too many entries" }
-                    val names = HashSet<String>()
-                    var size = 0L
-                    for (entry in entries) {
-                        val name = entry.name
-                        require(!name.startsWith("/") && !name.contains('\\') && name.split('/').none { it == ".." || it == "." } && names.add(name)) { "Unsafe entry" }
-                        require(entry.size >= 0 && entry.size <= 64L * 1024 * 1024) { "Invalid entry size" }
-                        size += entry.size
-                        require(size <= 128L * 1024 * 1024) { "Expanded package too large" }
-                    }
-                    fun smallText(name: String): String {
-                        val entry = zip.getEntry(name) ?: error("Missing " + name)
-                        require(!entry.isDirectory && entry.size in 1L..65536L)
-                        return zip.getInputStream(entry).use { stream ->
-                            val bytes = ByteArray(entry.size.toInt())
-                            java.io.DataInputStream(stream).readFully(bytes)
-                            require(stream.read() == -1)
-                            String(bytes, Charsets.UTF_8)
-                        }
-                    }
-                    fun field(text: String, key: String): String =
-                        text.lineSequence().firstOrNull { it.startsWith("$key:") }
-                            ?.substringAfter(':')?.trim()?.trim('\'', '"') ?: ""
-                    val refs = smallText("refmap.yml")
-                    val metadata = field(refs, "metainfo")
-                    val main = field(refs, "main")
-                    require(metadata in names && main in names && main.endsWith(".py"))
-                    val meta = smallText(metadata)
-                    val name = field(meta, "name")
-                    val version = field(meta, "version")
-                    val id = field(meta, "id")
-                    require(id.matches(Regex("[A-Za-z][A-Za-z0-9_-]{1,31}")))
-                    val native = entries.count { it.name.endsWith(".so") }
-                    val compiled = entries.count { it.name.endsWith(".pyc") }
-                    val hash = digest.digest().joinToString("") { "%02x".format(it.toInt() and 255) }
-                    tr("Пакет распознан (не проверен на безопасность)", "Package recognized (not security verified)") +
-                        "\n$name $version\nID: $id\n.so: $native · .pyc: $compiled\nSHA-256: $hash\n\n" +
-                        tr("Код не запускался. Нужен совместимый проверенный загрузчик EAF.", "No code was executed. A compatible reviewed EAF loader is required.")
-                }
-            } catch (e: Exception) {
-                tr("Не удалось распознать EAF. Выберите сам файл .eaf, а не внешний ZIP.", "Could not recognize EAF. Select the .eaf file itself, not the outer ZIP.")
-            } finally { temp?.delete() }
-            AndroidUtilities.runOnUIThread {
-                busy = false
-                report = result
-                if (!isFinished && !isPaused) message(result)
-            }
-        }.start()
     }
 }
 ''',encoding="utf-8")
 def powernft_preferences(s):
     s=require_replace(s,'        SOURCE_CODE;', '        SOURCE_CODE,\n        POWERNFT;')
     s=require_replace(s,'        items.add(uButton(PreferenceItem.OTHER_CATEGORY, getString(R.string.LocalOther), R.drawable.msg_fave, linkAlias = "other"))',
-        '        items.addIf(PluginsController.isPluginEngineSupported(), uButton(PreferenceItem.POWERNFT, "PowerNFT", R.drawable.msg_plugins))\n        items.add(uButton(PreferenceItem.OTHER_CATEGORY, getString(R.string.LocalOther), R.drawable.msg_fave, linkAlias = "other"))')
+        '        items.add(uButton(PreferenceItem.POWERNFT, "PowerNFT", R.drawable.msg_plugins))\n        items.add(uButton(PreferenceItem.OTHER_CATEGORY, getString(R.string.LocalOther), R.drawable.msg_fave, linkAlias = "other"))')
     return require_replace(s,'            PreferenceItem.PLUGINS_CATEGORY -> presentFragment(PluginsActivity())',
         '            PreferenceItem.PLUGINS_CATEGORY -> presentFragment(PluginsActivity())\n            PreferenceItem.POWERNFT -> presentFragment(PowerNftActivity())')
 edit(prefs,powernft_preferences)
-plugin_model=app/"src/full/java/com/exteragram/messenger/plugins/Plugin.kt"
-edit(plugin_model,lambda s:require_replace(s,'    fun getName(): String = name',
-    '    fun getName(): String = if (id == "chimeranft" || id == "chimeranft_dex") "PowerNFT" else name'))
-
 updater=app/"src/main/java/com/exteragram/messenger/updater/UpdaterUtils.java"
 def disable_upstream_updater(s):
     a=s.index("        RemoteUtils.getMessages(",s.index("public static void getAppUpdate("))
