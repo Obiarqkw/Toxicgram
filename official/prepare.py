@@ -119,44 +119,155 @@ def preferences(s):
     # Required attribution is retained; no fork is presented as endorsed by exteraGram.
     return s
 edit(prefs,preferences)
-# PowerNFT entry point. Keep the upstream plugin ID and author intact.
-# The supplied Chimera 1.1.4 EAF is not a native .plugin and must not be
-# auto-executed or disguised as one. Route only an already installed plugin.
+# PowerNFT: inspect EAF packages without executing unverified compiled code.
+# Native executable payload support requires a reviewed upstream runtime.
+powernft_class = app/"src/main/java/com/exteragram/messenger/preferences/PowerNftActivity.kt"
+powernft_class.write_text(r'''
+package com.exteragram.messenger.preferences
+
+import android.app.Activity
+import android.content.Intent
+import android.net.Uri
+import android.view.View
+import com.exteragram.messenger.plugins.PluginsController
+import org.telegram.messenger.AndroidUtilities
+import org.telegram.messenger.LocaleController
+import org.telegram.messenger.R
+import org.telegram.ui.ActionBar.AlertDialog
+import org.telegram.ui.Components.UItem
+import org.telegram.ui.Components.UniversalAdapter
+import java.util.ArrayList
+import java.util.Locale
+import java.io.File
+import java.util.zip.ZipFile
+import java.security.MessageDigest
+
+class PowerNftActivity : BasePreferencesActivity() {
+    private val ru get() = Locale.getDefault().language == "ru"
+    private fun tr(r: String, e: String): String = if (ru) r else e
+    private var busy = false
+    private var report = ""
+    override fun getTitle(): String = "PowerNFT"
+    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
+        items.add(UItem.asHeader(tr("Пакеты EAF", "EAF packages")))
+        items.add(UItem.asButton(1, R.drawable.msg_plugins, tr("Проверить файл EAF", "Inspect EAF package")))
+        items.add(UItem.asButton(2, R.drawable.msg_info, tr("Состояние движка", "Runtime status")))
+        items.add(UItem.asButton(3, R.drawable.msg_plugins, tr("Открыть настройки плагина", "Open plugin settings")))
+        items.add(UItem.asShadow())
+    }
+    private fun message(text: String) {
+        val activity = parentActivity ?: return
+        showDialog(AlertDialog.Builder(activity).setTitle("PowerNFT").setMessage(text)
+            .setPositiveButton(LocaleController.getString(R.string.OK), null).create())
+    }
+    override fun onClick(item: UItem, view: View, position: Int, x: Float, y: Float) {
+        when (item.id) {
+            1 -> {
+                if (busy) return
+                val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                    type = "*/*"
+                }
+                try { startActivityForResult(intent, 8731) }
+                catch (e: Exception) { message(tr("Не удалось открыть файлы", "Could not open files")) }
+            }
+            2 -> message(report.ifEmpty { tr("Проверка EAF доступна. Исполнение скомпилированных пакетов и нативных библиотек не поддерживается. NFT-функции пока не активны.", "EAF inspection is available. Compiled packages and native libraries cannot run yet. NFT functions are inactive.") })
+            3 -> {
+                val plugin = PluginsController.getInstance().plugins.values.firstOrNull {
+                    it.getId() == "chimeranft" || it.getId() == "chimeranft_dex"
+                }
+                if (plugin != null && plugin.isEnabled()) PluginsController.openPluginSettings(plugin.getId())
+                else message(tr("Совместимый плагин не установлен или выключен.", "Compatible plugin is not installed or enabled."))
+            }
+        }
+    }
+    override fun onActivityResultFragment(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResultFragment(requestCode, resultCode, data)
+        if (requestCode != 8731 || resultCode != Activity.RESULT_OK || busy) return
+        val uri: Uri = data?.data ?: return
+        val context = parentActivity?.applicationContext ?: return
+        busy = true
+        Thread {
+            var temp: File? = null
+            val result = try {
+                val file = File.createTempFile("powernft-", ".eaf", context.cacheDir)
+                temp = file
+                val digest = MessageDigest.getInstance("SHA-256")
+                val input = context.contentResolver.openInputStream(uri) ?: error("No input")
+                input.use { stream ->
+                    file.outputStream().use { out ->
+                        val buffer = ByteArray(65536)
+                        var total = 0L
+                        while (true) {
+                            val n = stream.read(buffer)
+                            if (n < 0) break
+                            total += n
+                            require(total <= 64L * 1024 * 1024) { "Package exceeds 64 MiB" }
+                            digest.update(buffer, 0, n)
+                            out.write(buffer, 0, n)
+                        }
+                    }
+                }
+                ZipFile(file).use { zip ->
+                    val entries = zip.entries().toList()
+                    require(entries.size <= 1024) { "Too many entries" }
+                    val names = HashSet<String>()
+                    var size = 0L
+                    for (entry in entries) {
+                        val name = entry.name
+                        require(!name.startsWith("/") && !name.contains('\\') && name.split('/').none { it == ".." || it == "." } && names.add(name)) { "Unsafe entry" }
+                        require(entry.size >= 0 && entry.size <= 64L * 1024 * 1024) { "Invalid entry size" }
+                        size += entry.size
+                        require(size <= 128L * 1024 * 1024) { "Expanded package too large" }
+                    }
+                    fun smallText(name: String): String {
+                        val entry = zip.getEntry(name) ?: error("Missing " + name)
+                        require(!entry.isDirectory && entry.size in 1L..65536L)
+                        return zip.getInputStream(entry).use { stream ->
+                            val bytes = ByteArray(entry.size.toInt())
+                            java.io.DataInputStream(stream).readFully(bytes)
+                            require(stream.read() == -1)
+                            String(bytes, Charsets.UTF_8)
+                        }
+                    }
+                    fun field(text: String, key: String): String =
+                        text.lineSequence().firstOrNull { it.startsWith("$key:") }
+                            ?.substringAfter(':')?.trim()?.trim('\'', '"') ?: ""
+                    val refs = smallText("refmap.yml")
+                    val metadata = field(refs, "metainfo")
+                    val main = field(refs, "main")
+                    require(metadata in names && main in names && main.endsWith(".py"))
+                    val meta = smallText(metadata)
+                    val name = field(meta, "name")
+                    val version = field(meta, "version")
+                    val id = field(meta, "id")
+                    require(id.matches(Regex("[A-Za-z][A-Za-z0-9_-]{1,31}")))
+                    val native = entries.count { it.name.endsWith(".so") }
+                    val compiled = entries.count { it.name.endsWith(".pyc") }
+                    val hash = digest.digest().joinToString("") { "%02x".format(it.toInt() and 255) }
+                    tr("Пакет распознан (не проверен на безопасность)", "Package recognized (not security verified)") +
+                        "\n$name $version\nID: $id\n.so: $native · .pyc: $compiled\nSHA-256: $hash\n\n" +
+                        tr("Код не запускался. Нужен совместимый проверенный загрузчик EAF.", "No code was executed. A compatible reviewed EAF loader is required.")
+                }
+            } catch (e: Exception) {
+                tr("Не удалось распознать EAF. Выберите сам файл .eaf, а не внешний ZIP.", "Could not recognize EAF. Select the .eaf file itself, not the outer ZIP.")
+            } finally { temp?.delete() }
+            AndroidUtilities.runOnUIThread {
+                busy = false
+                report = result
+                if (!isFinished && !isPaused) message(result)
+            }
+        }.start()
+    }
+}
+''',encoding="utf-8")
 def powernft_preferences(s):
     s=require_replace(s,'        SOURCE_CODE;', '        SOURCE_CODE,\n        POWERNFT;')
     s=require_replace(s,'        items.add(uButton(PreferenceItem.OTHER_CATEGORY, getString(R.string.LocalOther), R.drawable.msg_fave, linkAlias = "other"))',
         '        items.addIf(PluginsController.isPluginEngineSupported(), uButton(PreferenceItem.POWERNFT, "PowerNFT", R.drawable.msg_plugins))\n        items.add(uButton(PreferenceItem.OTHER_CATEGORY, getString(R.string.LocalOther), R.drawable.msg_fave, linkAlias = "other"))')
-    s=require_replace(s,'            PreferenceItem.PLUGINS_CATEGORY -> presentFragment(PluginsActivity())',
-        '''            PreferenceItem.PLUGINS_CATEGORY -> presentFragment(PluginsActivity())
-            PreferenceItem.POWERNFT -> {
-                val plugin = PluginsController.getInstance().plugins.values.firstOrNull {
-                    it.getId() == "chimeranft" || it.getId() == "chimeranft_dex"
-                }
-                if (plugin != null && plugin.isEnabled()) {
-                    PluginsController.openPluginSettings(plugin.getId())
-                } else {
-                    val activity = parentActivity ?: return
-                    showDialog(org.telegram.ui.ActionBar.AlertDialog.Builder(activity)
-                        .setTitle("PowerNFT")
-                        .setMessage(getString(R.string.PowerNftUnavailable))
-                        .setPositiveButton(getString(R.string.Plugins)) { _, _ ->
-                            presentFragment(PluginsActivity())
-                        }
-                        .setNegativeButton(getString(R.string.Cancel), null)
-                        .create())
-                }
-            }''')
-    return s
+    return require_replace(s,'            PreferenceItem.PLUGINS_CATEGORY -> presentFragment(PluginsActivity())',
+        '            PreferenceItem.PLUGINS_CATEGORY -> presentFragment(PluginsActivity())\n            PreferenceItem.POWERNFT -> presentFragment(PowerNftActivity())')
 edit(prefs,powernft_preferences)
-for locale,message in [
-    ("values", "PowerNFT is a local profile-customization feature based on Chimera NFT by @ChimeraDevelopers. A compatible, verified plugin must be installed and enabled first. The supplied EAF package is not supported by this plugin engine. Visual assets are not real Telegram assets."),
-    ("values-ru", "PowerNFT — локальное оформление профиля на основе Chimera NFT от @ChimeraDevelopers. Сначала требуется установить и включить совместимый проверенный плагин. Формат EAF не поддерживается текущим движком. Визуальные активы не являются настоящими активами Telegram."),
-]:
-    folder=res/locale
-    folder.mkdir(parents=True,exist_ok=True)
-    (folder/"powernft.xml").write_text('<resources><string name="PowerNftUnavailable">'+message+'</string></resources>',encoding="utf-8")
-# Display the PowerNFT brand in the plugin manager without rewriting the
-# original identity, version, author, update metadata, or compiled payload.
 plugin_model=app/"src/full/java/com/exteragram/messenger/plugins/Plugin.kt"
 edit(plugin_model,lambda s:require_replace(s,'    fun getName(): String = name',
     '    fun getName(): String = if (id == "chimeranft" || id == "chimeranft_dex") "PowerNFT" else name'))
