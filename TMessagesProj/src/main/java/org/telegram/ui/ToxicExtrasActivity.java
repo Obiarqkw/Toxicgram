@@ -25,16 +25,23 @@ public class ToxicExtrasActivity extends BaseFragment {
     private static final String[] EFFECT_NAMES={"Без эффектов","Северное сияние","Золотая рамка","Неоновый импульс","Ледяное свечение"};
     private int dp(float v){return AndroidUtilities.dp(v);}
     @Override public View createView(Context c){
-        actionBar.setTitle(TITLES[page]);
+        actionBar.setTitle(page==0?"Powergram":TITLES[page]);
+        actionBar.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundGray));
+        actionBar.setTitleColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
+        actionBar.setItemsColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlueText),false);
         actionBar.setCastShadows(false);
         actionBar.setBackButtonImage(R.drawable.ic_ab_back);
         actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick(){@Override public void onItemClick(int id){if(id==-1)finishFragment();}});
-        ScrollView scroll=new ScrollView(c);root=new LinearLayout(c);root.setOrientation(LinearLayout.VERTICAL);root.setPadding(dp(12),dp(8),dp(12),dp(24));scroll.addView(root);
+        ScrollView scroll=new ScrollView(c);root=new LinearLayout(c);root.setOrientation(LinearLayout.VERTICAL);root.setPadding(dp(16),dp(12),dp(16),dp(32));scroll.addView(root);
         scroll.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundGray));fragmentView=scroll;
+        scroll.setVerticalScrollBarEnabled(false);
+        if(page!=0){
+            TextView large=new TextView(c);large.setText(TITLES[page]);large.setTextSize(32);large.setTypeface(Typeface.DEFAULT_BOLD);large.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));large.setPadding(dp(4),dp(8),dp(4),dp(12));root.addView(large);
+        }
         switch(page){
             case 0:
-                ImageView icon=new ImageView(c); icon.setImageResource(R.drawable.toxicgram_launcher_image); icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
-                LinearLayout.LayoutParams ip=new LinearLayout.LayoutParams(dp(78),dp(78));ip.gravity=Gravity.CENTER_HORIZONTAL;ip.topMargin=dp(18);root.addView(icon,ip);
+                ImageView icon=new ImageView(c); icon.setImageResource(R.drawable.toxicgram_launcher_image); icon.setScaleType(ImageView.ScaleType.FIT_CENTER); icon.setBackground(round(0xffff810a,22));icon.setClipToOutline(true);
+                LinearLayout.LayoutParams ip=new LinearLayout.LayoutParams(dp(88),dp(88));ip.gravity=Gravity.CENTER_HORIZONTAL;ip.topMargin=dp(18);root.addView(icon,ip);
                 TextView brand=new TextView(c);brand.setText("Powergram");brand.setTextSize(27);brand.setTypeface(Typeface.DEFAULT_BOLD);brand.setGravity(Gravity.CENTER);brand.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));brand.setPadding(0,dp(12),0,dp(4));root.addView(brand);
                 TextView version=new TextView(c);version.setText("1.0 · Android");version.setTextSize(14);version.setGravity(Gravity.CENTER);version.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText2));root.addView(version);
                 heading("Категории");
@@ -46,8 +53,6 @@ public class ToxicExtrasActivity extends BaseFragment {
                 row("Режим призрака",()->presentFragment(new ToxicExtrasActivity(4)));
                 row("Защита чатов",()->presentFragment(new ToxicExtrasActivity(5)));
                 row("Архив сообщений",()->presentFragment(new ToxicExtrasActivity(6)));
-                heading("Ссылки");
-                row("Исходный код · GitHub",()->org.telegram.messenger.browser.Browser.openUrl(getParentActivity(),"https://github.com/Obiarqkw/Toxicgram/tree/powergram-android"));
                 break;
             case 1:
                 heading("Основные");
@@ -66,6 +71,8 @@ public class ToxicExtrasActivity extends BaseFragment {
                 heading("Список чатов");
                 row("Текст заголовка",this::editTitle);
                 displayToggle("Скрыть плавающую кнопку создания чата","hide_fab");
+                heading("Анимации");
+                displayToggle("Переходы как в iOS","ios_transitions");
                 hint("Изменения вступят в силу при возвращении к списку чатов.");
                 heading("Оформление профиля");
                 row("Анимированная рамка и эффект",this::chooseEffect);
@@ -101,10 +108,27 @@ public class ToxicExtrasActivity extends BaseFragment {
         return fragmentView;
     }
     private void displayToggle(String title,String key){
-        TextCheckCell cell=new TextCheckCell(root.getContext());
-        cell.setTextAndCheck(title,org.telegram.messenger.PowergramSettings.enabled(key),true);
-        cell.setOnClickListener(v->{boolean next=!org.telegram.messenger.PowergramSettings.enabled(key);org.telegram.messenger.PowergramSettings.set(key,next);cell.setChecked(next);});
-        card.addView(cell,new LinearLayout.LayoutParams(-1,-2));
+        switchRow(title,org.telegram.messenger.PowergramSettings.enabled(key),next->org.telegram.messenger.PowergramSettings.set(key,next));
+    }
+    private interface BooleanChange{void set(boolean value);}
+    private GradientDrawable round(int color,float radius){GradientDrawable bg=new GradientDrawable();bg.setColor(color);bg.setCornerRadius(dp(radius));return bg;}
+    private TextView label(String value,int size,int color){TextView t=new TextView(root.getContext());t.setText(value);t.setTextSize(size);t.setTextColor(color);return t;}
+    private void divider(LinearLayout parent,int inset){
+        if(parent.getChildCount()==0)return;
+        View v=new View(parent.getContext());v.setBackgroundColor(Theme.getColor(Theme.key_divider));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,1);lp.leftMargin=dp(inset);parent.addView(v,lp);
+    }
+    private LinearLayout line(){
+        LinearLayout l=new LinearLayout(root.getContext());l.setOrientation(LinearLayout.HORIZONTAL);l.setGravity(Gravity.CENTER_VERTICAL);l.setMinimumHeight(dp(54));l.setPadding(dp(15),dp(10),dp(15),dp(10));return l;
+    }
+    private void switchRow(String title,boolean checked,BooleanChange change){
+        divider(card,16);
+        LinearLayout l=line();
+        TextView t=label(title,17,Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));l.addView(t,new LinearLayout.LayoutParams(0,-2,1));
+        Switch sw=new Switch(root.getContext());sw.setShowText(false);sw.setChecked(checked);sw.setContentDescription(title);
+        sw.setThumbTintList(android.content.res.ColorStateList.valueOf(0xffffffff));
+        sw.setTrackTintList(new android.content.res.ColorStateList(new int[][]{new int[]{android.R.attr.state_checked},new int[]{}},new int[]{0xff34c759,0xff85858b}));
+        LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(-2,-2);sp.leftMargin=dp(12);l.addView(sw,sp);
+        sw.setOnCheckedChangeListener((button,next)->change.set(next));l.setOnClickListener(v->sw.setChecked(!sw.isChecked()));card.addView(l,new LinearLayout.LayoutParams(-1,-2));
     }
     private void editTitle(){
         EditText input=new EditText(getParentActivity());
@@ -115,14 +139,28 @@ public class ToxicExtrasActivity extends BaseFragment {
         new AlertDialog.Builder(getParentActivity()).setTitle("Текст заголовка").setView(wrap)
             .setNegativeButton("Отмена",null).setPositiveButton("Сохранить",(d,w)->{String value=input.getText().toString().trim();org.telegram.messenger.PowergramSettings.setTitle(value.isEmpty()?"Powergram":value);}).show();
     }
-    private void heading(String title){TextView t=new TextView(root.getContext());t.setText(title);t.setTextSize(15);t.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlueText));t.setPadding(dp(20),dp(20),dp(16),dp(10));root.addView(t);card=new LinearLayout(root.getContext());card.setOrientation(LinearLayout.VERTICAL);GradientDrawable bg=new GradientDrawable();bg.setColor(Theme.getColor(Theme.key_windowBackgroundWhite));bg.setCornerRadius(dp(20));card.setBackground(bg);card.setClipToOutline(true);root.addView(card,new LinearLayout.LayoutParams(-1,-2));}
-    private void hint(String title){TextView t=new TextView(root.getContext());t.setText(title);t.setTextSize(13);t.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText2));t.setPadding(dp(20),dp(8),dp(20),dp(12));card.addView(t);}
-    private void toggle(String title,String key){
-        TextCheckCell cell=new TextCheckCell(root.getContext());cell.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite));cell.setTextAndCheck(title,ToxicgramRpc.option(currentAccount,key),true);
-        cell.setOnClickListener(v->{boolean next=!ToxicgramRpc.option(currentAccount,key);ToxicgramRpc.setOption(currentAccount,key,next);cell.setChecked(next);});card.addView(cell,new LinearLayout.LayoutParams(-1,-2));
+    private void heading(String title){
+        TextView t=label(title.toUpperCase(java.util.Locale.getDefault()),13,Theme.getColor(Theme.key_windowBackgroundWhiteGrayText2));t.setPadding(dp(16),dp(24),dp(12),dp(9));root.addView(t);
+        card=new LinearLayout(root.getContext());card.setOrientation(LinearLayout.VERTICAL);card.setBackground(round(Theme.getColor(Theme.key_windowBackgroundWhite),16));card.setClipToOutline(true);root.addView(card,new LinearLayout.LayoutParams(-1,-2));
     }
+    private void hint(String title){TextView t=label(title,13,Theme.getColor(Theme.key_windowBackgroundWhiteGrayText2));t.setPadding(dp(16),dp(8),dp(16),dp(12));card.addView(t);}
+    private void toggle(String title,String key){switchRow(title,ToxicgramRpc.option(currentAccount,key),next->ToxicgramRpc.setOption(currentAccount,key,next));}
     private void row(String title,Runnable action){addRow(card,title,action);}
-    private void addRow(LinearLayout parent,String title,Runnable action){TextSettingsCell cell=new TextSettingsCell(parent.getContext());cell.setText(title,true);cell.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite));cell.setOnClickListener(v->action.run());parent.addView(cell,new LinearLayout.LayoutParams(-1,-2));}
+    private void addRow(LinearLayout parent,String title,Runnable action){
+        divider(parent,page==0?62:16);LinearLayout l=line();
+        if(page==0){
+            int icon=R.drawable.settings_features,color=0xff5856d6;
+            if(title.equals("Основные")){icon=R.drawable.settings_toxicgram;color=0xff8e8e93;}
+            else if(title.equals("Оформление")){icon=R.drawable.settings_chat;color=0xffff9500;}
+            else if(title.equals("Чаты")){icon=R.drawable.settings_chat;color=0xff34c759;}
+            else if(title.equals("Защита чатов")||title.equals("Режим призрака")){icon=R.drawable.settings_privacy;color=0xff007aff;}
+            else if(title.equals("Архив сообщений")){icon=R.drawable.settings_folders;color=0xff8e8e93;}
+            ImageView image=new ImageView(root.getContext());image.setImageResource(icon);image.setColorFilter(0xffffffff);image.setScaleType(ImageView.ScaleType.FIT_CENTER);image.setPadding(dp(6),dp(6),dp(6),dp(6));image.setBackground(round(color,8));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(dp(32),dp(32));p.rightMargin=dp(14);l.addView(image,p);
+        }
+        TextView t=label(title,17,Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));l.addView(t,new LinearLayout.LayoutParams(0,-2,1));
+        TextView arrow=label("›",27,Theme.getColor(Theme.key_windowBackgroundWhiteGrayText2));arrow.setGravity(Gravity.CENTER);l.addView(arrow,new LinearLayout.LayoutParams(dp(24),-2));
+        l.setOnClickListener(v->action.run());parent.addView(l,new LinearLayout.LayoutParams(-1,-2));
+    }
     private void showDeleted(){
         JSONArray data=ToxicgramRpc.deletedTexts(currentAccount);StringBuilder out=new StringBuilder();
         for(int i=data.length()-1;i>=0;i--){JSONObject r=data.optJSONObject(i);if(r!=null)out.append(r.optString("sender")).append(" • ").append(new java.text.SimpleDateFormat("dd.MM HH:mm",java.util.Locale.getDefault()).format(new java.util.Date(r.optLong("date")*1000L))).append("\n").append(r.optString("text")).append("\n\n");}
