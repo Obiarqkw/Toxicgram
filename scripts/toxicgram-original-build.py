@@ -154,10 +154,11 @@ patch_once("messenger/LocaleController.java",
         try {
             if (PowergramSettings.enabled("relative_seen") && date > 0) {
                 long age = System.currentTimeMillis() / 1000L - date;
-                if (age >= 0 && age < 86400) {
-                    if (age < 60) return getString(R.string.LastSeenNow);
-                    if (age < 3600) return formatPluralString("LastSeenMinutes", (int)(age / 60));
-                    return formatPluralString("LastSeenHours", (int)(age / 3600));
+                if (age >= 60 && age < 86400) {
+                    String relative = age < 3600
+                        ? formatPluralString("MinutesAgo", (int)(age / 60))
+                        : formatPluralString("HoursAgo", (int)(age / 3600));
+                    return formatString(R.string.LastSeenFormatted, relative);
                 }
             }""")
 p=java/"ui/Cells/ChatMessageCell.java"
@@ -186,3 +187,10 @@ patch_once("ui/DialogsActivity.java","        updateToxicPrivacyCover();\n      
         if (dialogStoriesCell != null) {""")
 patch_once("ui/DialogsActivity.java","            floatingButton3.setButtonVisible(isVisible, animated);",
     '            floatingButton3.setButtonVisible(isVisible && (onlySelect || !org.telegram.messenger.PowergramSettings.enabled("hide_fab")), animated);')
+
+# Fail early if the relative-last-seen localization contract ever changes.
+import xml.etree.ElementTree as ET
+resource_names={element.attrib.get("name") for element in ET.parse(root/"src/main/res/values/strings.xml").getroot()}
+required={"LastSeenFormatted","MinutesAgo_one","MinutesAgo_other","HoursAgo_one","HoursAgo_other"}
+missing=required-resource_names
+if missing:raise RuntimeError("Missing Powergram localization resources: "+", ".join(sorted(missing)))
