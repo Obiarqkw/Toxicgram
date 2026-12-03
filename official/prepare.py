@@ -41,6 +41,14 @@ def app_manifest(s):
     s=require_replace(s,'<meta-data\n            android:name="com.google.android.maps.v2.API_KEY"','<meta-data android:name="firebase_messaging_auto_init_enabled" android:value="false" />\n        <meta-data android:name="firebase_analytics_collection_enabled" android:value="false" />\n        <meta-data android:name="firebase_crashlytics_collection_enabled" android:value="false" />\n        <meta-data\n            android:name="com.google.android.maps.v2.API_KEY"')
     return s
 edit(manifest,app_manifest)
+# Debug's higher-priority manifest also defines the launcher icons.
+# Keep both manifests identical to avoid an Android manifest merger conflict.
+debug_manifest=app/"config/debug/AndroidManifest.xml"
+def debug_app_manifest(s):
+    s=require_replace(s,'android:icon="@mipmap/ic_launcher_beta"','android:icon="@drawable/powergram_launcher"')
+    s=require_replace(s,'android:roundIcon="@mipmap/ic_launcher_beta"','android:roundIcon="@drawable/powergram_launcher"')
+    return s
+edit(debug_manifest,debug_app_manifest)
 # Keep alias names and registry synchronized. Android allows alias class names
 # independent of the installed package; only component namespace is changed.
 aliases=app/"src/main/AndroidManifest-appicons.xml"
