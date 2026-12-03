@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Prepare original Telegram sources for an isolated Toxicgram development build."""
+"""Prepare original Telegram sources for an isolated Powergram development build."""
 import json
 from pathlib import Path
 import re
@@ -8,31 +8,42 @@ root=Path("TMessagesProj")
 # Recolor the approved artwork, retaining the white emblem and shading.
 from PIL import Image
 icon_dir=root/"src/main/res/drawable-nodpi"
-source=Image.open(icon_dir/"toxicgram_launcher_image.webp").convert("RGB")
+# Original Powergram emblem; internal resource names stay compatible.
+from PIL import ImageDraw
+source=Image.new("RGB",(512,512),(12,26,48))
+draw=ImageDraw.Draw(source)
+for y in range(512):
+    t=y/511
+    draw.line((0,y,512,y), fill=(int(15+14*t),int(48+48*t),int(94+88*t)))
+draw.rounded_rectangle((76,76,436,436),radius=100,fill=(16,34,65),outline=(95,195,255),width=10)
+draw.polygon([(278,106),(160,284),(242,284),(218,406),(352,222),(268,222)],fill=(255,219,83))
+source.save(icon_dir/"toxicgram_launcher_image.webp",format="WEBP",lossless=True)
 hsv=source.convert("HSV")
 for name,shift,dim in [("vintage",100,1),("aqua",46,1),("premium",148,1),("turbo",190,1),("nox",0,0.43)]:
     pixels=[((h+shift)%256,s,int(v*dim)) if s>35 else (h,s,v) for h,s,v in hsv.getdata()]
     image=Image.new("HSV",hsv.size);image.putdata(pixels)
     image.convert("RGB").save(icon_dir/("toxicgram_icon_"+name+".png"))
 english={
-    "AppName":"Toxicgram","AppNameBeta":"Toxicgram Dev",
-    "YourPhone":"Your Toxicgram number","StartText":"Enter the virtual number issued by your Toxicgram bot.",
-    "StartTextPasskey":"Enter the virtual number issued by your Toxicgram bot.",
-    "SentAppCode":"Enter the six-digit code from your Toxicgram bot. Use /code in the bot to request it.",
-    "SentAppCodeWithPhone":"Enter the six-digit Toxicgram bot code for %1$s.",
-    "SentAppCodeTitle":"Check your Toxicgram bot",
+    "AppName":"Powergram","AppNameBeta":"Powergram Dev",
+    "YourPhone":"Your Powergram number","StartText":"Enter the virtual number issued by your Powergram bot.",
+    "StartTextPasskey":"Enter the virtual number issued by your Powergram bot.",
+    "SentAppCode":"Enter the six-digit code from your Powergram bot. Use /code in the bot to request it.",
+    "SentAppCodeWithPhone":"Enter the six-digit Powergram bot code for %1$s.",
+    "SentAppCodeTitle":"Check your Powergram bot",
 }
 russian={
-    "AppName":"Toxicgram","AppNameBeta":"Toxicgram Dev",
-    "YourPhone":"Ваш номер Toxicgram","StartText":"Введите виртуальный номер, полученный в боте Toxicgram.",
-    "StartTextPasskey":"Введите виртуальный номер, полученный в боте Toxicgram.",
-    "SentAppCode":"Введите шестизначный код бота Toxicgram. Для нового кода отправьте боту /code.",
-    "SentAppCodeWithPhone":"Введите шестизначный код бота Toxicgram для %1$s.",
-    "SentAppCodeTitle":"Проверьте сообщения бота Toxicgram",
+    "AppName":"Powergram","AppNameBeta":"Powergram Dev",
+    "YourPhone":"Ваш номер Powergram","StartText":"Введите виртуальный номер, полученный в боте Powergram.",
+    "StartTextPasskey":"Введите виртуальный номер, полученный в боте Powergram.",
+    "SentAppCode":"Введите шестизначный код бота Powergram. Для нового кода отправьте боту /code.",
+    "SentAppCodeWithPhone":"Введите шестизначный код бота Powergram для %1$s.",
+    "SentAppCodeTitle":"Проверьте сообщения бота Powergram",
 }
 for f in root.glob("src/main/res/values*/strings.xml"):
     s=f.read_text(encoding="utf-8")
-    mapping=russian if f.parent.name=="values-ru" else english if f.parent.name=="values" else {"AppName":"Toxicgram","AppNameBeta":"Toxicgram Dev"}
+    mapping=russian if f.parent.name=="values-ru" else english if f.parent.name=="values" else {"AppName":"Powergram","AppNameBeta":"Powergram Dev"}
+    s=re.sub(r"\bToxicgram\b","Powergram",s)
+    s=s.replace("Toxic Stars","Power Stars").replace("Toxic Premium","Power Premium")
     for k,v in mapping.items():
         s=re.sub(r'(<string name="'+k+r'"[^>]*>).*?(</string>)',lambda m:m.group(1)+v+m.group(2),s,flags=re.S)
     f.write_text(s,encoding="utf-8")
@@ -57,7 +68,7 @@ for f in [root/"config/release/AndroidManifest_standalone.xml",root/"src/main/An
     f.write_text(s,encoding="utf-8")
 # The plugin expects a google-services file; use deliberately nonfunctional placeholders.
 # Never use Telegram's Firebase project or credentials.
-packages=["com.toxicgram.original","com.toxicgram.original.web","com.toxicgram.original.beta","org.telegram.messenger","org.telegram.messenger.web","org.telegram.messenger.beta"]
+packages=["com.powergram.original","com.powergram.original.web","com.powergram.original.beta","org.telegram.messenger","org.telegram.messenger.web","org.telegram.messenger.beta"]
 config={"project_info":{"project_number":"000000000000","project_id":"toxicgram-offline-build","storage_bucket":"toxicgram-offline-build.invalid"},"client":[{"client_info":{"mobilesdk_app_id":"1:000000000000:android:0000000000000000","android_client_info":{"package_name":p}},"api_key":[{"current_key":"disabled-local-build-placeholder"}]} for p in packages],"configuration_version":"1"}
 for f in Path(".").glob("TMessagesProj*/google-services.json"):
     f.write_text(json.dumps(config),encoding="utf-8")
@@ -77,8 +88,8 @@ new="""                if (org.telegram.tgnet.ToxicgramRpc.ENABLED) {
                     org.telegram.ui.Stars.StarsController.getInstance(currentAccount).getBalance(true, () -> {
                         if (getParentActivity() == null) return;
                         new org.telegram.ui.ActionBar.AlertDialog.Builder(getParentActivity())
-                            .setTitle("Toxic Stars")
-                            .setMessage("⭐ " + org.telegram.ui.Stars.StarsController.getInstance(currentAccount).getBalance().amount + "\\nВиртуальный баланс Toxicgram. /ref в боте — награды за приглашения.")
+                            .setTitle("Power Stars")
+                            .setMessage("⭐ " + org.telegram.ui.Stars.StarsController.getInstance(currentAccount).getBalance().amount + "\\nВиртуальный баланс Powergram. /ref в боте — награды за приглашения.")
                             .setPositiveButton("OK", null).show();
                     }, true);
                 } else {
@@ -88,5 +99,5 @@ if new not in src:
     if old not in src:
         raise RuntimeError('Stars click patch target not found in ProfileActivity.java')
     src=src.replace(old,new,1)
-src=src.replace("LocaleController.getString(R.string.MenuTelegramStars), c.balanceAvailable()", '(org.telegram.tgnet.ToxicgramRpc.ENABLED ? "Toxic Stars" : LocaleController.getString(R.string.MenuTelegramStars)), c.balanceAvailable()',1)
+src=src.replace("LocaleController.getString(R.string.MenuTelegramStars), c.balanceAvailable()", '(org.telegram.tgnet.ToxicgramRpc.ENABLED ? "Power Stars" : LocaleController.getString(R.string.MenuTelegramStars)), c.balanceAvailable()',1)
 profile.write_text(src,encoding="utf-8")
