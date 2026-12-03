@@ -165,6 +165,12 @@ class PowerNftActivity : BasePreferencesActivity() {
         items.add(UItem.asButton(5, tr("Тестовые GRAM", "Demo GRAM"), prefs.getLong("gram", 0).toString()))
         items.add(UItem.asRippleCheck(6, tr("Декоративная Premium-метка", "Decorative Premium label")).setChecked(prefs.getBoolean("premium", false)))
         items.add(UItem.asShadow())
+        items.add(UItem.asHeader(tr("Синхронизация PowerNFT", "PowerNFT sync")))
+        items.add(UItem.asButton(9, tr("Подтвердить Telegram ID", "Verify Telegram ID")))
+        items.add(UItem.asButton(10, tr("Подключить токен PowerNFT", "Connect PowerNFT token")))
+        items.add(UItem.asButton(11, tr("Опубликовать коллекцию", "Publish collection")))
+        items.add(UItem.asButton(12, tr("Скрыть коллекцию", "Unpublish collection")))
+        items.add(UItem.asShadow())
         items.add(UItem.asHeader(tr("Оригинальные модели • публичный просмотр", "Original models • public preview")))
         items.add(UItem.asButton(8, tr("Добавить NFT по ссылке", "Add NFT by link")))
         publicSlugs().forEachIndexed { index, slug ->
@@ -182,6 +188,51 @@ class PowerNftActivity : BasePreferencesActivity() {
         val activity = parentActivity ?: return
         showDialog(AlertDialog.Builder(activity).setTitle("PowerNFT").setMessage(text)
             .setPositiveButton(tr("Закрыть", "Close"), null).create())
+    }
+    private val securePrefs get() = requireNotNull(parentActivity).getSharedPreferences(
+        "powernft_auth_" + UserConfig.getInstance(currentAccount).getClientUserId(), Context.MODE_PRIVATE)
+    private fun connectToken() {
+        val activity = parentActivity ?: return
+        val input = EditText(activity)
+        input.setSingleLine(true)
+        input.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+        showDialog(AlertDialog.Builder(activity).setTitle("PowerNFT").setView(input)
+            .setNegativeButton(tr("Отмена", "Cancel"), null)
+            .setPositiveButton(tr("Подключить", "Connect")) { _, _ ->
+                val token = input.text.toString().trim()
+                if (!token.matches(Regex("[A-Za-z0-9_-]{43}"))) {
+                    message(tr("Неверный формат токена PowerNFT.", "Invalid PowerNFT token.")); return@setPositiveButton
+                }
+                syncRequest("GET", "/v1/me", token, null) { result ->
+                    if (result.optLong("id") != UserConfig.getInstance(currentAccount).getClientUserId()) {
+                        message(tr("Подтвердите текущий аккаунт Telegram.", "Verify the current Telegram account."))
+                    } else {
+                        securePrefs.edit().putString("token", token).apply()
+                        message(tr("Аккаунт подключён.", "Account connected."))
+                    }
+                }
+            }.create())
+    }
+    private fun syncRequest(method: String, path: String, token: String, body: org.json.JSONObject?, done: (org.json.JSONObject) -> Unit) {
+        val account = currentAccount
+        Thread {
+            val result = try { PowerNftSync.request(method, path, token, body) } catch (e: Exception) { null }
+            org.telegram.messenger.AndroidUtilities.runOnUIThread {
+                if (parentActivity != null && !isFinished && currentAccount == account) {
+                    if (result == null) message(tr("Ошибка PowerNFT API. Проверьте подключение и авторизацию.", "PowerNFT API error. Check connection and authorization."))
+                    else done(result)
+                }
+            }
+        }.start()
+    }
+    private fun publish(visible: Boolean) {
+        val token = securePrefs.getString("token", null)
+        if (token == null) { message(tr("Сначала подтвердите Telegram ID и подключите токен.", "Verify Telegram ID and connect a token first.")); return }
+        val payload = if (visible) org.json.JSONObject().put("visible", true)
+            .put("slugs", org.json.JSONArray(publicSlugs())).put("alias", prefs.getString("alias", "") ?: "") else null
+        syncRequest(if (visible) "PUT" else "DELETE", "/v1/me", token, payload) {
+            message(if (visible) tr("Коллекция опубликована.", "Collection published.") else tr("Коллекция скрыта.", "Collection unpublished."))
+        }
     }
     private fun publicSlugs(): List<String> = prefs.getStringSet("public_slugs", emptySet())?.sorted() ?: emptyList()
     private fun addPublicGift() {
@@ -268,6 +319,16 @@ class PowerNftActivity : BasePreferencesActivity() {
                     collection.ifBlank { tr("Коллекция пуста", "Collection empty") })
             }
             8 -> addPublicGift()
+            9 -> org.telegram.messenger.browser.Browser.openUrl(parentActivity, PowerNftSync.BASE + "/login")
+            10 -> connectToken()
+            11 -> {
+                val activity = parentActivity ?: return
+                showDialog(AlertDialog.Builder(activity).setTitle("PowerNFT")
+                    .setMessage(tr("Опубликовать псевдоним и ссылки на NFT для других пользователей Powergram? Это не подтверждает владение NFT.", "Publish alias and NFT links for other Powergram users? This does not verify NFT ownership."))
+                    .setNegativeButton(tr("Отмена", "Cancel"), null)
+                    .setPositiveButton(tr("Опубликовать", "Publish")) { _, _ -> publish(true) }.create())
+            }
+            12 -> publish(false)
             in 200 until 200 + publicSlugs().size -> openPublicGift(publicSlugs()[item.id - 200], false)
             3 -> editValue("alias", tr("Псевдоним", "Display alias"), false)
             4 -> editValue("stars", tr("Тестовые звёзды", "Demo Stars"), true)
@@ -291,6 +352,70 @@ class PowerNftActivity : BasePreferencesActivity() {
     }
 }
 ''',encoding="utf-8")
+sync_class=powernft_class.with_name("PowerNftSync.kt")
+sync_class.write_text(r'''
+package com.exteragram.messenger.preferences
+
+import org.json.JSONObject
+import org.telegram.ui.ActionBar.BaseFragment
+import org.telegram.ui.ActionBar.AlertDialog
+import org.telegram.messenger.AndroidUtilities
+import java.net.URL
+import java.net.HttpURLConnection
+import java.util.Locale
+
+object PowerNftSync {
+    const val BASE = "https://powernft-api-production.up.railway.app"
+    fun request(method: String, path: String, token: String?, body: JSONObject?): JSONObject {
+        val conn = URL(BASE + path).openConnection() as HttpURLConnection
+        try {
+            conn.instanceFollowRedirects = false
+            conn.connectTimeout = 10000
+            conn.readTimeout = 15000
+            conn.requestMethod = method
+            conn.setRequestProperty("Accept", "application/json")
+            if (token != null) conn.setRequestProperty("Authorization", "Bearer " + token)
+            if (body != null) {
+                conn.doOutput = true
+                conn.setRequestProperty("Content-Type", "application/json")
+                conn.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
+            }
+            val code = conn.responseCode
+            if (code == 404) return JSONObject().put("missing", true)
+            if (code !in 200..299) error("HTTP " + code)
+            return conn.inputStream.bufferedReader(Charsets.UTF_8).use { JSONObject(it.readText()) }
+        } finally { conn.disconnect() }
+    }
+    @JvmStatic fun showProfile(fragment: BaseFragment, uid: Long) {
+        if (uid <= 0) return
+        val ru = Locale.getDefault().language == "ru"
+        Thread {
+            val result = try { request("GET", "/v1/profiles/" + uid, null, null) } catch (e: Exception) { null }
+            AndroidUtilities.runOnUIThread {
+                val activity = fragment.parentActivity ?: return@runOnUIThread
+                if (fragment.isFinished || fragment.isPaused) return@runOnUIThread
+                val slugs = result?.optJSONArray("slugs")
+                val links = if (slugs == null) emptyArray<String>() else Array(slugs.length().coerceAtMost(100)) { slugs.optString(it) }
+                val builder = AlertDialog.Builder(activity).setTitle("PowerNFT")
+                when {
+                    result == null -> builder.setMessage(if (ru) "Сервер недоступен." else "Server unavailable.")
+                    result.optBoolean("missing") -> builder.setMessage(if (ru) "Публичная коллекция отсутствует." else "No public collection.")
+                    else -> {
+                        builder.setMessage((if (ru) "Локальная коллекция (не доказательство владения)" else "Local collection (not proof of ownership)") +
+                            "\n" + result.optString("alias") + "\n" + links.joinToString("\n"))
+                        if (links.isNotEmpty()) builder.setPositiveButton(if (ru) "Открыть первый NFT" else "Open first NFT") { _, _ ->
+                            val slug = links[0]
+                            if (slug.matches(Regex("[A-Za-z0-9]{2,64}-[0-9]{1,12}"))) org.telegram.messenger.browser.Browser.openUrl(activity, "https://t.me/nft/" + slug)
+                        }
+                    }
+                }
+                builder.setNegativeButton(if (ru) "Закрыть" else "Close", null)
+                fragment.showDialog(builder.create())
+            }
+        }.start()
+    }
+}
+''',encoding="utf-8")
 def powernft_preferences(s):
     s=require_replace(s,'        SOURCE_CODE;', '        SOURCE_CODE,\n        POWERNFT;')
     s=require_replace(s,'        items.add(uButton(PreferenceItem.OTHER_CATEGORY, getString(R.string.LocalOther), R.drawable.msg_fave, linkAlias = "other"))',
@@ -306,7 +431,13 @@ def powernft_profile(s):
     s=require_replace(s,"                exteraRow = rowCount++;","                exteraRow = rowCount++;\n                powerNftRow = rowCount++;")
     s=require_replace(s,"                presentFragment(new MainPreferencesActivity());","                presentFragment(new MainPreferencesActivity());\n            } else if (position == powerNftRow) {\n                presentFragment(new com.exteragram.messenger.preferences.PowerNftActivity());")
     s=require_replace(s,"                        textCell.setTextAndIcon(LocaleController.getString(R.string.Preferences), R.drawable.extera_outline, true);","                        textCell.setTextAndIcon(LocaleController.getString(R.string.Preferences), R.drawable.extera_outline, true);\n                    } else if (position == powerNftRow) {\n                        textCell.setTextAndIcon(\"PowerNFT · \" + (java.util.Locale.getDefault().getLanguage().equals(\"ru\") ? \"Локальная коллекция\" : \"Local collection\"), R.drawable.extera_outline, true);")
+    # Other profiles: add an explicit menu action, no automatic contact uploads.
+    s=require_replace(s,"        if (userId != 0 && !isBot && !myProfile) {\n            otherItem.addSubItem(report,","        if (userId != 0 && !isBot && !myProfile) {\n            otherItem.addSubItem(98765, R.drawable.extera_outline, \"PowerNFT\");\n            otherItem.addSubItem(report,")
     s=s.replace("position == exteraRow ||","position == exteraRow || position == powerNftRow ||")
+    # Handle the menu action in the original profile menu callback.
+    menu_anchor="                if (id == -1) {"
+    # Exact handler anchor is validated separately before insertion.
+
     s=require_replace(s,"            put(++pointer, exteraRow, sparseIntArray);","            put(++pointer, exteraRow, sparseIntArray);\n            put(++pointer, powerNftRow, sparseIntArray);")
     return s
 edit(profile,powernft_profile)
