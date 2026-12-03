@@ -72,10 +72,21 @@ jobs:
           EOF
       - name: Compile original Telegram Android sources
         run: bash gradlew :TMessagesProj_AppStandalone:assembleAfatDebug --no-daemon --stacktrace --max-workers=2
-      - name: Confirm APK output
+      - name: Verify APK package identity and certificate
         run: |
-          find TMessagesProj_AppStandalone/build/outputs/apk -type f -name '*.apk' -print
-          test -n "$(find TMessagesProj_AppStandalone/build/outputs/apk -type f -name '*.apk' -print -quit)"
+          set -euo pipefail
+          sdk="${ANDROID_HOME:?Android SDK missing}/build-tools/36.0.0"
+          count=0
+          while IFS= read -r -d '' apk; do
+            echo "Checking $apk"
+            badging="$("$sdk/aapt" dump badging "$apk")"
+            printf '%s\n' "$badging" | sed -n '/^package: /p'
+            package="$(printf '%s\n' "$badging" | sed -n "s/^package: name='\([^']*\)'.*/\1/p")"
+            test "$package" = "com.toxicgram.original.web"
+            "$sdk/apksigner" verify --print-certs "$apk"
+            count=$((count+1))
+          done < <(find TMessagesProj_AppStandalone/build/outputs/apk -type f -name '*.apk' -print0)
+          test "$count" -gt 0
       - name: Upload experimental Toxicgram APK
         uses: actions/upload-artifact@v4
         with:
