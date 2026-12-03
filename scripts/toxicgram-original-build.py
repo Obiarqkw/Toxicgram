@@ -129,7 +129,7 @@ public final class PowergramSettings {
     private static SharedPreferences prefs() {
         return ApplicationLoader.applicationContext.getSharedPreferences("powergram_display_v1", Context.MODE_PRIVATE);
     }
-    public static boolean enabled(String key) { return prefs().getBoolean(key,false); }
+    public static boolean enabled(String key) { return prefs().getBoolean(key,"ios_transitions".equals(key)); }
     public static void set(String key,boolean value) { prefs().edit().putBoolean(key,value).apply(); }
     public static String title() { return prefs().getString("title","Powergram"); }
     public static void setTitle(String value) { prefs().edit().putString("title",value).apply(); }
@@ -194,3 +194,48 @@ resource_names={element.attrib.get("name") for element in ET.parse(root/"src/mai
 required={"LastSeenFormatted","MinutesAgo_one","MinutesAgo_other","HoursAgo_one","HoursAgo_other"}
 missing=required-resource_names
 if missing:raise RuntimeError("Missing Powergram localization resources: "+", ".join(sorted(missing)))
+
+
+# Reuse native glass navigation and keep the original pager/account routing intact.
+patch_once("ui/MainTabsActivity.java",
+    "        tabsView.setMaxWidth(dp(328 + DialogsActivity.MAIN_TABS_MARGIN * 2));",
+    "        tabsView.setMaxWidth(dp(420 + DialogsActivity.MAIN_TABS_MARGIN * 2));")
+patch_once("ui/MainTabsActivity.java",
+    "        tabs[INDEX_CHATS].setOnLongClickListener(this::openFoldersSelector);",
+    """        for (GlassTabView tab : tabs) {
+            if (tab != null) tab.setTextSizeDp(11f);
+        }
+        tabs[INDEX_CHATS].setOnLongClickListener(this::openFoldersSelector);""")
+
+# iOS-style horizontal page transitions, respecting existing animation opt-outs
+# and leaving preview/custom transitions untouched.
+patch_once("ui/ActionBar/ActionBarLayout.java",
+    "                float duration = preview && open ? 190.0f : 150.0f;",
+    """                final boolean ios = !preview && org.telegram.messenger.PowergramSettings.enabled("ios_transitions");
+                float duration = ios ? 270.0f : (preview && open ? 190.0f : 150.0f);""")
+patch_once("ui/ActionBar/ActionBarLayout.java",
+    "                    interpolated = decelerateInterpolator.getInterpolation(animationProgress);",
+    "                    interpolated = ios ? CubicBezierInterpolator.EASE_OUT_QUINT.getInterpolation(animationProgress) : decelerateInterpolator.getInterpolation(animationProgress);")
+patch_once("ui/ActionBar/ActionBarLayout.java",
+    "                    containerView.setAlpha(clampedInterpolated);",
+    "                    containerView.setAlpha(ios ? 1f : clampedInterpolated);")
+patch_once("ui/ActionBar/ActionBarLayout.java",
+    "                        containerView.setTranslationX(dp(48) * (1.0f - interpolated));",
+    "                        containerView.setTranslationX((ios ? getWidth() : dp(48)) * (1.0f - interpolated));")
+patch_once("ui/ActionBar/ActionBarLayout.java",
+    "                    containerViewBack.setAlpha(clampedReverseInterpolated);",
+    "                    containerViewBack.setAlpha(ios ? 1f : clampedReverseInterpolated);")
+patch_once("ui/ActionBar/ActionBarLayout.java",
+    "                        containerViewBack.setTranslationX(dp(48) * interpolated);",
+    "                        containerViewBack.setTranslationX((ios ? getWidth() : dp(48)) * interpolated);")
+patch_once("ui/ActionBar/ActionBarLayout.java",
+    "                        containerView.setTranslationX(48.0f);",
+    "                        containerView.setTranslationX(org.telegram.messenger.PowergramSettings.enabled(\"ios_transitions\") ? getWidth() : 48.0f);")
+
+# Keep the account settings wording branded; the existing balance/actions remain connected.
+for old,new in [
+    ('R.drawable.settings_premium, getString(R.string.TelegramPremium)', 'R.drawable.settings_premium, "Power Premium"'),
+    ('R.drawable.settings_stars, getString(R.string.TelegramStars)', 'R.drawable.settings_stars, "Power Stars"'),
+    ('R.drawable.settings_business, getString(R.string.TelegramBusiness)', 'R.drawable.settings_business, "Powergram Business"'),
+]:
+    patch_once("ui/SettingsActivity.java",old,new)
