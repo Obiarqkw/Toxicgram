@@ -167,7 +167,7 @@ async def auth_prompt(uid,code):
         await send(uid,"Запрос истёк или уже обработан. Создайте новый запрос в Powergram."); return
     if row[0]!=uid:
         await send(uid,"❌ Это другой аккаунт Telegram. Переключитесь на аккаунт, открытый в Powergram, и снова откройте ссылку из приложения."); return
-    await send(uid,"🔐 Подтвердить подключение PowerNFT?\nID: "+str(uid)+"\n\nПодтверждайте только запрос, который вы сами только что создали в Powergram. Если вы его не создавали, нажмите «Отмена».",
+    await send(uid,"🔐 Подтвердить подключение PowerNFT?\nID: "+str(uid)+"\nКод запроса: "+code[-6:]+"\n\nСравните код с приложением. Подтверждайте только запрос, который вы сами только что создали в Powergram. Если вы его не создавали, нажмите «Отмена».",
         {"inline_keyboard":[[{"text":"✅ Подтвердить","callback_data":"pn_ok:"+code},{"text":"Отмена","callback_data":"pn_no:"+code}]]})
 
 async def auth_decide(uid,code,approve):
