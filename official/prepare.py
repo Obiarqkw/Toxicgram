@@ -165,6 +165,12 @@ class PowerNftActivity : BasePreferencesActivity() {
         items.add(UItem.asButton(5, tr("Тестовые GRAM", "Demo GRAM"), prefs.getLong("gram", 0).toString()))
         items.add(UItem.asRippleCheck(6, tr("Декоративная Premium-метка", "Decorative Premium label")).setChecked(prefs.getBoolean("premium", false)))
         items.add(UItem.asShadow())
+        items.add(UItem.asHeader(tr("Оригинальные модели • публичный просмотр", "Original models • public preview")))
+        items.add(UItem.asButton(8, tr("Добавить NFT по ссылке", "Add NFT by link")))
+        publicSlugs().forEachIndexed { index, slug ->
+            items.add(UItem.asButton(200 + index, slug, tr("Просмотр", "Preview")))
+        }
+        items.add(UItem.asShadow())
         items.add(UItem.asHeader(tr("Коллекция", "Collection") + " • " + owned.size + "/" + gifts.size))
         gifts.forEachIndexed { index, gift ->
             items.add(UItem.asButton(100 + index, gift.emoji + " " + gift.name, if (gift.name in owned) "✓" else "+"))
@@ -176,6 +182,56 @@ class PowerNftActivity : BasePreferencesActivity() {
         val activity = parentActivity ?: return
         showDialog(AlertDialog.Builder(activity).setTitle("PowerNFT").setMessage(text)
             .setPositiveButton(tr("Закрыть", "Close"), null).create())
+    }
+    private fun publicSlugs(): List<String> = prefs.getStringSet("public_slugs", emptySet())?.sorted() ?: emptyList()
+    private fun addPublicGift() {
+        val activity = parentActivity ?: return
+        val input = EditText(activity)
+        input.setSingleLine(true)
+        input.hint = "https://t.me/nft/PlushPepe-123"
+        showDialog(AlertDialog.Builder(activity).setTitle(tr("Публичная ссылка NFT", "Public NFT link"))
+            .setView(input).setNegativeButton(tr("Отмена", "Cancel"), null)
+            .setPositiveButton(tr("Открыть", "Open")) { _, _ ->
+                val slug = input.text.toString().trim().removePrefix("https://t.me/nft/").removePrefix("http://t.me/nft/")
+                if (!slug.matches(Regex("[A-Za-z0-9]{2,64}-[0-9]{1,12}"))) {
+                    message(tr("Нужна публичная ссылка t.me/nft/…", "Enter a public t.me/nft/… link."))
+                } else openPublicGift(slug, true)
+            }.create())
+    }
+    private var loadingGift = false
+    private fun openPublicGift(slug: String, remember: Boolean) {
+        if (loadingGift) return
+        val account = currentAccount
+        val request = org.telegram.tgnet.tl.TL_stars.getUniqueStarGift()
+        request.slug = slug
+        loadingGift = true
+        org.telegram.tgnet.ConnectionsManager.getInstance(account).sendRequest(request) { response, _ ->
+            org.telegram.messenger.AndroidUtilities.runOnUIThread {
+                loadingGift = false
+                val activity = parentActivity ?: return@runOnUIThread
+                if (isFinished || isPaused || currentAccount != account) return@runOnUIThread
+                val gift = (response as? org.telegram.tgnet.tl.TL_stars.TL_payments_uniqueStarGift)?.gift
+                    as? org.telegram.tgnet.tl.TL_stars.TL_starGiftUnique
+                val attributes = gift?.attributes
+                if (gift == null || attributes == null ||
+                    attributes.none { it is org.telegram.tgnet.tl.TL_stars.starGiftAttributeModel } ||
+                    attributes.none { it is org.telegram.tgnet.tl.TL_stars.starGiftAttributeBackdrop } ||
+                    attributes.none { it is org.telegram.tgnet.tl.TL_stars.starGiftAttributePattern }) {
+                    message(tr("Подарок не найден или недоступен.", "Gift not found or unavailable."))
+                    return@runOnUIThread
+                }
+                if (remember) {
+                    val saved = publicSlugs().toMutableSet()
+                    if (saved.size < 100) {
+                        saved.add(slug)
+                        prefs.edit().putStringSet("public_slugs", saved).apply()
+                        refresh()
+                    }
+                }
+                showDialog(org.telegram.ui.Stars.StarGiftPreviewSheet(activity, resourceProvider, account,
+                    "PowerNFT • " + gift.title + " • " + tr("просмотр", "preview"), ArrayList(attributes), false))
+            }
+        }
     }
     private fun editValue(key: String, label: String, numeric: Boolean) {
         val activity = parentActivity ?: return
@@ -211,6 +267,8 @@ class PowerNftActivity : BasePreferencesActivity() {
                     "\n💎 " + prefs.getLong("gram", 0) + " GRAM (demo)\n\n" +
                     collection.ifBlank { tr("Коллекция пуста", "Collection empty") })
             }
+            8 -> addPublicGift()
+            in 200 until 200 + publicSlugs().size -> openPublicGift(publicSlugs()[item.id - 200], false)
             3 -> editValue("alias", tr("Псевдоним", "Display alias"), false)
             4 -> editValue("stars", tr("Тестовые звёзды", "Demo Stars"), true)
             5 -> editValue("gram", tr("Тестовые GRAM", "Demo GRAM"), true)
@@ -240,6 +298,18 @@ def powernft_preferences(s):
     return require_replace(s,'            PreferenceItem.PLUGINS_CATEGORY -> presentFragment(PluginsActivity())',
         '            PreferenceItem.PLUGINS_CATEGORY -> presentFragment(PluginsActivity())\n            PreferenceItem.POWERNFT -> presentFragment(PowerNftActivity())')
 edit(prefs,powernft_preferences)
+# Add a distinct local collection row to the user's own main settings/profile.
+profile=app/"src/main/java/org/telegram/ui/ProfileActivity.java"
+def powernft_profile(s):
+    s=require_replace(s,"    private int exteraRow;","    private int exteraRow;\n    private int powerNftRow;")
+    s=require_replace(s,"        exteraRow = -1;","        exteraRow = -1;\n        powerNftRow = -1;")
+    s=require_replace(s,"                exteraRow = rowCount++;","                exteraRow = rowCount++;\n                powerNftRow = rowCount++;")
+    s=require_replace(s,"                presentFragment(new MainPreferencesActivity());","                presentFragment(new MainPreferencesActivity());\n            } else if (position == powerNftRow) {\n                presentFragment(new com.exteragram.messenger.preferences.PowerNftActivity());")
+    s=require_replace(s,"                        textCell.setTextAndIcon(LocaleController.getString(R.string.Preferences), R.drawable.extera_outline, true);","                        textCell.setTextAndIcon(LocaleController.getString(R.string.Preferences), R.drawable.extera_outline, true);\n                    } else if (position == powerNftRow) {\n                        textCell.setTextAndIcon(\"PowerNFT · \" + (java.util.Locale.getDefault().getLanguage().equals(\"ru\") ? \"Локальная коллекция\" : \"Local collection\"), R.drawable.extera_outline, true);")
+    s=s.replace("position == exteraRow ||","position == exteraRow || position == powerNftRow ||")
+    s=require_replace(s,"            put(++pointer, exteraRow, sparseIntArray);","            put(++pointer, exteraRow, sparseIntArray);\n            put(++pointer, powerNftRow, sparseIntArray);")
+    return s
+edit(profile,powernft_profile)
 updater=app/"src/main/java/com/exteragram/messenger/updater/UpdaterUtils.java"
 def disable_upstream_updater(s):
     a=s.index("        RemoteUtils.getMessages(",s.index("public static void getAppUpdate("))
