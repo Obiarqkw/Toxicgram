@@ -127,6 +127,9 @@ jobs:
           GRADLE
       - name: Compile full ARM64 version with Python plugins
         working-directory: upstream
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           chmod +x gradlew
@@ -135,7 +138,7 @@ jobs:
             if ./gradlew :TMessagesProj:assembleFullArm64Debug --no-daemon --max-workers=2 --console=plain -Dorg.gradle.jvmargs="-Xmx5g -XX:MaxMetaspaceSize=1g" 2>&1 | tee "$log"; then
               exit 0
             fi
-            if [[ "$attempt" -eq 3 ]] || ! grep -Eiq 'status code (429|502|503|504)|Too Many Requests|Read timed out|Connection reset' "$log"; then
+            if [[ "$attempt" -eq 3 ]] || ! grep -Eiq 'status code (429|502|503|504)|Too Many Requests|Read timed out|Connection reset|HTTP Error 403: rate limit exceeded' "$log"; then
               exit 1
             fi
             echo "::warning::Transient dependency download failure; retrying Gradle."
