@@ -168,19 +168,23 @@ OFFICIAL_ROOM="000000000000000000000889"
 def seed_community(c):
     c.execute("BEGIN IMMEDIATE")
     owner=c.execute("SELECT number FROM account_notice_sender WHERE id=1").fetchone()[0]
-    c.execute("INSERT OR IGNORE INTO rooms VALUES (?,?,?,?)",(COMMUNITY_ROOM,owner,"Toxicgram | Общий чат","group"))
-    c.execute("INSERT OR IGNORE INTO room_meta(room_id,about,mode,created) VALUES (?,?,?,?)",(COMMUNITY_ROOM,"Общий системный чат всех пользователей Toxicgram. Участие автоматическое; отправка сообщений добровольная.","channel",int(time.time())))
+    c.execute("INSERT OR IGNORE INTO rooms VALUES (?,?,?,?)",(COMMUNITY_ROOM,owner,"Powergram | Общий чат","group"))
+    c.execute("INSERT OR IGNORE INTO room_meta(room_id,about,mode,created) VALUES (?,?,?,?)",(COMMUNITY_ROOM,"Общий системный чат всех пользователей Powergram. Участие автоматическое; отправка сообщений добровольная.","channel",int(time.time())))
     # Issued accounts as well as successfully registered accounts are included.
     # This never marks an account registered or triggers referral rewards.
-    c.execute("INSERT OR IGNORE INTO rooms VALUES (?,?,?,?)",(OFFICIAL_ROOM,owner,"Toxicgram | Новости","channel"))
-    c.execute("INSERT OR IGNORE INTO room_meta(room_id,about,mode,created) VALUES (?,?,?,?)",(OFFICIAL_ROOM,"Официальные новости, обновления и бесплатные розыгрыши Toxicgram.","channel",int(time.time())))
+    c.execute("INSERT OR IGNORE INTO rooms VALUES (?,?,?,?)",(OFFICIAL_ROOM,owner,"Powergram | Новости","channel"))
+    c.execute("INSERT OR IGNORE INTO room_meta(room_id,about,mode,created) VALUES (?,?,?,?)",(OFFICIAL_ROOM,"Официальные новости, обновления и бесплатные розыгрыши Powergram.","channel",int(time.time())))
+    # Rebrand only the two built-in rooms; never modify user-created chats.
+    for rid in (COMMUNITY_ROOM,OFFICIAL_ROOM):
+        c.execute("UPDATE rooms SET title=replace(title,'Toxicgram','Powergram') WHERE id=?",(rid,))
+        c.execute("UPDATE room_meta SET about=replace(about,'Toxicgram','Powergram') WHERE room_id=?",(rid,))
     for rid in (COMMUNITY_ROOM,OFFICIAL_ROOM):
         c.execute("INSERT OR IGNORE INTO room_members(room_id,number) SELECT ?,number FROM (SELECT number FROM registrations UNION SELECT number FROM accounts)",(rid,))
     if not c.execute("SELECT 1 FROM room_messages WHERE room_id=? LIMIT 1",(OFFICIAL_ROOM,)).fetchone():
-        c.execute("INSERT INTO room_messages(room_id,sender,body,created) VALUES (?,?,?,?)",(OFFICIAL_ROOM,owner,"Добро пожаловать в официальный канал Toxicgram! Здесь будут новости и бесплатные розыгрыши.",int(time.time())))
+        c.execute("INSERT INTO room_messages(room_id,sender,body,created) VALUES (?,?,?,?)",(OFFICIAL_ROOM,owner,"Добро пожаловать в официальный канал Powergram! Здесь будут новости и бесплатные розыгрыши.",int(time.time())))
     # Empty rooms may be omitted by clients with a cached dialog list. Publish a single welcome message.
     if not c.execute("SELECT 1 FROM room_messages WHERE room_id=? LIMIT 1",(COMMUNITY_ROOM,)).fetchone():
-        c.execute("INSERT INTO room_messages(room_id,sender,body,created) VALUES (?,?,?,?)",(COMMUNITY_ROOM,owner,"Добро пожаловать в общий чат Toxicgram! Здесь могут общаться все зарегистрированные пользователи. Уважайте других участников.",int(time.time())))
+        c.execute("INSERT INTO room_messages(room_id,sender,body,created) VALUES (?,?,?,?)",(COMMUNITY_ROOM,owner,"Добро пожаловать в общий чат Powergram! Здесь могут общаться все зарегистрированные пользователи. Уважайте других участников.",int(time.time())))
     c.commit()
 
 def phone_for(n, prefix=None):
@@ -418,7 +422,7 @@ def registration_bot_mod_action(tid,action):
     if verb in ("ban","unban"):
         changed=registration_bot_mod_change(tid,target,verb=="ban")
         if changed:
-            try:registration_bot_send(target,"🚫 Ваш доступ к регистрационному боту Toxicgram заблокирован." if verb=="ban" else "✅ Ваш доступ к регистрационному боту Toxicgram восстановлен. Отправьте /start.")
+            try:registration_bot_send(target,"🚫 Ваш доступ к регистрационному боту Powergram заблокирован." if verb=="ban" else "✅ Ваш доступ к регистрационному боту Powergram восстановлен. Отправьте /start.")
             except Exception:pass
         verb="user"
     if verb=="list":
@@ -460,7 +464,7 @@ def registration_bot_mod_action(tid,action):
         last=time.strftime("%d.%m.%Y %H:%M UTC",time.gmtime(row["last_seen"])) if row["last_seen"] else "неизвестно"
         buttons=back
         if target!=tid:buttons=[[b("✅ Разбанить" if row["banned"] else "🚫 Забанить","mod:"+("askunban" if row["banned"] else "askban")+":"+str(target))]]+back
-        registration_bot_send(tid,f"👤 {row['author'] or 'Пользователь'}\nTelegram ID: {target}\nUsername: "+("@"+row["username"] if row["username"] else "не указан")+f"\nToxicgram ID: {row['number'] or 'нет'}\nПоследнее обращение: {last}\nСтатус: "+("Заблокирован" if row["banned"] else "Активен"),buttons);return
+        registration_bot_send(tid,f"👤 {row['author'] or 'Пользователь'}\nTelegram ID: {target}\nUsername: "+("@"+row["username"] if row["username"] else "не указан")+f"\nPowergram ID: {row['number'] or 'нет'}\nПоследнее обращение: {last}\nСтатус: "+("Заблокирован" if row["banned"] else "Активен"),buttons);return
     raise HTTPException(400,"Unknown moderation action")
 
 def registration_bot_account(c,tid):
@@ -475,14 +479,14 @@ def registration_bot_code(tid,prefix=None,ref=None):
     phone=phone_for(n,prefix)
     alias=collectible_login_alias(n) if phone.startswith("+888") else None
     fallback=f"\nНомер входа для старых версий APK: {alias}\nNFT-номер остаётся в профиле." if alias else ""
-    registration_bot_send(tid,f"Toxicgram\nВиртуальный номер: {phone}{fallback}\nКод входа: {code}\n\nДействует 5 минут. Никому не передавайте код. Только для Toxicgram.",registration_bot_menu())
+    registration_bot_send(tid,f"Powergram\nВиртуальный номер: {phone}{fallback}\nКод входа: {code}\n\nДействует 5 минут. Никому не передавайте код. Только для Powergram.",registration_bot_menu())
 
 def registration_bot_ref(tid):
     stats=referral_stats(tid)
     if not stats:
-        registration_bot_send(tid,"Сначала получите номер и войдите в Toxicgram.",registration_bot_menu());return
+        registration_bot_send(tid,"Сначала получите номер и войдите в Powergram.",registration_bot_menu());return
     username=api("getMe",{})["username"]
-    registration_bot_send(tid,f"👥 Пригласить друзей\n{REFERRAL_REWARD:,} Toxic Stars за первый вход друга.\nhttps://t.me/{username}?start=ref_{stats['code']}\n\nПриглашений: {stats['total']}\nЗарегистрировались: {stats['completed']}\nЗаработано: {stats['earned']} ⭐",registration_bot_menu(),False)
+    registration_bot_send(tid,f"👥 Пригласить друзей\n{REFERRAL_REWARD:,} Power Stars за первый вход друга.\nhttps://t.me/{username}?start=ref_{stats['code']}\n\nПриглашений: {stats['total']}\nЗарегистрировались: {stats['completed']}\nЗаработано: {stats['earned']} ⭐",registration_bot_menu(),False)
 
 def registration_bot_order(tid,action,value):
     with db() as c:
@@ -493,7 +497,7 @@ def registration_bot_order(tid,action,value):
         rate=money_state(c,n)["stars_per_gram"]
         if action=="premium":
             if value not in PREMIUM_PLANS:raise HTTPException(400,"Invalid plan")
-            description=f"Toxic Premium: {value} мес.\nПервый платёж: {PREMIUM_PLANS[value]} Stars. Последующие ежемесячные платежи по условиям плана. Подтвердить?"
+            description=f"Power Premium: {value} мес.\nПервый платёж: {PREMIUM_PLANS[value]} Stars. Последующие ежемесячные платежи по условиям плана. Подтвердить?"
         elif action in ("stars_to_gram","gram_to_stars"):
             if value not in (1,5,10):raise HTTPException(400,"Invalid amount")
             description=f"Обмен {value*rate} Stars → {value} Gram?" if action=="stars_to_gram" else f"Обмен {value} Gram → {value*rate} Stars?"
@@ -521,7 +525,7 @@ def registration_bot_confirm(tid,order):
             price=PREMIUM_PLANS[value]
             money_change(c,n,0,-price,"bot_premium")
             c.execute("INSERT OR REPLACE INTO premium_subscriptions VALUES (?,?,?,?,?,?,?)",(n,value,price,now,1,premium_boundary(now,1),int(value>1)))
-            result="✅ Toxic Premium активирован."
+            result="✅ Power Premium активирован."
         elif kind in ("stars_to_gram","gram_to_stars"):
             rate=money_state(c,n)["stars_per_gram"]
             if rate!=row["rate"]:raise HTTPException(412,"Exchange rate changed")
@@ -548,7 +552,7 @@ def registration_bot_daily(tid):
         money_change(c,n,0,reward,"daily_bonus")
         c.execute("INSERT INTO registration_bot_daily VALUES (?,?,?)",(n,day,reward))
         c.commit()
-        return f"🎉 Ваш бесплатный ежедневный бонус: {reward} Toxic Stars!\nБез ставок, оплаты и вывода денег."
+        return f"🎉 Ваш бесплатный ежедневный бонус: {reward} Power Stars!\nБез ставок, оплаты и вывода денег."
 
 # Telegram XTR purchases are independent from the internal exchange rate.
 TOPUP_PACKS=(1,5,10,25,50,100)
@@ -567,8 +571,8 @@ def registration_topup_invoice(tid,kind,xtr):
         invoice=secrets.token_hex(16)
         c.execute("INSERT INTO registration_bot_payments(id,telegram_id,number,currency_kind,xtr,toxic_stars,gram_milli,created) VALUES (?,?,?,?,?,?,?,?)",(invoice,tid,n,kind,xtr,stars,gram,int(time.time())))
         c.commit()
-    title=f"{stars} Toxic Stars" if stars else f"{gram//1000} Toxic Gram"
-    api("sendInvoice",{"chat_id":tid,"title":title,"description":f"Пополнение виртуального баланса Toxicgram ({n}). {xtr} Telegram Stars. Без вывода реальных денег.","payload":"topup:"+invoice,"provider_token":"","currency":"XTR","prices":[{"label":title,"amount":xtr}]})
+    title=f"{stars} Power Stars" if stars else f"{gram//1000} Power Gram"
+    api("sendInvoice",{"chat_id":tid,"title":title,"description":f"Пополнение виртуального баланса Powergram ({n}). {xtr} Telegram Stars. Без вывода реальных денег.","payload":"topup:"+invoice,"provider_token":"","currency":"XTR","prices":[{"label":title,"amount":xtr}]})
 
 def registration_topup_match(c,tid,payment):
     payload=payment.get("invoice_payload","")
@@ -608,14 +612,14 @@ def registration_topup_success(tid,payment):
         c.execute("UPDATE registration_bot_payments SET charge_id=?,paid_at=? WHERE id=?",(charge,int(time.time()),row["id"]))
         state=money_state(c,row["number"])
         c.commit()
-        credited=f"{row['toxic_stars']} Toxic Stars" if row["toxic_stars"] else f"{row['gram_milli']//1000} Toxic Gram"
-        return f"✅ Оплата получена!\nНачислено: {credited}\nБаланс: {state['stars']} Toxic Stars · {state['gram_milli']/1000:g} Gram.\nЗаказ: {row['id']}"
+        credited=f"{row['toxic_stars']} Power Stars" if row["toxic_stars"] else f"{row['gram_milli']//1000} Power Gram"
+        return f"✅ Оплата получена!\nНачислено: {credited}\nБаланс: {state['stars']} Power Stars · {state['gram_milli']/1000:g} Gram.\nЗаказ: {row['id']}"
 
 def registration_payment_support(tid):
     with db() as c:
         rows=c.execute("SELECT id,xtr,toxic_stars,gram_milli,paid_at FROM registration_bot_payments WHERE telegram_id=? ORDER BY created DESC LIMIT 5",(tid,)).fetchall()
     lines=[f"{r['id']} · {r['xtr']} XTR · "+("зачислено" if r["paid_at"] else "нет подтверждения") for r in rows]
-    registration_bot_send(tid,"Поддержка платежей Toxicgram\nПри проблеме передайте администратору номер заказа из списка ниже. Не отправляйте коды входа.\n\n"+("\n".join(lines) or "Заказов нет."),[[registration_bot_button("‹ Магазин","shop")]])
+    registration_bot_send(tid,"Поддержка платежей Powergram\nПри проблеме передайте администратору номер заказа из списка ниже. Не отправляйте коды входа.\n\n"+("\n".join(lines) or "Заказов нет."),[[registration_bot_button("‹ Магазин","shop")]])
 
 def ideas_create_link(c):
     token=secrets.token_urlsafe(24)
@@ -637,7 +641,7 @@ def ideas_link(tid,token):
 def ideas_begin(tid):
     with db() as c:
         c.execute("INSERT INTO ideas_drafts VALUES (?,?) ON CONFLICT(telegram_id) DO UPDATE SET expires=excluded.expires",(tid,int(time.time())+900))
-    registration_bot_send(tid,"💡 Предложить идею\n\nНапишите, что стоит добавить или улучшить в Toxicgram. Ваш текст, имя, username и Telegram ID будут переданы владельцу проекта.\nНе отправляйте пароли, коды входа и личные данные. До 2000 символов.",[[registration_bot_button("Отмена","idea_cancel")]])
+    registration_bot_send(tid,"💡 Предложить идею\n\nНапишите, что стоит добавить или улучшить в Powergram. Ваш текст, имя, username и Telegram ID будут переданы владельцу проекта.\nНе отправляйте пароли, коды входа и личные данные. До 2000 символов.",[[registration_bot_button("Отмена","idea_cancel")]])
 
 def ideas_cancel(tid):
     with db() as c:c.execute("DELETE FROM ideas_drafts WHERE telegram_id=?",(tid,))
@@ -698,7 +702,7 @@ def registration_bot_action(tid,action):
     if action=="idea":ideas_begin(tid);return
     if action=="idea_cancel":ideas_cancel(tid);registration_bot_send(tid,"Отправка отменена.",registration_bot_menu());return
     if action=="menu":
-        registration_bot_send(tid,"✨ Toxicgram\n\nДобро пожаловать в центр аккаунта.\n\n🛍 Магазин — Stars, Gram и Toxic Premium\n🔐 Мои номера — доступ к регистрации\n👤 Профиль — баланс, подписка и история операций",registration_bot_menu());return
+        registration_bot_send(tid,"✨ Powergram\n\nДобро пожаловать в центр аккаунта.\n\n🛍 Магазин — Stars, Gram и Power Premium\n🔐 Мои номера — доступ к регистрации\n👤 Профиль — баланс, подписка и история операций",registration_bot_menu());return
     if action=="code":registration_bot_code(tid);return
     if action=="ref":registration_bot_ref(tid);return
     if action.startswith("prefix:"):
@@ -709,15 +713,15 @@ def registration_bot_action(tid,action):
             if account and c.execute("SELECT 1 FROM account_freezes WHERE number=?",(account["number"],)).fetchone():raise HTTPException(403,"Unavailable")
         registration_bot_code(tid,prefix);return
     if action=="about":
-        registration_bot_send(tid,"Toxicgram — независимый мессенджер. Номера виртуальные, Stars и Gram — внутренние единицы без вывода реальных денег. Не передавайте коды входа.",back);return
+        registration_bot_send(tid,"Powergram — независимый мессенджер. Номера виртуальные, Stars и Gram — внутренние единицы без вывода реальных денег. Не передавайте коды входа.",back);return
     if action=="shop":
-        registration_bot_send(tid,"🛍 Магазин Toxicgram\n\n1 Telegram Star = 500 Toxic Stars или 5 Toxic Gram.\nВнутренняя валюта без вывода реальных денег.",[[b("⭐ Купить Toxic Stars","topup:stars"),b("💎 Купить Toxic Gram","topup:gram")],[b("Обмен валют","exchange"),b("🌟 Toxic Premium","premium")],[b("NFT-имена","names"),b("Значки","badges")],[b("Поддержка платежей","paysupport")]]+back);return
+        registration_bot_send(tid,"🛍 Магазин Powergram\n\n1 Telegram Star = 500 Power Stars или 5 Power Gram.\nВнутренняя валюта без вывода реальных денег.",[[b("⭐ Купить Power Stars","topup:stars"),b("💎 Купить Power Gram","topup:gram")],[b("Обмен валют","exchange"),b("🌟 Power Premium","premium")],[b("NFT-имена","names"),b("Значки","badges")],[b("Поддержка платежей","paysupport")]]+back);return
     if action=="paysupport":registration_payment_support(tid);return
     if action=="exchange":
         registration_bot_send(tid,"Обмен внутренних валют",[[b("Stars → Gram","gram"),b("Gram → Stars","stars")],[b("‹ Магазин","shop")]]);return
     if action in ("topup:stars","topup:gram"):
         kind=action.split(":")[1]
-        rows=[[b(f"{v*500:,} Toxic Stars · {v} ⭐ Telegram" if kind=="stars" else f"{v*5} Toxic Gram · {v} ⭐ Telegram",f"pay:{kind}:{v}")] for v in TOPUP_PACKS]
+        rows=[[b(f"{v*500:,} Power Stars · {v} ⭐ Telegram" if kind=="stars" else f"{v*5} Power Gram · {v} ⭐ Telegram",f"pay:{kind}:{v}")] for v in TOPUP_PACKS]
         registration_bot_send(tid,"Выберите пакет. Оплата настоящими Telegram Stars. Начисление после подтверждения платежа.",rows+[[b("‹ Магазин","shop")]]);return
     if action.startswith("pay:"):
         parts=action.split(":")
@@ -728,7 +732,7 @@ def registration_bot_action(tid,action):
         with db() as c:rate=c.execute("SELECT rate FROM money_config WHERE id=1").fetchone()[0]
         registration_bot_send(tid,f"Курс: 1 Gram = {rate} Stars.\nВыберите объём обмена.",[[b(f"{v} Gram · {v*rate} ⭐",direction+":"+str(v))] for v in (1,5,10)]+[[b("‹ Магазин","shop")]]);return
     if action=="premium":
-        registration_bot_send(tid,"🌟 Toxic Premium\nПлатёж ежемесячный. Истории без недельного лимита.\nВыберите план.",[[b(f"{v} мес. · {p} ⭐/мес.","premium:"+str(v))] for v,p in PREMIUM_PLANS.items()]+[[b("‹ Магазин","shop")]]);return
+        registration_bot_send(tid,"🌟 Power Premium\nПлатёж ежемесячный. Истории без недельного лимита.\nВыберите план.",[[b(f"{v} мес. · {p} ⭐/мес.","premium:"+str(v))] for v,p in PREMIUM_PLANS.items()]+[[b("‹ Магазин","shop")]]);return
     if action in ("names","badges"):
         registration_bot_send(tid,"Покупка NFT-имён пока не подключена." if action=="names" else "Значки верификации назначаются администрацией. Покупка значков пока не подключена.",[[b("‹ Магазин","shop")]]);return
     if action.startswith("confirm:"):
@@ -742,7 +746,7 @@ def registration_bot_action(tid,action):
     with db() as c:
         account=registration_bot_account(c,tid)
         if not account:
-            registration_bot_send(tid,(f"Ваш Telegram ID: {tid}\n" if action in ("id","link") else "")+"У вас пока нет номера Toxicgram.",[[b("Получить номер и код","code")]]+back);return
+            registration_bot_send(tid,(f"Ваш Telegram ID: {tid}\n" if action in ("id","link") else "")+"У вас пока нет номера Powergram.",[[b("Получить номер и код","code")]]+back);return
         n=account["number"]
         state=money_state(c,n);premium=premium_status(c,n)
         registered=bool(c.execute("SELECT 1 FROM registrations WHERE number=?",(n,)).fetchone())
@@ -751,17 +755,27 @@ def registration_bot_action(tid,action):
     if action=="numbers":
         registration_bot_send(tid,f"🔐 Мои номера\n{phone_for(n)}\nВнутренний ID: {n}\n\nНомер виртуальный, не SIM-карта.",[[b("Получить код","code")],[b("+7","prefix:+7"),b("+1","prefix:+1"),b("+388","prefix:+388")]]+back);return
     if action=="id":
-        registration_bot_send(tid,f"Ваш Telegram ID: {tid}\nToxicgram ID: {n}",back);return
+        registration_bot_send(tid,f"Ваш Telegram ID: {tid}\nPowergram ID: {n}",back);return
     if action=="link":
         registration_bot_send(tid,f"🔗 Ваш Telegram ID {tid} уже привязан к вашему аккаунту {n}.\nДля безопасности привязать чужой ID или перенести аккаунт через бота нельзя.",back);return
     if action=="profile":
         profile=public_profile(n,own=True)
         history="\n".join(f"• {x['kind']}: {x['stars_delta']:+d} ⭐ / {x['gram_delta']/1000:+g} Gram" for x in operations) or "Пока нет операций"
-        registration_bot_send(tid,f"👤 Профиль Toxicgram\n{profile['name']}\nID: {n}\nСтатус: {'Заморожен' if frozen else 'Активен' if registered else 'Ожидает регистрации'}\nStars: {state['stars']} ⭐\nGram: {state['gram_milli']/1000:g} 💎\nPremium: {'Активен' if premium['active'] else 'Нет'}\nПодарков: {profile['gift_count']}\n\nПоследние операции:\n{history}",back);return
+        registration_bot_send(tid,f"👤 Профиль Powergram\n{profile['name']}\nID: {n}\nСтатус: {'Заморожен' if frozen else 'Активен' if registered else 'Ожидает регистрации'}\nStars: {state['stars']} ⭐\nGram: {state['gram_milli']/1000:g} 💎\nPremium: {'Активен' if premium['active'] else 'Нет'}\nПодарков: {profile['gift_count']}\n\nПоследние операции:\n{history}",back);return
     registration_bot_send(tid,"Выберите раздел.",registration_bot_menu())
 
 def poll(stop):
     offset=0
+    # Change the existing Telegram bot's display name, not its username or token.
+    for method, payload in (
+        ("setMyName", {"name":"Powergram"}),
+        ("setMyDescription", {"description":"Powergram — регистрация, управление аккаунтом, подарки и поддержка."}),
+        ("setMyShortDescription", {"short_description":"Официальный регистрационный бот Powergram"}),
+    ):
+        try:
+            api(method,payload)
+        except Exception as exc:
+            print("Powergram bot metadata update failed:",method,type(exc).__name__,flush=True)
     try:
         api("setMyCommands",{"commands":[{"command":"start","description":"Главное меню"},{"command":"code","description":"Получить код входа"},{"command":"number","description":"Мои номера"},{"command":"profile","description":"Мой профиль"},{"command":"shop","description":"Магазин"},{"command":"ref","description":"Пригласить друзей"},{"command":"paysupport","description":"Поддержка платежей"},{"command":"idea","description":"Предложить идею"}]})
     except Exception:pass
@@ -816,7 +830,7 @@ def poll(stop):
                     with db() as c:banned=registration_bot_banned(c,tid)
                     support=command_name=="/paysupport" or bool(callback and callback.get("data")=="tg:paysupport")
                     if banned and command_name!="/ideas_link" and not support:
-                        if allow("bot-ban-notice:"+str(tid),5):registration_bot_send(tid,"🚫 Ваш доступ к боту Toxicgram заблокирован. Для вопросов об оплате используйте /paysupport.")
+                        if allow("bot-ban-notice:"+str(tid),5):registration_bot_send(tid,"🚫 Ваш доступ к боту Powergram заблокирован. Для вопросов об оплате используйте /paysupport.")
                         continue
                     if callback:
                         data=callback.get("data","")
@@ -848,7 +862,7 @@ def poll(stop):
                         action={"/code":"code","/number":"numbers","/profile":"profile","/shop":"shop","/ref":"ref","/referral":"ref","/referrals":"ref","/invite":"ref","/id":"id","/link":"link","/daily":"daily","/paysupport":"paysupport","/idea":"idea","/admin":"mod:list:0","/users":"mod:list:0"}.get(command,"menu")
                         registration_bot_action(tid,action)
                 except HTTPException as e:
-                    message={403:"Операция недоступна: аккаунт ограничен.",404:"Сначала получите номер и войдите в Toxicgram.",409:"Недостаточно средств, либо Premium уже активен.",410:"Срок подтверждения истёк. Создайте новый заказ.",412:"Курс изменился. Создайте новый заказ."}.get(e.status_code,"Операция недоступна.")
+                    message={403:"Операция недоступна: аккаунт ограничен.",404:"Сначала получите номер и войдите в Powergram.",409:"Недостаточно средств, либо Premium уже активен.",410:"Срок подтверждения истёк. Создайте новый заказ.",412:"Курс изменился. Создайте новый заказ."}.get(e.status_code,"Операция недоступна.")
                     registration_bot_send(tid,message,registration_bot_menu())
                 except Exception:
                     print("Registration bot action failed.",flush=True)
@@ -997,7 +1011,7 @@ class ToxicShield:
             if is_upload: self.uploads-=1
 
 shield_instances=[]
-app=FastAPI(title="Toxicgram Auth",lifespan=lifespan)
+app=FastAPI(title="Powergram Auth",lifespan=lifespan)
 app.add_middleware(ToxicShield)
 class Login(BaseModel):
     number:str=Field(max_length=40)
@@ -2207,10 +2221,10 @@ def official_draw(body:OfficialDraw,request:Request):
         gid=c.execute("INSERT INTO gifts(sender,recipient,kind,created,serial) VALUES (?,?,?,?,?)",(sender,winner,body.kind,now,secrets.token_hex(8))).lastrowid
         c.execute("UPDATE catalog_gifts SET issued=issued+1 WHERE id=?",(item["id"],))
         c.execute("INSERT INTO gift_numbers VALUES (?,?)",(gid,item["issued"]+1))
-        c.execute("INSERT INTO gift_details(gift_id,visible,anonymous,message) VALUES (?,0,0,?)",(gid,"Приз бесплатного розыгрыша Toxicgram"))
+        c.execute("INSERT INTO gift_details(gift_id,visible,anonymous,message) VALUES (?,0,0,?)",(gid,"Приз бесплатного розыгрыша Powergram"))
         c.execute("INSERT INTO official_draws VALUES (?,?,?,?,?)",(body.request_id,now//86400,body.kind,winner,gid))
         c.execute("INSERT INTO room_messages(room_id,sender,body,created) VALUES (?,?,?,?)",(OFFICIAL_ROOM,sender,"Бесплатный розыгрыш завершён: "+item["name"]+". Победитель получил личное уведомление.",now))
-        account_notice(c,winner,"Поздравляем! Вы выиграли подарок "+item["name"]+" в бесплатном розыгрыше Toxicgram.",now)
+        account_notice(c,winner,"Поздравляем! Вы выиграли подарок "+item["name"]+" в бесплатном розыгрыше Powergram.",now)
         c.commit()
     return {"kind":body.kind,"winner":winner,"gift_id":gid}
 
@@ -2227,7 +2241,7 @@ def admin_security(request:Request):
 
 
 # Separate read-only operations dashboard; credentials stay in browser memory.
-MONITOR_HTML="<!doctype html><html lang=\"ru\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>Toxicgram Monitor</title><link rel=\"stylesheet\" href=\"/monitor/style.css\"><body><main><header><div><small>TOXICGRAM INFRASTRUCTURE</small><h1>Server Monitor</h1></div><span id=\"status\">Нет подключения</span></header><form id=\"login\"><label for=\"key\">Ключ администратора</label><input id=\"key\" type=\"password\" autocomplete=\"off\" required><button>Подключить</button></form><section id=\"dashboard\" hidden><div class=\"toolbar\"><span id=\"updated\"></span><button id=\"refresh\">Обновить</button><button id=\"logout\">Выйти</button></div><div id=\"metrics\" class=\"grid\"></div><article><h2>Нагрузка API</h2><canvas id=\"graph\" width=\"720\" height=\"180\" aria-label=\"График запросов\"></canvas><p>Запросов в секунду · последние 60 измерений</p></article><article><h2>Toxic Shield</h2><div id=\"shield\"></div></article><p class=\"note\">Данные процесса сбрасываются при перезапуске. Отсутствие ответа не доказывает DDoS. Настройки сервера не изменяются.</p></section><p id=\"error\" role=\"alert\"></p></main><script src=\"/monitor/app.js\" defer></script></body></html>"
+MONITOR_HTML="<!doctype html><html lang=\"ru\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>Powergram Monitor</title><link rel=\"stylesheet\" href=\"/monitor/style.css\"><body><main><header><div><small>POWERGRAM INFRASTRUCTURE</small><h1>Server Monitor</h1></div><span id=\"status\">Нет подключения</span></header><form id=\"login\"><label for=\"key\">Ключ администратора</label><input id=\"key\" type=\"password\" autocomplete=\"off\" required><button>Подключить</button></form><section id=\"dashboard\" hidden><div class=\"toolbar\"><span id=\"updated\"></span><button id=\"refresh\">Обновить</button><button id=\"logout\">Выйти</button></div><div id=\"metrics\" class=\"grid\"></div><article><h2>Нагрузка API</h2><canvas id=\"graph\" width=\"720\" height=\"180\" aria-label=\"График запросов\"></canvas><p>Запросов в секунду · последние 60 измерений</p></article><article><h2>Toxic Shield</h2><div id=\"shield\"></div></article><p class=\"note\">Данные процесса сбрасываются при перезапуске. Отсутствие ответа не доказывает DDoS. Настройки сервера не изменяются.</p></section><p id=\"error\" role=\"alert\"></p></main><script src=\"/monitor/app.js\" defer></script></body></html>"
 MONITOR_CSS="*{box-sizing:border-box}body{margin:0;background:#10151e;color:#e9eff8;font:15px system-ui,sans-serif}main{max-width:1000px;margin:auto;padding:24px}header,.toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}small,.note,article p,#updated{color:#9caec4}h1{margin:6px 0 24px;font-size:32px}h2{font-size:18px}#status{background:#243247;padding:9px 14px;border-radius:20px}form{display:grid;gap:12px;max-width:420px;padding:24px;background:#192333;border-radius:16px}input,button{font:inherit;padding:12px;border:1px solid #435674;border-radius:9px;background:#202e42;color:#fff}button{cursor:pointer;background:#285ba2}button:disabled{opacity:.5}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:12px;margin:18px 0}article,.metric{background:#192333;border:1px solid #293b52;border-radius:14px;padding:16px;margin:12px 0}.metric{margin:0}.metric span{color:#a9bbd0;display:block}.metric strong{font-size:24px;display:block;margin-top:8px}canvas{width:100%;height:auto}#error{color:#ffacac}[hidden]{display:none!important}"
 MONITOR_JS="\"use strict\";\nconst $=id=>document.getElementById(id);let key=\"\",timer=null,busy=false,epoch=0,last=null,history=[];\nfunction text(id,value){$(id).textContent=value;}\nfunction metric(label,value){const d=document.createElement(\"div\");d.className=\"metric\";const s=document.createElement(\"span\"),v=document.createElement(\"strong\");s.textContent=label;v.textContent=value;d.append(s,v);$(\"metrics\").append(d);}\nfunction graph(){const c=$(\"graph\"),g=c.getContext(\"2d\"),w=c.width,h=c.height;g.clearRect(0,0,w,h);g.strokeStyle=\"#354960\";for(let i=0;i<5;i++){g.beginPath();g.moveTo(0,10+i*(h-20)/4);g.lineTo(w,10+i*(h-20)/4);g.stroke();}const max=Math.max(1,...history);g.strokeStyle=\"#65a9ff\";g.lineWidth=3;g.beginPath();history.forEach((v,i)=>{const x=i*w/59,y=h-10-v/max*(h-20);i?g.lineTo(x,y):g.moveTo(x,y);});g.stroke();g.fillStyle=\"#b9cce2\";g.font=\"13px system-ui\";g.fillText(max.toFixed(1)+\" req/s\",8,16);}\nasync function refresh(){if(!key||busy)return;busy=true;const generation=epoch;const abort=new AbortController();const timeout=setTimeout(()=>abort.abort(),8000);try{const started=performance.now();const r=await fetch(\"/v1/admin/monitor\",{headers:{Authorization:\"Bearer \"+key},cache:\"no-store\",signal:abort.signal});if(generation!==epoch)return;if(r.status===401){logout();throw Error(\"Неверный ключ администратора\");}if(!r.ok)throw Error(\"HTTP \"+r.status);const d=await r.json();if(generation!==epoch)return;const ms=Math.round(performance.now()-started),now=performance.now();const s=d.shield;const rate=last&&s.accepted>=last.count&&s.uptime_seconds>=last.uptime?(s.accepted-last.count)/Math.max(.1,(now-last.time)/1000):0;last={count:s.accepted,time:now,uptime:s.uptime_seconds};history.push(rate);if(history.length>60)history.shift();$(\"metrics\").replaceChildren();metric(\"API\",\"Доступен\");metric(\"Задержка\",ms+\" мс\");metric(\"CPU процесса\",d.cpu_percent==null?\"—\":d.cpu_percent+\"%\");metric(\"RAM процесса\",d.rss_mb==null?\"—\":d.rss_mb+\" МБ\");metric(\"Свободно на диске\",d.disk_free_mb+\" МБ\");metric(\"База данных\",d.db_ok?\"Доступна\":\"Ошибка\");metric(\"Запросы / сек\",rate.toFixed(1));metric(\"Активные запросы\",s.inflight);metric(\"Загрузки\",s.uploads);metric(\"Аптайм\",Math.floor(s.uptime_seconds/60)+\" мин\");metric(\"Запросы приняты\",s.accepted);metric(\"Отклонения\",Object.values(s.rejected).reduce((a,b)=>a+b,0));text(\"shield\",\"Версия \"+s.version+\" · \"+(s.pressure?\"Повышенная нагрузка\":\"Обычный режим\")+\" · HTTP: \"+(Object.entries(s.rejected).map(([k,v])=>k+\": \"+v).join(\", \")||\"нет отклонений\")+\" · Бот: \"+(d.bot_configured?\"настроен\":\"не настроен\"));graph();text(\"status\",\"ONLINE\");text(\"updated\",\"Обновлено \"+new Date().toLocaleTimeString());text(\"error\",\"\");$(\"login\").hidden=true;$(\"dashboard\").hidden=false;}catch(e){if(generation===epoch||!key){text(\"status\",\"Нет актуальных данных\");text(\"error\",e.message||\"Ошибка подключения\");}}finally{clearTimeout(timeout);busy=false;}}\nfunction logout(){epoch++;key=\"\";clearInterval(timer);timer=null;last=null;history=[];$(\"login\").hidden=false;$(\"dashboard\").hidden=true;$(\"key\").value=\"\";text(\"status\",\"Нет подключения\");text(\"error\",\"\");}\n$(\"login\").addEventListener(\"submit\",e=>{e.preventDefault();epoch++;key=$(\"key\").value;$(\"key\").value=\"\";clearInterval(timer);refresh();timer=setInterval(refresh,5000);});$(\"logout\").addEventListener(\"click\",logout);$(\"refresh\").addEventListener(\"click\",refresh);"
 @app.get("/monitor",response_class=HTMLResponse)
@@ -2427,7 +2441,7 @@ def admin_grant_gift(number:str,body:AdminGift,request:Request):
         num=item["issued"]+1
         c.execute("UPDATE catalog_gifts SET issued=issued+1 WHERE id=?",(item["id"],))
         c.execute("INSERT INTO gift_numbers VALUES (?,?)",(gid,num))
-        c.execute("INSERT INTO gift_details(gift_id,visible,anonymous,message) VALUES (?,0,1,?)",(gid,"Toxicgram"))
+        c.execute("INSERT INTO gift_details(gift_id,visible,anonymous,message) VALUES (?,0,1,?)",(gid,"Powergram"))
         return admin_finish(c,number,"gift.grant",body,sig,{"ok":True,"kind":body.kind,"gift_id":gid,"serial":serial,"num":num})
 
 @app.post("/v1/admin/users/{number}/freeze")
@@ -2448,12 +2462,12 @@ def admin_freeze(number:str,body:AdminFreeze,request:Request):
             c.execute("UPDATE accounts SET code_hash=NULL,expires=0,attempts=0,issued=0 WHERE number=?",(number,))
             c.execute("UPDATE premium_subscriptions SET renew=0 WHERE number=?",(number,))
             if not previous["frozen"] or previous["reason"]!=body.reason.strip():
-                account_notice(c,number,"❄️ Ваш аккаунт заморожен\n\nВаш аккаунт Toxicgram ограничен. Вы можете читать сообщения, но не можете отправлять их, изменять профиль, создавать чаты или тратить звёзды.\n\nПричина: "+body.reason.strip()+"\n\nЕсли вы считаете, что произошла ошибка, обратитесь к администратору Toxicgram.",now)
+                account_notice(c,number,"❄️ Ваш аккаунт заморожен\n\nВаш аккаунт Powergram ограничен. Вы можете читать сообщения, но не можете отправлять их, изменять профиль, создавать чаты или тратить звёзды.\n\nПричина: "+body.reason.strip()+"\n\nЕсли вы считаете, что произошла ошибка, обратитесь к администратору Powergram.",now)
         else:
             c.execute("DELETE FROM account_freezes WHERE number=?",(number,))
             c.execute("UPDATE accounts SET issued=0 WHERE number=?",(number,))
             if previous["frozen"]:
-                account_notice(c,number,"✅ Ваш аккаунт разморожен\n\nОграничения сняты. Вы снова можете пользоваться Toxicgram.",now)
+                account_notice(c,number,"✅ Ваш аккаунт разморожен\n\nОграничения сняты. Вы снова можете пользоваться Powergram.",now)
         return admin_finish(c,number,action,body,sig,{"ok":True,"frozen":body.frozen,"notification_sent":True})
 
 class CatalogEdit(BaseModel):
@@ -3094,7 +3108,7 @@ def delete_story(mid:int,request:Request):
         c.commit()
     return {"ok":True}
 
-# Independent Toxicgram Bot API. Tokens are never stored in plaintext.
+# Independent Powergram Bot API. Tokens are never stored in plaintext.
 class BotCreate(BaseModel):
     name: str = Field(min_length=1,max_length=64)
     username: str = Field(min_length=5,max_length=32)
@@ -3318,7 +3332,7 @@ def seed_bot_manager(c):
         username="toxicgram_botfather_"+secrets.token_hex(3)
     c.execute("INSERT INTO bots(number,owner,token_hash) VALUES (?,?,?)",(n,"",digest("bot:"+secrets.token_urlsafe(48))))
     c.execute("INSERT INTO profiles(number,name) VALUES (?,?)",(n,"BotFather"))
-    c.execute("INSERT INTO profile_details(number,username,bio) VALUES (?,?,?)",(n,username,"Official Toxicgram bot manager"))
+    c.execute("INSERT INTO profile_details(number,username,bio) VALUES (?,?,?)",(n,username,"Official Powergram bot manager"))
     c.execute("INSERT INTO bot_manager VALUES (1,?)",(n,))
     ensure_botfather_avatar(c,n)
     c.commit()
@@ -3423,7 +3437,7 @@ def manager_command(owner,value):
     args=args.strip()
     if command in ("/nft","/nftname","/nftnumber","/nftbuy","/mynft"):
         return collectible_command(owner,command,args)
-    help_text=("BotFather — Toxicgram\n/newbot — create a bot\n/mybots — list your bots\n"
+    help_text=("BotFather — Powergram\n/newbot — create a bot\n/mybots — list your bots\n"
                "/token @username — issue a new token\n/revoke @username — invalidate token\n"
                "/setname @username New name\n/setdescription @username Description\n/nft — коллекционные имена и номера +888\n/mynft — коллекция\n/cancel — cancel")
     with db() as c:
@@ -3588,9 +3602,11 @@ def seed_account_notice_sender(c):
         while c.execute("SELECT 1 FROM profile_details WHERE username=? COLLATE NOCASE",(username,)).fetchone():
             username="toxicgram_support_"+secrets.token_hex(3)
         c.execute("INSERT INTO bots(number,owner,token_hash) VALUES (?,?,?)",(n,"",digest("bot:"+secrets.token_urlsafe(48))))
-        c.execute("INSERT INTO profiles(number,name) VALUES (?,?)",(n,"Toxicgram"))
-        c.execute("INSERT INTO profile_details(number,username,bio) VALUES (?,?,?)",(n,username,"Официальные системные уведомления Toxicgram"))
+        c.execute("INSERT INTO profiles(number,name) VALUES (?,?)",(n,"Powergram"))
+        c.execute("INSERT INTO profile_details(number,username,bio) VALUES (?,?,?)",(n,username,"Официальные системные уведомления Powergram"))
         c.execute("INSERT INTO account_notice_sender VALUES (1,?)",(n,))
+    c.execute("UPDATE profiles SET name='Powergram' WHERE number=(SELECT number FROM account_notice_sender WHERE id=1) AND name='Toxicgram'")
+    c.execute("UPDATE profile_details SET bio=replace(bio,'Toxicgram','Powergram') WHERE number=(SELECT number FROM account_notice_sender WHERE id=1)")
     c.commit()
 
 def account_notice(c,n,message,now):
@@ -3598,7 +3614,7 @@ def account_notice(c,n,message,now):
     c.execute("INSERT INTO messages(sender,recipient,body,created) VALUES (?,?,?,?)",(sender,n,message,now))
 
 
-# Toxicgram virtual Gram: integer thousandths, no blockchain or real payments.
+# Powergram virtual Gram: integer thousandths, no blockchain or real payments.
 MONEY_MAX=1000000000000
 
 def money_state(c,n):
@@ -3785,7 +3801,7 @@ def admin_ideas_link(request:Request):
 PYTHON_PLUGIN_CATALOG = (
     {"id":"toxic.sdk.demo","name":"Toxic Python Demo","version":"1.0","sdk":1,
      "description":"Проверка интерпретатора и жизненного цикла SDK.",
-     "source":'from toxicgram_plugin import BasePlugin\n\nclass Demo(BasePlugin):\n    def on_plugin_load(self):\n        print("Python SDK loaded")\n    def on_event(self, event, context):\n        return "Toxicgram Python: " + str(sum(range(1, 11)))\n    def on_plugin_unload(self):\n        print("Plugin unloaded")\n'},
+     "source":'from toxicgram_plugin import BasePlugin\n\nclass Demo(BasePlugin):\n    def on_plugin_load(self):\n        print("Python SDK loaded")\n    def on_event(self, event, context):\n        return "Powergram Python: " + str(sum(range(1, 11)))\n    def on_plugin_unload(self):\n        print("Plugin unloaded")\n'},
 )
 
 @app.get("/v1/plugins/python")
