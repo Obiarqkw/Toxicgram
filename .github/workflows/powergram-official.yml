@@ -1,0 +1,89 @@
+name: Powergram Official Android
+on:
+  push:
+    branches: [powergram-official]
+    paths:
+      - 'official/**'
+      - '.github/workflows/powergram-official.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: powergram-official
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate credentials
+        env:
+          TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
+          TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
+        run: |
+          python3 -c 'import os,re; assert os.environ["TELEGRAM_API_ID"].isdigit() and re.fullmatch(r"[0-9a-fA-F]{32}",os.environ["TELEGRAM_API_HASH"]), "Set TELEGRAM_API_ID and TELEGRAM_API_HASH in Actions secrets"'
+      - name: Checkout pinned exteraGram source
+        uses: actions/checkout@v4
+        with:
+          repository: exteraSquad/exteraGram
+          ref: b4d852f48f2734a0bee1a74a0939be621612262a
+          path: upstream
+          submodules: recursive
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Install Android SDK and NDK
+        run: |
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager "platforms;android-37" "build-tools;36.0.0" "ndk;29.0.14206865" "cmake;4.0.2"
+          python -m pip install pillow
+      - name: Prepare isolated app and signing
+        env:
+          TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
+          TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
+          KEYSTORE_BASE64: ${{ secrets.POWERGRAM_OFFICIAL_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.POWERGRAM_OFFICIAL_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          mkdir -p upstream/TMessagesProj/config
+          if [[ -n "$KEYSTORE_BASE64" ]]; then
+            [[ -n "$KEYSTORE_PASSWORD" ]]
+            export SIGN_PASSWORD="$KEYSTORE_PASSWORD"
+            printf '%s' "$KEYSTORE_BASE64" | base64 -d > upstream/TMessagesProj/config/exteraGram.jks
+          else
+            export SIGN_PASSWORD="$(openssl rand -hex 20)"
+            echo "::add-mask::$SIGN_PASSWORD"
+            echo "::warning::Temporary signing key: later builds cannot update this APK until a permanent key is configured."
+            keytool -genkeypair -keystore upstream/TMessagesProj/config/exteraGram.jks -storepass "$SIGN_PASSWORD" -keypass "$SIGN_PASSWORD" -alias powergram -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Powergram Development" -storetype PKCS12
+          fi
+          python official/prepare.py
+      - name: Compile full ARM64 version with Python plugins
+        working-directory: upstream
+        run: |
+          chmod +x gradlew
+          ./gradlew :TMessagesProj:assembleFullArm64Debug --no-daemon --max-workers=2 -Dorg.gradle.jvmargs="-Xmx5g -XX:MaxMetaspaceSize=1g"
+      - name: Verify APK and collect source overlay
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          apk="$(find upstream/TMessagesProj/build/outputs/apk -type f -name '*.apk' | head -n 1)"
+          test -n "$apk"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$apk"
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$apk" | grep -q "package: name='com.powergram.official'"
+          unzip -tq "$apk"
+          cp "$apk" dist/Powergram-Official-arm64.apk
+          cp official/prepare.py official/powergram-icon.webp upstream/LICENSE upstream/ADDITIONAL_TERMS.md dist/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Powergram-Official-APK
+          path: dist/
+          retention-days: 7
+          if-no-files-found: error

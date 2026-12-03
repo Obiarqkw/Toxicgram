@@ -1,0 +1,98 @@
+#!/usr/bin/env python3
+"""Brand the pinned exteraGram source without modifying MTProto or login."""
+import os, re, json, shutil
+from pathlib import Path
+from PIL import Image, ImageOps
+
+src=Path("upstream")
+app=src/"TMessagesProj"
+pkg="com.powergram.official"
+
+def edit(path,fn):
+    path.write_text(fn(path.read_text(encoding="utf-8")),encoding="utf-8")
+def require_replace(text,old,new):
+    if text.count(old)!=1:
+        raise RuntimeError("Unexpected upstream anchor: "+old[:100])
+    return text.replace(old,new,1)
+
+edit(src/"gradle.properties",lambda s:require_replace(s,"APP_PACKAGE=com.exteragram.messenger","APP_PACKAGE="+pkg))
+# Keep the original API protocol version; only the app label is changed.
+for p in (app/"src/main/res").glob("values*/extera.xml"):
+    def replace_strings(s):
+        for key in ["exteraAppName","Preferences"]:
+            def repl(m):
+                return m.group(1)+("Powergram" if key=="exteraAppName" else m.group(2).replace("exteraGram","Powergram"))+m.group(3)
+            s=re.sub(r'(<string name="'+key+r'"[^>]*>)(.*?)(</string>)',repl,s,flags=re.S)
+        return s
+    edit(p,replace_strings)
+for p in (app/"src/main/res").glob("values*/strings.xml"):
+    edit(p,lambda s:re.sub(r'(<string name="AppName(?:Beta)?"[^>]*>).*?(</string>)',r'\1Powergram\2',s,flags=re.S))
+
+# Use the approved Powergram launcher art; do not use exteraGram branding as ours.
+image=Image.open("official/powergram-icon.webp").convert("RGBA")
+res=app/"src/main/res"
+dest=res/"drawable-nodpi"
+dest.mkdir(parents=True,exist_ok=True)
+image.save(dest/"powergram_launcher.webp",lossless=True)
+manifest=app/"src/main/AndroidManifest.xml"
+def app_manifest(s):
+    s=require_replace(s,'android:label="@string/exteraAppName"','android:label="@string/exteraAppName"\n        android:icon="@drawable/powergram_launcher"\n        android:roundIcon="@drawable/powergram_launcher"')
+    s=require_replace(s,'android:allowBackup="true"','android:allowBackup="false"')
+    s=require_replace(s,'<meta-data\n            android:name="com.google.android.maps.v2.API_KEY"','<meta-data android:name="firebase_messaging_auto_init_enabled" android:value="false" />\n        <meta-data android:name="firebase_analytics_collection_enabled" android:value="false" />\n        <meta-data android:name="firebase_crashlytics_collection_enabled" android:value="false" />\n        <meta-data\n            android:name="com.google.android.maps.v2.API_KEY"')
+    return s
+edit(manifest,app_manifest)
+# Keep alias names and registry synchronized. Android allows alias class names
+# independent of the installed package; only component namespace is changed.
+aliases=app/"src/main/AndroidManifest-appicons.xml"
+def alias_manifest(s):
+    s=s.replace('android:name="com.exteragram.messenger.','android:name="'+pkg+'.')
+    def default(m):
+        return m.group(0).replace('<activity-alias','<activity-alias android:icon="@drawable/powergram_launcher" android:roundIcon="@drawable/powergram_launcher"',1)
+    return re.sub(r'<activity-alias\s+android:name="'+re.escape(pkg)+r'\.DefaultIcon".*?</activity-alias>',default,s,count=1,flags=re.S)
+edit(aliases,alias_manifest)
+registry=app/"src/main/java/com/exteragram/messenger/appicons/GeneratedAppIcons.java"
+edit(registry,lambda s:re.sub(r'"com\.exteragram\.messenger\.([A-Za-z0-9_]+Icon)"',lambda m:'"'+pkg+'.'+m.group(1)+'"',s))
+# Default adaptive icon and preview reuse the same art, padded into safe zone.
+icons=app/"src/main/res-appicons"
+for density,size in [("mdpi",108),("hdpi",162),("xhdpi",216),("xxhdpi",324),("xxxhdpi",432)]:
+    folder=icons/("mipmap-"+density)
+    if not folder.exists():continue
+    canvas=Image.new("RGBA",(size,size),(255,129,10,255))
+    fit=ImageOps.contain(image,(int(size*.70),int(size*.70)),Image.Resampling.LANCZOS)
+    canvas.alpha_composite(fit,((size-fit.width)//2,(size-fit.height)//2))
+    canvas.save(folder/"ic_launcher_foreground.webp",lossless=True)
+    for name in ["ic_launcher.webp","ic_launcher_round.webp"]:
+        if (folder/name).exists():
+            ImageOps.fit(image,(size,size)).save(folder/name,lossless=True)
+edit(res/"values/colors.xml",lambda s:require_replace(s,'<color name="ic_background">#E83030</color>','<color name="ic_background">#FF810A</color>'))
+
+prefs=app/"src/main/java/com/exteragram/messenger/preferences/MainPreferencesActivity.kt"
+def preferences(s):
+    s=require_replace(s,'items.add(uButton(PreferenceItem.SOURCE_CODE, getString(R.string.SourceCode), R.drawable.msg_delete, "GitHub", showDivider = false, linkAlias = "sourceCode"))','items.add(uButton(PreferenceItem.SOURCE_CODE, "Based on exteraGram", R.drawable.msg_delete, showDivider = false, linkAlias = "sourceCode"))')
+    s=require_replace(s,'PreferenceItem.HEADER_CELL -> if (!BuildVars.PM_BUILD) (parentActivity as? LaunchActivity)?.checkAppUpdate(true)','PreferenceItem.HEADER_CELL -> Browser.openUrl(parentActivity, "https://github.com/exteraSquad/exteraGram")')
+    # Required attribution is retained; no fork is presented as endorsed by exteraGram.
+    return s
+edit(prefs,preferences)
+updater=app/"src/main/java/com/exteragram/messenger/updater/UpdaterUtils.java"
+def disable_upstream_updater(s):
+    a=s.index("        RemoteUtils.getMessages(",s.index("public static void getAppUpdate("))
+    b=s.index("\n    }\n\n    private static TLRPC.TL_help_appUpdate parseUpdateResponse",a)
+    return s[:a]+'''        var error = new TLRPC.TL_error();
+        error.text = "NO_UPDATE_METADATA";
+        callback.run(new TLRPC.TL_help_appUpdate(), error);'''+s[b:]
+edit(updater,disable_upstream_updater)
+
+# No reuse of another developer's Firebase project. Push/maps need separate keys.
+stub={"project_info":{"project_number":"000000000000","project_id":"powergram-local","storage_bucket":"powergram-local.invalid"},"client":[{"client_info":{"mobilesdk_app_id":"1:000000000000:android:0000000000000000","android_client_info":{"package_name":pkg}},"api_key":[{"current_key":"disabled-local-build-placeholder"}]}],"configuration_version":"1"}
+for p in src.rglob("google-services.json"):
+    p.write_text(json.dumps(stub),encoding="utf-8")
+# The only application API credentials are supplied via the workflow's secret environment.
+api_id=os.environ.get("TELEGRAM_API_ID","").strip()
+api_hash=os.environ.get("TELEGRAM_API_HASH","").strip()
+if not api_id.isdecimal() or not re.fullmatch(r"[a-fA-F0-9]{32}",api_hash):
+    raise SystemExit("Set TELEGRAM_API_ID and TELEGRAM_API_HASH as repository Actions secrets")
+sign=os.environ["SIGN_PASSWORD"]
+if not re.fullmatch(r"[a-zA-Z0-9]+",sign):raise SystemExit("Signing password must be alphanumeric for this build")
+(src/"API_KEYS").write_text(f'APP_ID = {api_id}\nAPP_HASH = "{api_hash}"\nMAPS_V2_API = \nSIGNING_KEY_ALIAS = powergram\nSIGNING_KEY_PASSWORD = {sign}\nSIGNING_KEY_STORE_PASSWORD = {sign}\n',encoding="utf-8")
+(src/"API_KEYS").chmod(0o600)
+print("Powergram source preparation passed; secrets not printed.")
