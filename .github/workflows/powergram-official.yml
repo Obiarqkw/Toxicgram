@@ -39,7 +39,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - uses: gradle/actions/setup-gradle@v4
+      # Use the pinned upstream Gradle wrapper directly; no setup-gradle action required.
       - name: Install Android SDK and NDK
         run: |
           yes | sdkmanager --licenses >/dev/null || true
