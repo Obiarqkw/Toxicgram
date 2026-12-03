@@ -105,7 +105,78 @@ with db() as c:
     c.execute("CREATE TABLE IF NOT EXISTS bot_subscribers(uid INTEGER PRIMARY KEY)")
     c.execute("CREATE TABLE IF NOT EXISTS bot_outbox(id INTEGER PRIMARY KEY AUTOINCREMENT, uid INTEGER NOT NULL, body TEXT NOT NULL)")
     c.execute("CREATE TABLE IF NOT EXISTS bot_state(key TEXT PRIMARY KEY, value INTEGER NOT NULL)")
+    c.execute("CREATE TABLE IF NOT EXISTS bot_auth(code TEXT PRIMARY KEY, uid INTEGER NOT NULL, digest TEXT NOT NULL UNIQUE, expires INTEGER NOT NULL, state INTEGER NOT NULL DEFAULT 0)")
+    c.execute("CREATE INDEX IF NOT EXISTS bot_auth_uid ON bot_auth(uid,expires)")
 bot_state={"running":False}
+
+class BotAuthStart(BaseModel):
+    model_config=ConfigDict(extra="forbid")
+    id:int=Field(gt=0,lt=2**53)
+
+class BotAuthPoll(BaseModel):
+    model_config=ConfigDict(extra="forbid")
+    code:str=Field(pattern=r"^[A-Za-z0-9_-]{32}$")
+
+def challenge_digest(auth):
+    if not auth or not re.fullmatch(r"Bearer [A-Za-z0-9_-]{43}",auth):
+        raise HTTPException(401,"Invalid challenge credential")
+    return token_digest(auth[7:])
+
+@app.post("/v1/bot-auth/start")
+def bot_auth_start(p:BotAuthStart,authorization:str|None=Header(default=None)):
+    if not os.getenv("TELEGRAM_LOGIN_BOT_TOKEN"): raise HTTPException(503,"Bot not configured")
+    digest=challenge_digest(authorization)
+    now=int(time.time())
+    code=secrets.token_urlsafe(24)
+    with db() as c:
+        c.execute("BEGIN IMMEDIATE")
+        c.execute("DELETE FROM bot_auth WHERE expires<=?",(now,))
+        existing=c.execute("SELECT code,uid,expires FROM bot_auth WHERE digest=?",(digest,)).fetchone()
+        if existing:
+            if existing[1]!=p.id: raise HTTPException(409,"Credential already bound")
+            return {"code":existing[0],"expires":existing[2]}
+        if c.execute("SELECT count(*) FROM bot_auth WHERE uid=?",(p.id,)).fetchone()[0]>=20:
+            raise HTTPException(429,"Too many requests")
+        if c.execute("SELECT 1 FROM sessions WHERE digest=?",(digest,)).fetchone():
+            raise HTTPException(409,"Credential already in use")
+        c.execute("INSERT INTO bot_auth(code,uid,digest,expires,state) VALUES(?,?,?,?,0)",(code,p.id,digest,now+300))
+    return {"code":code,"expires":now+300}
+
+@app.post("/v1/bot-auth/poll")
+def bot_auth_poll(p:BotAuthPoll,authorization:str|None=Header(default=None)):
+    digest=challenge_digest(authorization)
+    now=int(time.time())
+    with db() as c:
+        c.execute("BEGIN IMMEDIATE")
+        row=c.execute("SELECT uid,expires,state FROM bot_auth WHERE code=? AND digest=?",(p.code,digest)).fetchone()
+        if not row or row[1]<=now: return {"status":"expired"}
+        uid,_,state=row
+        if state==0: return {"status":"pending"}
+        if state==3: return {"status":"denied"}
+        if state==1:
+            c.execute("INSERT INTO sessions VALUES(?,?,?)",(digest,uid,now+30*86400))
+            c.execute("UPDATE bot_auth SET state=2 WHERE code=?",(p.code,))
+        elif not c.execute("SELECT 1 FROM sessions WHERE digest=? AND uid=? AND expires>?",(digest,uid,now)).fetchone():
+            return {"status":"expired"}
+        return {"status":"approved","id":uid}
+
+async def auth_prompt(uid,code):
+    with db() as c:
+        row=c.execute("SELECT uid,expires,state FROM bot_auth WHERE code=?",(code,)).fetchone()
+    if not row or row[1]<=int(time.time()) or row[2]!=0:
+        await send(uid,"Запрос истёк или уже обработан. Создайте новый запрос в Powergram."); return
+    if row[0]!=uid:
+        await send(uid,"❌ Это другой аккаунт Telegram. Переключитесь на аккаунт, открытый в Powergram, и снова откройте ссылку из приложения."); return
+    await send(uid,"🔐 Подтвердить подключение PowerNFT?\nID: "+str(uid)+"\n\nПодтверждайте только запрос, который вы сами только что создали в Powergram. Если вы его не создавали, нажмите «Отмена».",
+        {"inline_keyboard":[[{"text":"✅ Подтвердить","callback_data":"pn_ok:"+code},{"text":"Отмена","callback_data":"pn_no:"+code}]]})
+
+async def auth_decide(uid,code,approve):
+    with db() as c:
+        changed=c.execute("UPDATE bot_auth SET state=? WHERE code=? AND uid=? AND expires>? AND state=0",(1 if approve else 3,code,uid,int(time.time()))).rowcount
+    if not changed:
+        await send(uid,"Запрос не найден, истёк или уже обработан."); return
+    await send(uid,"✅ Аккаунт подтверждён. Вернитесь в Powergram — подключение завершится автоматически." if approve else "Запрос отменён.")
+
 def bot_call(method, params=None, timeout=12):
     token=os.getenv("TELEGRAM_LOGIN_BOT_TOKEN","")
     if not token: raise RuntimeError("Bot not configured")
@@ -118,7 +189,7 @@ def bot_call(method, params=None, timeout=12):
 async def call(method, params=None, timeout=12):
     return await asyncio.to_thread(bot_call,method,params,timeout)
 def menu():
-    return {"inline_keyboard":[[{"text":"🔐 Авторизация PowerNFT","url":BOT_BASE+"/login"}],
+    return {"inline_keyboard":[[{"text":"🔐 Авторизация PowerNFT","callback_data":"auth"}],
         [{"text":"👤 Мой профиль","callback_data":"profile"},{"text":"🎁 Коллекция","callback_data":"nft"}],
         [{"text":"📡 Статус","callback_data":"status"},{"text":"❔ Помощь","callback_data":"help"}]]}
 async def send(uid, body, keyboard=None):
@@ -130,7 +201,7 @@ async def command(uid, name):
         with db() as c: c.execute("INSERT OR IGNORE INTO bot_subscribers VALUES(?)",(uid,))
         await send(uid,"👋 Добро пожаловать в PowerNFT Auth!\n\nПодтвердите аккаунт и публикуйте локальную коллекцию для пользователей Powergram. Подарки PowerNFT не подтверждают владение настоящими NFT.\n\nВыберите действие:",menu())
     elif name=="auth":
-        await send(uid,"🔐 Откройте официальную страницу авторизации PowerNFT. После подтверждения вставьте полученный токен в настройки Powergram. Не отправляйте боту пароль, код входа или токен.",menu())
+        await send(uid,"🔐 Откройте Powergram → PowerNFT → Подключить через бота. Бот покажет кнопку подтверждения только для текущего аккаунта. Не отправляйте боту пароль, код входа или токен.",menu())
     elif name in ("profile","nft"):
         with db() as c:
             row=c.execute("SELECT body FROM profiles WHERE uid=?",(uid,)).fetchone()
@@ -154,7 +225,7 @@ async def command(uid, name):
             c.execute("DELETE FROM bot_outbox WHERE uid=?",(uid,))
         await send(uid,"Уведомления отключены. Для включения отправьте /start.")
     else:
-        await send(uid,"❔ Как подключить PowerNFT:\n1. /auth — подтвердите аккаунт.\n2. Скопируйте токен в Powergram → PowerNFT → Подключить токен.\n3. Добавьте NFT и опубликуйте коллекцию.\n4. /profile и /nft — просмотр данных.\n/stop — отключить уведомления.\nБот не запрашивает коды Telegram.",menu())
+        await send(uid,"❔ Как подключить PowerNFT:\n1. В Powergram откройте PowerNFT → Подключить через бота.\n2. Подтвердите запрос и вернитесь в приложение.\n3. Добавьте NFT и опубликуйте коллекцию.\n4. /profile и /nft — просмотр данных.\n/stop — отключить уведомления.\nБот не запрашивает коды Telegram.",menu())
 async def process_update(update):
     cb=update.get("callback_query")
     if cb:
@@ -162,14 +233,20 @@ async def process_update(update):
         uid=cb.get("from",{}).get("id")
         if msg.get("chat",{}).get("type")!="private" or msg.get("chat",{}).get("id")!=uid: return
         await call("answerCallbackQuery",{"callback_query_id":cb["id"]})
-        if cb.get("data") in ("profile","nft","status","help"): await command(uid,cb["data"])
+        data=cb.get("data","")
+        match=re.fullmatch(r"pn_(ok|no):([A-Za-z0-9_-]{32})",data)
+        if match: await auth_decide(uid,match.group(2),match.group(1)=="ok")
+        elif data in ("auth","profile","nft","status","help"): await command(uid,data)
         return
     msg=update.get("message") or {}
     uid=msg.get("from",{}).get("id")
     if not uid or msg.get("chat",{}).get("type")!="private" or msg.get("chat",{}).get("id")!=uid: return
     text=msg.get("text","")
     if not text.startswith("/"): return
-    name=text.split()[0][1:].split("@")[0].lower()
+    parts=text.split(maxsplit=1)
+    name=parts[0][1:].split("@")[0].lower()
+    if name=="start" and len(parts)==2 and re.fullmatch(r"pn_[A-Za-z0-9_-]{32}",parts[1]):
+        await auth_prompt(uid,parts[1][3:]); return
     await command(uid,name)
 async def bot_loop():
     commands=[("start","Главное меню"),("auth","Авторизация PowerNFT"),("profile","Мой профиль"),("nft","Моя коллекция"),("status","Статус сервера"),("help","Инструкция"),("stop","Отключить уведомления")]
