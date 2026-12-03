@@ -111,3 +111,78 @@ for name in ["ToxicPluginsActivity.java","ToxicPythonActivity.java","SettingsAct
     data=target.read_text(encoding="utf-8")
     data=data.replace("Настройки Toxicgram","Настройки Powergram").replace("Toxic Stars","Power Stars").replace("Toxic Premium","Power Premium").replace("Toxicgram Plugin API","Powergram Plugin API").replace("формате Toxicgram API","формате Powergram API").replace("манифест Toxicgram API","манифест Powergram API")
     target.write_text(data,encoding="utf-8")
+
+# Powergram preferences and native hooks, inspired by the supplied Flashgram screenshots.
+java=root/"src/main/java/org/telegram"
+def patch_once(path,old,new):
+    target=java/path
+    text=target.read_text(encoding="utf-8")
+    if new in text:return
+    if text.count(old)!=1:raise RuntimeError("Powergram patch anchor mismatch: "+path+" "+old[:100])
+    target.write_text(text.replace(old,new,1),encoding="utf-8")
+
+(java/"messenger/PowergramSettings.java").write_text("""package org.telegram.messenger;
+import android.content.Context;
+import android.content.SharedPreferences;
+public final class PowergramSettings {
+    private PowergramSettings() {}
+    private static SharedPreferences prefs() {
+        return ApplicationLoader.applicationContext.getSharedPreferences("powergram_display_v1", Context.MODE_PRIVATE);
+    }
+    public static boolean enabled(String key) { return prefs().getBoolean(key,false); }
+    public static void set(String key,boolean value) { prefs().edit().putBoolean(key,value).apply(); }
+    public static String title() { return prefs().getString("title","Powergram"); }
+    public static void setTitle(String value) { prefs().edit().putString("title",value).apply(); }
+    public static String messageTime(long millis) {
+        LocaleController lc=LocaleController.getInstance();
+        return (enabled("seconds") ? lc.getFormatterDayWithSeconds() : lc.getFormatterDay()).format(millis);
+    }
+}
+""",encoding="utf-8")
+
+patch_once("messenger/LocaleController.java",
+    "    public static String formatShortNumber(int number, int[] rounded) {\n",
+    """    public static String formatShortNumber(int number, int[] rounded) {
+        if (PowergramSettings.enabled("exact_counts")) {
+            if (rounded != null && rounded.length > 0) rounded[0] = number;
+            return formatNumber(number, ' ');
+        }
+""")
+patch_once("messenger/LocaleController.java",
+    "    public static String formatDateOnline(long date, boolean[] madeShorter) {\n        try {",
+    """    public static String formatDateOnline(long date, boolean[] madeShorter) {
+        try {
+            if (PowergramSettings.enabled("relative_seen") && date > 0) {
+                long age = System.currentTimeMillis() / 1000L - date;
+                if (age >= 0 && age < 86400) {
+                    if (age < 60) return getString(R.string.LastSeenNow);
+                    if (age < 3600) return formatPluralString("LastSeenMinutes", (int)(age / 60));
+                    return formatPluralString("LastSeenHours", (int)(age / 3600));
+                }
+            }""")
+p=java/"ui/Cells/ChatMessageCell.java"
+src=p.read_text(encoding="utf-8")
+a=src.index("    public static String timeString(MessageObject current")
+z=src.index("    void measureTime(",a)
+part=src[a:z].replace("LocaleController.getInstance().getFormatterDay().format(","org.telegram.messenger.PowergramSettings.messageTime(").replace('return getString(R.string.EditedMessage) + " " +','return (org.telegram.messenger.PowergramSettings.enabled("edit_icon") ? "✎" : getString(R.string.EditedMessage)) + " " +')
+p.write_text(src[:a]+part+src[z:],encoding="utf-8")
+patch_once("ui/Cells/ChatMessageCell.java","    protected boolean checkNeedDrawShareButton(MessageObject messageObject) {\n",
+    '    protected boolean checkNeedDrawShareButton(MessageObject messageObject) {\n        if (org.telegram.messenger.PowergramSettings.enabled("hide_share")) return false;\n')
+patch_once("ui/ChatActivity.java","            public void onScrollStateChanged(RecyclerView recyclerView, int newState) {\n                if (newState == RecyclerView.SCROLL_STATE_IDLE) {",
+    """            public void onScrollStateChanged(RecyclerView recyclerView, int newState) {
+                if (newState == RecyclerView.SCROLL_STATE_DRAGGING && org.telegram.messenger.PowergramSettings.enabled("hide_keyboard_scroll") && isKeyboardVisible() && getParentActivity() != null && getParentActivity().getCurrentFocus() != null) {
+                    AndroidUtilities.hideKeyboard(getParentActivity().getCurrentFocus());
+                }
+                if (newState == RecyclerView.SCROLL_STATE_IDLE) {""")
+patch_once("ui/DialogsActivity.java",
+    "                ssb.setSpan(new ImageSpan(logoDrawable), 0, ssb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);\n                actionBar.setTitle(ssb, statusDrawable);",
+    "                actionBar.setTitle(org.telegram.messenger.PowergramSettings.title(), statusDrawable);")
+patch_once("ui/DialogsActivity.java","        updateToxicPrivacyCover();\n        if (dialogStoriesCell != null) {",
+    """        updateToxicPrivacyCover();
+        if (!onlySelect && folderId == 0 && communityId == 0 && !searching && actionBar != null && statusDrawable != null) {
+            actionBar.setTitle(org.telegram.messenger.PowergramSettings.title(), statusDrawable);
+        }
+        updateFloatingButtonVisibility(false);
+        if (dialogStoriesCell != null) {""")
+patch_once("ui/DialogsActivity.java","            floatingButton3.setButtonVisible(isVisible, animated);",
+    '            floatingButton3.setButtonVisible(isVisible && (onlySelect || !org.telegram.messenger.PowergramSettings.enabled("hide_fab")), animated);')
