@@ -8,7 +8,7 @@ on:
       - 'TMessagesProj_AppStandalone/**'
       - 'gradle.properties'
       - 'build.gradle'
-      - 'scripts/toxicgram-original-build.py'
+      - 'scripts/**'
       - '.github/workflows/toxicgram-original.yml'
 permissions:
   contents: read
@@ -114,6 +114,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           name: Powergram-Android-APK
@@ -130,11 +131,5 @@ jobs:
           arch: x86_64
           target: google_apis
           disable-animations: true
-          script: |
-            set -e
-            apk="$(find candidate -type f -name '*.apk' -print -quit)"
-            test -n "$apk"
-            adb install "$apk"
-            adb shell pm path com.powergram.original.web
-            adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER com.powergram.original.web
+          script: bash scripts/powergram-install-smoke.sh
 
