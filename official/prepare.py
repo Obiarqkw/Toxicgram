@@ -435,8 +435,7 @@ def powernft_profile(s):
     s=require_replace(s,"        if (userId != 0 && !isBot && !myProfile) {\n            otherItem.addSubItem(report,","        if (userId != 0 && !isBot && !myProfile) {\n            otherItem.addSubItem(98765, R.drawable.extera_outline, \"PowerNFT\");\n            otherItem.addSubItem(report,")
     s=s.replace("position == exteraRow ||","position == exteraRow || position == powerNftRow ||")
     # Handle the menu action in the original profile menu callback.
-    menu_anchor="                if (id == -1) {"
-    # Exact handler anchor is validated separately before insertion.
+    s=require_replace(s,"                } else if (id == report) {","                } else if (id == 98765) {\n                    com.exteragram.messenger.preferences.PowerNftSync.showProfile(ProfileActivity.this, userId);\n                } else if (id == report) {")
 
     s=require_replace(s,"            put(++pointer, exteraRow, sparseIntArray);","            put(++pointer, exteraRow, sparseIntArray);\n            put(++pointer, powerNftRow, sparseIntArray);")
     return s
