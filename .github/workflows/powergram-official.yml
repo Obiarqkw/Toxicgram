@@ -64,7 +64,22 @@ jobs:
           set +o pipefail
           yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses >/dev/null
           set -o pipefail
-          "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platforms;android-37" "build-tools;36.0.0" "ndk;29.0.14206865" "cmake;4.0.2"
+          # API 37 may only be available in a preview channel on the runner.
+          "$SDKMANAGER" --sdk_root="$SDK_ROOT" --channel=3 --list > "$RUNNER_TEMP/powergram-sdk-packages.txt"
+          grep -E 'platforms;android-|ndk;29\.|cmake;4\.' "$RUNNER_TEMP/powergram-sdk-packages.txt" || true
+          "$SDKMANAGER" --sdk_root="$SDK_ROOT" --channel=3 "build-tools;36.0.0" "ndk;29.0.14206865" "cmake;4.0.2"
+          if [[ ! -f "$SDK_ROOT/platforms/android-37/android.jar" ]]; then
+            "$SDKMANAGER" --sdk_root="$SDK_ROOT" --channel=3 "platforms;android-37" || true
+          fi
+          if [[ ! -f "$SDK_ROOT/platforms/android-37/android.jar" ]]; then
+            echo "::warning::API 37 not available; attempting a compatibility build against API 36 (upstream targetSdk remains 36)."
+            "$SDKMANAGER" --sdk_root="$SDK_ROOT" --channel=3 "platforms;android-36"
+            test -f "$SDK_ROOT/platforms/android-36/android.jar"
+            for f in upstream/TMessagesProj/build.gradle upstream/baselineprofile/build.gradle; do
+              grep -q 'compileSdkVersion 37' "$f"
+              sed -i 's/compileSdkVersion 37/compileSdkVersion 36/g' "$f"
+            done
+          fi
           python -m pip install pillow
       - name: Prepare isolated app and signing
         env:
