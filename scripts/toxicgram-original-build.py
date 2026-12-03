@@ -25,19 +25,19 @@ for name,shift,dim in [("vintage",100,1),("aqua",46,1),("premium",148,1),("turbo
     image.convert("RGB").save(icon_dir/("toxicgram_icon_"+name+".png"))
 english={
     "AppName":"Powergram","AppNameBeta":"Powergram Dev",
-    "YourPhone":"Your Powergram number","StartText":"Enter the virtual number issued by your Powergram bot.",
-    "StartTextPasskey":"Enter the virtual number issued by your Powergram bot.",
-    "SentAppCode":"Enter the six-digit code from your Powergram bot. Use /code in the bot to request it.",
+    "YourPhone":"Your Powergram number","StartText":"Enter the virtual number issued by your existing Toxicgram registration bot.",
+    "StartTextPasskey":"Enter the virtual number issued by your existing Toxicgram registration bot.",
+    "SentAppCode":"Enter the six-digit code from your existing Toxicgram registration bot. Use /code in the bot to request it.",
     "SentAppCodeWithPhone":"Enter the six-digit Powergram bot code for %1$s.",
-    "SentAppCodeTitle":"Check your Powergram bot",
+    "SentAppCodeTitle":"Check your existing Toxicgram registration bot",
 }
 russian={
     "AppName":"Powergram","AppNameBeta":"Powergram Dev",
-    "YourPhone":"Ваш номер Powergram","StartText":"Введите виртуальный номер, полученный в боте Powergram.",
-    "StartTextPasskey":"Введите виртуальный номер, полученный в боте Powergram.",
-    "SentAppCode":"Введите шестизначный код бота Powergram. Для нового кода отправьте боту /code.",
-    "SentAppCodeWithPhone":"Введите шестизначный код бота Powergram для %1$s.",
-    "SentAppCodeTitle":"Проверьте сообщения бота Powergram",
+    "YourPhone":"Ваш номер Powergram","StartText":"Введите виртуальный номер, полученный в регистрационном боте Toxicgram.",
+    "StartTextPasskey":"Введите виртуальный номер, полученный в регистрационном боте Toxicgram.",
+    "SentAppCode":"Введите шестизначный код регистрационного бота Toxicgram. Для нового кода отправьте боту /code.",
+    "SentAppCodeWithPhone":"Введите шестизначный код регистрационного бота Toxicgram для %1$s.",
+    "SentAppCodeTitle":"Проверьте сообщения регистрационного бота Toxicgram",
 }
 for f in root.glob("src/main/res/values*/strings.xml"):
     s=f.read_text(encoding="utf-8")
@@ -95,9 +95,16 @@ new="""                if (org.telegram.tgnet.ToxicgramRpc.ENABLED) {
                 } else {
                     presentFragment(new StarsIntroActivity());
                 }"""
-if new not in src:
+if new not in src and new.replace('Power Stars','Toxic Stars').replace('баланс Powergram','баланс Toxicgram') not in src:
     if old not in src:
         raise RuntimeError('Stars click patch target not found in ProfileActivity.java')
     src=src.replace(old,new,1)
 src=src.replace("LocaleController.getString(R.string.MenuTelegramStars), c.balanceAvailable()", '(org.telegram.tgnet.ToxicgramRpc.ENABLED ? "Power Stars" : LocaleController.getString(R.string.MenuTelegramStars)), c.balanceAvailable()',1)
 profile.write_text(src,encoding="utf-8")
+
+# Brand only known user-facing text; keep the wire protocol, plugin API, and internal class names intact.
+for name in ["ProfileActivity.java","ToxicExtrasActivity.java","ToxicRewardsActivity.java"]:
+    target=root/"src/main/java/org/telegram/ui"/name
+    data=target.read_text(encoding="utf-8")
+    data=data.replace("Настройки Toxicgram","Настройки Powergram").replace("Toxic Stars","Power Stars").replace("Toxic Premium","Power Premium").replace("Виртуальный баланс Toxicgram","Виртуальный баланс Powergram")
+    target.write_text(data,encoding="utf-8")
