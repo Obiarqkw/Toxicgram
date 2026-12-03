@@ -78,3 +78,13 @@ def profile(uid:int):
     p=json.loads(row[0])
     if not p["visible"]: raise HTTPException(404,"No public collection")
     return {"id":uid,"alias":p["alias"],"slugs":p["slugs"],"updated":row[1],"kind":"local_preview_not_owned_assets"}
+
+@app.get("/v1/me")
+def identity(authorization:str|None=Header(default=None)):
+    return {"id":user(authorization)}
+@app.get("/login",response_class=__import__("fastapi.responses",fromlist=["HTMLResponse"]).HTMLResponse)
+def login_page():
+    bot=os.getenv("TELEGRAM_LOGIN_BOT_USERNAME","")
+    if not re.fullmatch(r"[A-Za-z0-9_]{5,32}",bot) or not os.getenv("TELEGRAM_LOGIN_BOT_TOKEN"):
+        raise HTTPException(503,"PowerNFT Telegram Login is not configured")
+    return """<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PowerNFT</title><body style="font:16px system-ui;max-width:560px;margin:40px auto;padding:20px"><h1>PowerNFT</h1><p>Confirm your Telegram identity using the official Telegram widget. Only your public collection is shared. Never enter Telegram passwords or login codes on this site.</p><script>async function onTelegramAuth(u){try{let r=await fetch('/v1/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(u)});if(!r.ok)throw Error('Verification failed');let d=await r.json();document.getElementById('token').value=d.token;document.getElementById('status').textContent='Copy this PowerNFT token into your own app. Do not share it.'}catch(e){document.getElementById('status').textContent='Verification failed; retry.'}}</script><script async src="https://telegram.org/js/telegram-widget.js?22" data-telegram-login="BOT_NAME" data-size="large" data-onauth="onTelegramAuth(user)"></script><p id="status"></p><input id="token" readonly style="width:100%" autocomplete="off"></body></html>""".replace("BOT_NAME",bot)
