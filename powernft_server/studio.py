@@ -136,6 +136,7 @@ def install(app, db, user, is_admin, Design):
         item(c,i,seller)
         if seller==buyer: fail(422,"Choose another user")
         active(c,seller); active(c,buyer)
+        if blocked(c,seller,buyer): fail(403,"Interaction blocked")
         account(c,buyer); slots(c,buyer)
         if currency:
             change(c,buyer,currency,-price,kind,i)
@@ -223,6 +224,8 @@ def install(app, db, user, is_admin, Design):
             i=item(c,p.item)
             if i["hidden"] or i["owner"]==u or p.amount<=0: fail(422,"Invalid offer")
             active(c,i["owner"])
+            if blocked(c,u,i["owner"]): fail(403,"Interaction blocked")
+            if not account(c,i["owner"])["settings"]["public"] and not c.execute("SELECT 1 FROM pn_listings WHERE item=?",(p.item,)).fetchone(): fail(404,"Collectible not public")
             if account(c,u)[p.currency]<p.amount: fail(409,"Insufficient demo balance")
             if c.execute("SELECT count(*) FROM pn_offers WHERE buyer=? AND state='open'",(u,)).fetchone()[0]>=30: fail(409,"Open offer limit")
             o=new_id();c.execute("INSERT INTO pn_offers VALUES(?,?,?,?,?,?,?,?)",(o,p.item,u,i["owner"],p.currency,p.amount,"open",now()))
@@ -258,6 +261,7 @@ def install(app, db, user, is_admin, Design):
         elif op=="premium_gift":
             if p.target==u: fail(422,"Choose another user")
             active(c,p.target); a=account(c,p.target)["settings"]
+            if blocked(c,u,p.target): fail(403,"Interaction blocked")
             if a["premium"]: fail(409,"Already enabled")
             change(c,u,"stars",-250,"premium_gift",str(p.target));a["premium"]=True
             c.execute("UPDATE pn_accounts SET settings=? WHERE uid=?",(dump(a),p.target))
@@ -336,7 +340,7 @@ def install(app, db, user, is_admin, Design):
         with db() as c:
             active(c,u);active(c,target)
             a=account(c,target)["settings"]
-            if not a["public"] and u!=target: fail(404,"Private PowerNFT profile")
+            if u!=target and (not a["public"] or blocked(c,u,target)): fail(404,"Private PowerNFT profile")
             ids=c.execute("SELECT id FROM pn_items WHERE owner=? AND hidden=0 ORDER BY pinned DESC,created DESC LIMIT 200",(target,)).fetchall()
             return {"uid":target,"settings":a,"items":[item(c,x[0]) for x in ids],"kind":"powernft_demo"}
 
