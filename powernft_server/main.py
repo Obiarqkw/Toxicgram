@@ -88,10 +88,12 @@ def profile(uid:int):
     with db() as c: row=c.execute("SELECT body,updated FROM profiles WHERE uid=?",(uid,)).fetchone()
     arrows=arrow_count(uid)
     p=json.loads(row[0]) if row else {}
+    studio=STUDIO["public_summary"](uid)
     if not p.get("visible"):
-        if not arrows: raise HTTPException(404,"No public collection")
+        if not arrows and not studio: raise HTTPException(404,"No public collection")
         p={}
-    return {"id":uid,"alias":p.get("alias",""),"slugs":p.get("slugs",[]),"designs":p.get("designs",[]),"arrows":arrows,"updated":row[1] if row else 0,"kind":"local_preview_not_owned_assets"}
+    designs=(studio.get("designs",[])+p.get("designs",[]))[:30]
+    return {"id":uid,"alias":studio.get("alias") or p.get("alias",""),"slugs":p.get("slugs",[]),"designs":designs,"arrows":arrows,"updated":row[1] if row else 0,"studio_status":studio.get("status"),"studio_premium":studio.get("premium",False),"studio_rating":studio.get("rating",0),"studio_contour":studio.get("contour","none"),"kind":"local_preview_not_owned_assets"}
 
 @app.get("/v1/me")
 def identity(authorization:str|None=Header(default=None)):
@@ -347,3 +349,7 @@ async def stop_bot():
 @app.get("/bot/status")
 def bot_status():
     return {"configured":bool(os.getenv("TELEGRAM_LOGIN_BOT_TOKEN")),"polling":bot_state["running"]}
+
+# Studio uses the existing verified PowerNFT sessions and the persistent volume.
+from studio import install as install_studio
+STUDIO=install_studio(app,db,user,is_admin,Design)
