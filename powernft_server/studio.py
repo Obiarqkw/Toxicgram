@@ -384,7 +384,9 @@ def install(app, db, user, is_admin, Design):
             if not row: return {}
             a=json.loads(row[0])
             if not a.get("public"): return {}
-            items=[item(c,x[0]) for x in c.execute("SELECT id FROM pn_items WHERE owner=? AND hidden=0 ORDER BY pinned DESC,created DESC LIMIT 30",(uid,))]
+            items=[item(c,x[0]) for x in c.execute("SELECT id FROM pn_items WHERE owner=? AND hidden=0 ORDER BY (id=?) DESC,pinned DESC,created DESC LIMIT 30",(uid,a.get("status",""))) ]
             status=next((x["design"] for x in items if x["id"]==a.get("status")),None)
             return {"designs":[x["design"] for x in items],"status":status,"alias":a.get("alias",""),"premium":a.get("premium",False),"rating":a.get("rating",0),"contour":a.get("contour","none")}
-    return {"public_summary":public_summary,"Action":Action,"state":state,"action":action,"public_profile":public_profile,"channel_detail":channel_detail,"messages":messages,"admin":admin}
+    def is_banned(uid):
+        with db() as c: return banned(c,uid)
+    return {"is_banned":is_banned,"public_summary":public_summary,"Action":Action,"state":state,"action":action,"public_profile":public_profile,"channel_detail":channel_detail,"messages":messages,"admin":admin}
