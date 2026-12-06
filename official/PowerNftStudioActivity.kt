@@ -36,10 +36,18 @@ class PowerNftStudioActivity(account: Int) : BaseFragment() {
         if (expectedUid <= 0 || UserConfig.getInstance(currentAccount).getClientUserId() != expectedUid) return null
         return c.getSharedPreferences("powernft_auth_" + expectedUid, Context.MODE_PRIVATE).getString("token",null)
     }
+    private fun drafts(): JSONArray {
+        val a = PowerNftDesigns.local(this)
+        for (i in 0 until a.length()) {
+            val d = a.optJSONObject(i) ?: continue
+            d.put("gift_id", d.optLong("gift_id").toString())
+        }
+        return a
+    }
     private fun connect(w: WebView) {
         if (!isStudio(Uri.parse(w.url ?: ""))) return
         val t = auth() ?: return
-        val data = PowerNftDesigns.local(this)
+        val data = drafts()
         val locale = Locale.getDefault().language
         val script = "window.PowerNFTConnect&&window.PowerNFTConnect(" + JSONObject.quote(t) + "," + expectedUid +
             "," + data.toString() + "," + JSONObject.quote(locale) + ");"
@@ -48,7 +56,7 @@ class PowerNftStudioActivity(account: Int) : BaseFragment() {
     private fun updateDrafts() {
         val w = web ?: return
         if (ready && auth() != null && isStudio(Uri.parse(w.url ?: ""))) {
-            w.evaluateJavascript("window.PowerNFTDrafts&&window.PowerNFTDrafts(" + PowerNftDesigns.local(this).toString() + ");", null)
+            w.evaluateJavascript("window.PowerNFTDrafts&&window.PowerNFTDrafts(" + drafts().toString() + ");", null)
         }
     }
     private fun nativeRequest(uri: Uri) {
