@@ -11,6 +11,8 @@ def install(app, db, user, is_admin, Design):
     def fail(code, message): raise HTTPException(code,message)
     def dump(o): return json.dumps(o,ensure_ascii=False,separators=(",",":"))
     def new_id(): return uuid.uuid4().hex
+    def design_dict(d):
+        data=d.model_dump();data["gift_id"]=str(data["gift_id"]);return data
     with db() as c:
         c.executescript("""
         CREATE TABLE IF NOT EXISTS pn_accounts(uid INTEGER PRIMARY KEY, stars INTEGER NOT NULL CHECK(stars>=0), gram INTEGER NOT NULL CHECK(gram>=0), settings TEXT NOT NULL);
@@ -111,7 +113,8 @@ def install(app, db, user, is_admin, Design):
     def item(c,i,owner=None):
         row=c.execute("SELECT id,owner,design,level,folder,hidden,pinned,created FROM pn_items WHERE id=?",(i,)).fetchone()
         if not row or (owner is not None and row[1]!=owner): fail(404,"Collectible not found")
-        return {"id":row[0],"owner":row[1],"design":json.loads(row[2]),"level":row[3],"folder":row[4],"hidden":bool(row[5]),"pinned":bool(row[6]),"created":row[7]}
+        d=json.loads(row[2]);d["gift_id"]=str(d["gift_id"])
+        return {"id":row[0],"owner":row[1],"design":d,"level":row[3],"folder":row[4],"hidden":bool(row[5]),"pinned":bool(row[6]),"created":row[7]}
 
     def slots(c,uid):
         if c.execute("SELECT count(*) FROM pn_items WHERE owner=?",(uid,)).fetchone()[0]>=200: fail(409,"Inventory limit: 200")
@@ -189,16 +192,16 @@ def install(app, db, user, is_admin, Design):
         elif op=="mint":
             if p.design is None: fail(422,"Choose a design in the native editor")
             change(c,u,"stars",-100,"mint")
-            return {"item":mint(c,u,p.design.model_dump())}
+            return {"item":mint(c,u,design_dict(p.design))}
         elif op in ("upgrade","craft"):
             i=item(c,p.item,u)
-            if p.design is None or p.design.gift_id!=i["design"]["gift_id"]: fail(422,"Use attributes of the same gift collection")
+            if p.design is None or str(p.design.gift_id)!=i["design"]["gift_id"]: fail(422,"Use attributes of the same gift collection")
             if c.execute("SELECT 1 FROM pn_listings WHERE item=?",(p.item,)).fetchone(): fail(409,"Cancel listing first")
             if op=="upgrade":
                 if i["level"]>=20: fail(409,"Maximum level")
                 change(c,u,"stars",-50,"upgrade",p.item)
                 invalidate(c,p.item)
-                c.execute("UPDATE pn_items SET design=?,level=level+1 WHERE id=?",(dump(p.design.model_dump()),p.item))
+                c.execute("UPDATE pn_items SET design=?,level=level+1 WHERE id=?",(dump(design_dict(p.design)),p.item))
             else:
                 j=item(c,p.second,u)
                 if p.item==p.second or j["design"]["gift_id"]!=i["design"]["gift_id"]: fail(422,"Choose two different items from the same collection")
@@ -206,7 +209,7 @@ def install(app, db, user, is_admin, Design):
                 change(c,u,"stars",-75,"craft")
                 for k in (p.item,p.second):
                     clear_status(c,u,k); invalidate(c,k); c.execute("DELETE FROM pn_items WHERE id=?",(k,))
-                return {"item":mint(c,u,p.design.model_dump(),min(20,max(i["level"],j["level"])+1))}
+                return {"item":mint(c,u,design_dict(p.design),min(20,max(i["level"],j["level"])+1))}
         elif op=="gift":
             move(c,p.item,u,p.target,"gift")
         elif op=="list":
