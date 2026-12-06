@@ -46,6 +46,7 @@ def user(auth):
     with db() as c:
         row=c.execute("SELECT uid FROM sessions WHERE digest=? AND expires>?",(token_digest(auth[7:]),int(time.time()))).fetchone()
     if not row: raise HTTPException(401,"Session expired")
+    if "STUDIO" in globals() and STUDIO["is_banned"](row[0]): raise HTTPException(403,"PowerNFT account suspended")
     return row[0]
 @app.get("/health")
 def health(): return {"ok":True,"telegram_login_configured":bool(os.getenv("TELEGRAM_LOGIN_BOT_TOKEN"))}
@@ -85,6 +86,7 @@ def remove(authorization:str|None=Header(default=None)):
     return {"ok":True}
 @app.get("/v1/profiles/{uid}")
 def profile(uid:int):
+    if STUDIO["is_banned"](uid): raise HTTPException(404,"No public collection")
     with db() as c: row=c.execute("SELECT body,updated FROM profiles WHERE uid=?",(uid,)).fetchone()
     arrows=arrow_count(uid)
     p=json.loads(row[0]) if row else {}
@@ -206,6 +208,7 @@ def bot_auth_poll(p:BotAuthPoll,authorization:str|None=Header(default=None)):
         return {"status":"approved","id":uid}
 
 async def auth_prompt(uid,code):
+    if STUDIO["is_banned"](uid): await send(uid,"Аккаунт PowerNFT заблокирован."); return
     with db() as c:
         row=c.execute("SELECT uid,expires,state FROM bot_auth WHERE code=?",(code,)).fetchone()
     if not row or row[1]<=int(time.time()) or row[2]!=0:
@@ -216,6 +219,7 @@ async def auth_prompt(uid,code):
         {"inline_keyboard":[[{"text":"✅ Подтвердить","callback_data":"pn_ok:"+code},{"text":"Отмена","callback_data":"pn_no:"+code}]]})
 
 async def auth_decide(uid,code,approve):
+    if STUDIO["is_banned"](uid): await send(uid,"Аккаунт PowerNFT заблокирован."); return
     with db() as c:
         changed=c.execute("UPDATE bot_auth SET state=? WHERE code=? AND uid=? AND expires>? AND state=0",(1 if approve else 3,code,uid,int(time.time()))).rowcount
     if not changed:
