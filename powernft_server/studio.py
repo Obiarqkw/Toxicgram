@@ -342,7 +342,7 @@ def install(app, db, user, is_admin, Design):
             a=account(c,target)["settings"]
             if u!=target and (not a["public"] or blocked(c,u,target)): fail(404,"Private PowerNFT profile")
             ids=c.execute("SELECT id FROM pn_items WHERE owner=? AND hidden=0 ORDER BY pinned DESC,created DESC LIMIT 200",(target,)).fetchall()
-            return {"uid":target,"settings":a,"items":[item(c,x[0]) for x in ids],"kind":"powernft_demo"}
+            return {"uid":target,"settings":a if u==target else {k:a[k] for k in ("alias","premium","emoji","reaction","rating","contour","status")},"items":[item(c,x[0]) for x in ids],"kind":"powernft_demo"}
 
     @app.get("/v2/studio/channels")
     def channels(authorization:str|None=Header(default=None)):
@@ -374,4 +374,14 @@ def install(app, db, user, is_admin, Design):
         if not is_admin(u): fail(403,"Admin only")
         with db() as c:
             return {"users":[{"uid":x[0],"banned":bool(x[1])} for x in c.execute("SELECT a.uid,b.uid FROM pn_accounts a LEFT JOIN pn_bans b ON a.uid=b.uid ORDER BY a.uid LIMIT 200")],"bans":[dict(zip(("uid","reason","created"),x)) for x in c.execute("SELECT uid,reason,created FROM pn_bans ORDER BY created DESC LIMIT 200")]}
-    return {"Action":Action,"state":state,"action":action,"public_profile":public_profile,"channel_detail":channel_detail,"messages":messages,"admin":admin}
+    def public_summary(uid):
+        with db() as c:
+            if banned(c,uid): return {}
+            row=c.execute("SELECT settings FROM pn_accounts WHERE uid=?",(uid,)).fetchone()
+            if not row: return {}
+            a=json.loads(row[0])
+            if not a.get("public"): return {}
+            items=[item(c,x[0]) for x in c.execute("SELECT id FROM pn_items WHERE owner=? AND hidden=0 ORDER BY pinned DESC,created DESC LIMIT 30",(uid,))]
+            status=next((x["design"] for x in items if x["id"]==a.get("status")),None)
+            return {"designs":[x["design"] for x in items],"status":status,"alias":a.get("alias",""),"premium":a.get("premium",False),"rating":a.get("rating",0),"contour":a.get("contour","none")}
+    return {"public_summary":public_summary,"Action":Action,"state":state,"action":action,"public_profile":public_profile,"channel_detail":channel_detail,"messages":messages,"admin":admin}
